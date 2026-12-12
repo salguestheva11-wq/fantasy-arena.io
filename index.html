@@ -1305,7 +1305,7 @@ function netEv(ev){const E=id=>net.ents.get(id);
     else if(ev.k==='mage_s2'){anim(e,'nova',.4);ringFx(e.pos,.4,5.4,c!=null?c:0x7fe0ff,.5);burst(e.pos,0x9fe8ff,30,8,.6);}
     else if(cls==='mage')anim(e,'cast',.22);else if(cls==='archer')anim(e,'shoot',.3);}}
 /* ---------- compte, sauvegarde en ligne, classement ---------- */
-let syncT=0,PAY=false;
+var syncT=0,PAY=false; // var : utilisé par persist() dès le démarrage, avant cette ligne
 function checkPay(){if(!API)return;fetch(apiU('/health')).then(r=>r.json()).then(d=>{PAY=!!d.pay;if(!$('#panel').classList.contains('hide')&&tab==='prem')renderPanel();}).catch(()=>{});}
 async function buyPack(i){if(!PAY||!save.acc){toast('Connecte-toi à ton compte pour acheter');return;}
   track('checkout_start',{pack:i});
