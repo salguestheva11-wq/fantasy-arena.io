@@ -75,6 +75,8 @@ Classé par ordre de priorité. Ces étapes demandent un compte à ton nom, un p
 
 ## Fait récemment
 
+- Version 7.0 : 3 personnages à débloquer (Assassin, Samouraï, Nécromancien) avec des cristaux ou de l'or ; trophées et route des trophées ; 4 arènes (Temple, Bambous, Volcan, Neige) avec buissons et murs ; zone finale qui se resserre ; voies au niveau 15 puis bonus aux niveaux 30 et 45. Données partagées jeu/serveur dans `server/cartes.js` (copie identique dans `js/cartes.js`).
+
 - Guildes : création, invitations, grades (chef, officier, membre), chat, classements, guerre de guildes hebdomadaire avec récompenses.
 - Application mobile prête à construire : dossier `mobile` (voir `mobile/README.md`). Paiement Stripe désactivé dans l'application, comme l'exigent Apple et Google.
 

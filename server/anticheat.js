@@ -20,7 +20,9 @@ const MAXL = 50;
 const need = (l) => Math.round(100 + l * l * 2.5);
 const RAR_M = [1, 1.4, 1.9, 2.6, 3.4];
 const SLOTS = { arme: { atk: 6 }, casque: { hp: 16 }, armure: { hp: 22, def: 3 }, bottes: { spd: 3 } };
-const CLASSES = ['guerrier', 'mage', 'archer'];
+const CLASSES = ['guerrier', 'mage', 'archer', 'assassin', 'ronin', 'necro'];
+const CARTES = require('./cartes');
+const TRO_PER_MIN = 8;            // une partie rapporte au plus 12 trophées
 const SKINS = {
   samourai: 500, jade: 900, dragon: 1500,
   onmyoji: 500, lune: 900, phenix: 1500,
@@ -98,6 +100,15 @@ function checkSave(next, prev, minutes, opts = {}) {
   s.gold = nonNeg(s.gold, p.gold || 0);
   s.cry = nonNeg(s.cry, p.cry || 0);
 
+  /* 1 bis. Trophées et route des trophées (les récompenses réclamées s'ajoutent aux plafonds) */
+  const troMax = (p.tro || 0) + Math.ceil(m * TRO_PER_MIN) + (first ? 300 : 0);
+  s.tro = nonNeg(s.tro, p.tro || 0); if (s.tro > troMax) { s.tro = troMax; fixes.push('trophées corrigés'); }
+  s.troBest = Math.max(s.tro, Math.min(nonNeg(s.troBest, 0), Math.max(p.troBest || 0, troMax)));
+  const roadBefore = new Set(Array.isArray(p.troad) ? p.troad : []);
+  s.troad = [...new Set(Array.isArray(s.troad) ? s.troad : [])].filter((t) => CARTES.ROAD.some((r) => r.t === t && !r.map && t <= s.troBest));
+  let roadGold = 0, roadCry = 0, roadItems = 0;
+  for (const t of s.troad) if (!roadBefore.has(t)) { const r = CARTES.ROAD.find((x) => x.t === t); roadGold += r.gold || 0; roadCry += r.cry || 0; if (r.item != null) roadItems++; }
+
   /* 2. Objets : structure et statistiques possibles */
   if (!Array.isArray(s.bag)) s.bag = [];
   const bagBefore = s.bag.length;
@@ -112,8 +123,8 @@ function checkSave(next, prev, minutes, opts = {}) {
   /* 3. Nouveaux objets : pas plus que ce qu'on peut gagner en jouant */
   const known = new Set(allItems(p).map((it) => it.id));
   const fresh = allItems(s).filter((it) => !known.has(it.id));
-  const maxNew = Math.ceil(m * ITEMS_PER_MIN) + 4;
-  const maxRare = 2 + Math.floor(m / RARE_ITEM_EVERY_MIN);
+  const maxNew = Math.ceil(m * ITEMS_PER_MIN) + 4 + roadItems;
+  const maxRare = 2 + Math.floor(m / RARE_ITEM_EVERY_MIN) + roadItems;
   const freshRare = fresh.filter((it) => it.r >= 3);
   if (fresh.length > maxNew || freshRare.length > maxRare) {
     const drop = new Set(fresh.length > maxNew ? fresh.map((it) => it.id) : freshRare.slice(maxRare).map((it) => it.id));
@@ -129,7 +140,7 @@ function checkSave(next, prev, minutes, opts = {}) {
     const q = s.prog[c];
     if (!q) continue;
     if (!isInt(q.lvl) || q.lvl < 1 || q.lvl > MAXL || !Number.isFinite(q.xp) || q.xp < 0 || (q.lvl < MAXL && q.xp >= need(q.lvl))) progBad = true;
-    if (q.spec != null && (typeof q.spec !== 'string' || q.lvl < 30)) progBad = true;
+    if (q.spec != null && (typeof q.spec !== 'string' || q.lvl < 15)) progBad = true;
   }
   const xpGain = totalXp(s.prog) - totalXp(p.prog);
   if (progBad || xpGain > m * XP_PER_MIN) {
@@ -171,7 +182,7 @@ function checkSave(next, prev, minutes, opts = {}) {
 
   // Cristaux gagnés sans achat : plafond quotidien suivi par le serveur (opts.cryLeft).
   const extra = Math.max(0, opts.extraCry || 0); // cristaux achetés pas encore présents dans prev
-  const cryLeft = opts.demoPurchases ? Infinity : Math.max(0, opts.cryLeft ?? CRY_PER_DAY) + (first ? 150 : 0) + extra;
+  const cryLeft = opts.demoPurchases ? Infinity : Math.max(0, opts.cryLeft ?? CRY_PER_DAY) + (first ? 150 : 0) + extra + roadCry;
   const prevCry = p.cry || 0;
   if (spent > prevCry + cryLeft) {
     s.pass.prem = !!pp.prem;
@@ -185,13 +196,26 @@ function checkSave(next, prev, minutes, opts = {}) {
     s.cry = Math.max(0, Math.floor(prevCry + cryLeft - spent));
     fixes.push('cristaux corrigés');
   }
-  const cryGained = Math.max(0, s.cry + spent - prevCry - extra);
+  /* 6 bis. Personnages achetés : payés en cristaux (si les cristaux ont assez baissé) ou en or. */
+  const charsBefore = new Set(Array.isArray(p.chars) ? p.chars : []);
+  s.chars = [...new Set(Array.isArray(s.chars) ? s.chars : [])].filter((c) => CARTES.PAID[c]);
+  let goldSpent = 0;
+  for (const c of s.chars) if (!charsBefore.has(c)) {
+    const P = CARTES.PAID[c], room = prevCry + cryLeft - spent - s.cry;
+    if (room >= P.cry) spent += P.cry; else goldSpent += P.gold;
+  }
+  const cryGained = Math.max(0, s.cry + spent - prevCry - extra - roadCry);
   for (const k of ['skin', 'fx', 'aura']) if (s.cos[k] != null && !s.cos.owned.includes(s.cos[k])) s.cos[k] = null;
   if (s.cos.cls && typeof s.cos.cls === 'object')
     for (const c of Object.keys(s.cos.cls)) if (s.cos.cls[c] != null && !s.cos.owned.includes(s.cos.cls[c])) s.cos.cls[c] = null;
 
   /* 7. Or : vente d'objets comprise dans le plafond */
-  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0) + Math.max(0, opts.extraGold || 0); // extraGold : récompenses du serveur
+  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0) + Math.max(0, opts.extraGold || 0) + roadGold; // extraGold : récompenses du serveur
+  if (goldSpent && s.gold > goldMax - goldSpent) {                 // personnage « acheté » sans assez d'or
+    s.chars = s.chars.filter((c) => charsBefore.has(c) || !CARTES.PAID[c] || false);
+    fixes.push('personnage non payé retiré');
+    if (s.cls && CARTES.PAID[s.cls] && !s.chars.includes(s.cls)) s.cls = 'guerrier';
+  }
   if (s.gold > goldMax) { s.gold = Math.floor(goldMax); fixes.push('or corrigé'); }
 
   return { save: s, fixes, cryGained };

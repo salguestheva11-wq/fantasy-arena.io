@@ -7,7 +7,7 @@ function netStop(){if(!net)return;clearInterval(net.iv);try{net.ws.onclose=null;
 function startOnline(){if(!API)return;audioOn();clearEnts();mode='online';['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   let ws;try{ws=new WebSocket(wsU());}catch(err){toast('Adresse du serveur invalide');return;}
   net={ws,ents:new Map(),proj:new Map(),me:null,keys:[],iv:0,rank:null};$('#waitn').textContent='…';$('#wait').classList.remove('hide');
-  ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId}}));};
+  ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,tro:save.tro||0,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId}}));};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(err){return;}netMsg(m);};
   ws.onclose=()=>{if(net&&state!=='end'){toast('Connexion au serveur perdue');netStop();goMenu();}};}
 function goMenu(){clearEnts();player=null;state='menu';['#end','#wait','#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();}
@@ -16,7 +16,7 @@ $('#online').addEventListener('click',startOnline);
 const NETCOL=[0xa8322a,0x2e7d5b,0x7a3d9a,0x8a6d2a];
 function netMsg(m){if(!net)return;
   if(m.t==='wait'){$('#waitn').textContent=`${m.n} joueur${m.n>1?'s':''} en attente${m.w?` · ${m.w} s`:''}`;}
-  else if(m.t==='start'){$('#wait').classList.add('hide');net.me=m.you;ents=[];let k=0;
+  else if(m.t==='start'){$('#wait').classList.add('hide');net.me=m.you;ents=[];let k=0;buildMap(m.map||'temple');
     for(const inf of m.ents){const me=inf.id===m.you,sk=me?cosOf(save.cos.skin):null;
       const lk=me?myLook(chosen):(inf.look||{}),e=makeEnt(inf.cls,inf.name,me,me?(sk?sk.c:0x2f6fd0):NETCOL[k++%4],me?'me':'o'+inf.id,null,sk?sk.t:null,{tier:+lk.tier||0,spec:SPECS[inf.cls]&&specOf(inf.cls,lk.spec)?lk.spec:null,skin:me&&!!sk,skinId:SKINS[lk.skinId]&&SKINS[lk.skinId].cls===inf.cls?lk.skinId:null});
       e.net=true;e.sid=inf.id;e.maxHp=inf.maxHp;e.hp=inf.maxHp;e.tx=0;e.tz=0;e.tface=0;e.lbl.querySelector('b').textContent=inf.name+(inf.bot?' (bot)':'');
@@ -26,9 +26,9 @@ function netMsg(m){if(!net)return;
     net.iv=setInterval(()=>{if(!net||!player||net.ws.readyState!==1)return;net.ws.send(JSON.stringify({t:'in',mx:+player.mv.x.toFixed(3),mz:+player.mv.z.toFixed(3),ax:+player.aim.x.toFixed(2),az:+player.aim.z.toFixed(2),a:atkHeld,k:net.keys.shift()||null}));},50);}
   else if(m.t==='s'){matchT=m.time;
     if(m.h)m.h.forEach((v,i)=>{if(heals[i])healSet(heals[i],!!v);});
-    for(const [id,x,z,f,hp,dead,en,st,sl,ki,de,li] of m.e){const e=net.ents.get(id);if(!e)continue;
+    for(const [id,x,z,f,hp,dead,en,st,sl,ki,de,li,iv,pa,rv] of m.e){const e=net.ents.get(id);if(!e)continue;
       if(!e.seen){e.pos.set(x,0,z);e.h.root.position.copy(e.pos);e.seen=1;}
-      e.tx=x;e.tz=z;e.tface=f;e.hp=hp;e.en=en;e.stun=st?.2:0;e.slow=sl?.2:0;e.kills=ki;e.deaths=de;if(li!=null){e.lives=li;e.out=li<=0;}
+      e.tx=x;e.tz=z;e.tface=f;e.hp=hp;e.en=en;e.stun=st?.2:0;e.slow=sl?.2:0;e.kills=ki;e.deaths=de;if(li!=null){e.lives=li;e.out=li<=0;}e.invis=iv?.2:0;e.parry=pa?.2:0;e.reveal=rv?.2:0;
       if(dead&&!e.dead){e.dead=true;e.respawn=2;burst(e.pos,e.isPlayer?0x4fd1ff:0xff5a4a,40,8,1.2,.8,.8);sfx('death',e);if(locked===e)setLock(null);}
       else if(!dead&&e.dead){e.dead=false;e.pos.set(x,0,z);e.h.rig.rotation.set(0,0,0);e.h.root.visible=true;}
       if(e.dead)e.respawn=Math.max(0,(e.respawn||2)-.05);}
@@ -41,8 +41,8 @@ function netEnt(e,dt){e.animT-=dt;e.whirl-=dt;e.flash-=dt;
   e.face=e.isPlayer&&!touch&&mouse.has?Math.atan2(e.aim.x-e.pos.x,e.aim.z-e.pos.z):e.tface;return true;}
 function netProj(list){const seen=new Set();
   for(const [id,x,z,k] of list){seen.add(id);let p=net.proj.get(id);
-    if(!p){const m=k==='orb'?add(orbGeo,orbMat,x,1.5,z):add(k==='frost'?frostGeo:arrowGeo,k==='frost'?frostMat:arrowMat,x,1.45,z);m.rotation.order='YXZ';p={m,k,x,z};net.proj.set(id,p);}
-    const dx=x-p.x,dz=z-p.z;if(p.k!=='orb'&&(dx||dz))p.m.rotation.set(Math.PI/2,Math.atan2(dx,dz),0);p.x=x;p.z=z;}
+    if(!p){const m=k==='orb'?add(orbGeo,orbMat,x,1.5,z):k==='bolt'?add(orbGeo,necroMat,x,1.5,z):k==='soul'?add(G.sph(.22,10,8),soulMat,x,1.4,z):add(k==='frost'?frostGeo:arrowGeo,k==='frost'?frostMat:k==='dagger'?daggerMat:arrowMat,x,1.45,z);m.rotation.order='YXZ';p={m,k,x,z};net.proj.set(id,p);}
+    const dx=x-p.x,dz=z-p.z;if(p.k!=='orb'&&p.k!=='bolt'&&p.k!=='soul'&&(dx||dz))p.m.rotation.set(Math.PI/2,Math.atan2(dx,dz),0);p.x=x;p.z=z;}
   for(const [id,p] of net.proj)if(!seen.has(id)){burst(p.m.position,p.k==='orb'?0xc58bff:0xfff0c0,8,3,p.m.position.y,.5,.3);scene.remove(p.m);net.proj.delete(id);}}
 function netFrame(dt){for(const p of net.proj.values()){const k=1-Math.exp(-20*dt);p.m.position.x+=(p.x-p.m.position.x)*k;p.m.position.z+=(p.z-p.m.position.z)*k;
   if(Math.random()<.5)spawnP(p.m.position,p.k==='orb'?0xb070ff:p.k==='frost'?0x9fe8ff:0xfff0c0,new V3(rnd(.4),rnd(.4),rnd(.4)),.3,.5);}}
@@ -54,7 +54,9 @@ function netEv(ev){const E=id=>net.ents.get(id);
     floatText(t,ev.dmg,t.isPlayer?'#ff6b5e':src&&src.isPlayer?'#ffd966':'#d8def0');
     if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}if(src&&src.isPlayer){sfx('hit');}}
   else if(ev.t==='kill'){const t=E(ev.id),src=E(ev.src);if(t&&src)feed(`${src.name} a éliminé ${t.name}`);if(src&&src.isPlayer){sfx('kill');hitstop=.06;vib(40);qEv('kill');}}
-  else if(ev.t==='fx'){if(ev.k==='boom'){const p=new V3(ev.x,0,ev.z);ringFx(p,.5,3.6,0xff7a30,.5);burst(p,0xff6a20,44,9,.8,.9,.7);sfx('boom');return;}
+  else if(ev.t==='fx'){if(ev.k==='mark'){const p=new V3(ev.x,0,ev.z);ringFx(p,.4,3,0x5dff7a,.45);burst(p,0x4dff7a,30,6,.6,.7,.6);sfx('boom');return;}
+    if(ev.k==='parry'){const t=E(ev.id);if(t){floatText(t,'Paré !','#ffe08a');ringFx(t.pos,.3,1.4,0xffe08a,.25,1.2);}return;}
+    if(ev.k==='boom'){const p=new V3(ev.x,0,ev.z);ringFx(p,.5,3.6,0xff7a30,.5);burst(p,0xff6a20,44,9,.8,.9,.7);sfx('boom');return;}
     const e=E(ev.id);if(!e)return;const d=new V3(ev.dx||0,0,ev.dz||0);
     if(ev.k==='dodge'){burst(e.pos,0xbfe8ff,10,3,.6,.5,.35);sfx('dodge',e);if(e.isPlayer)qEv('dodge');return;}
     const [cls,slot]=ev.k.split('_');if(e.isPlayer&&slot!=='atk')qEv('skill');sfx(SND[cls]&&SND[cls][slot],e);const c=e.fxCol;
@@ -63,7 +65,15 @@ function netEv(ev){const E=id=>net.ents.get(id);
     else if(ev.k==='guerrier_s2')anim(e,'charge',.36);
     else if(ev.k==='mage_s1'){anim(e,'cast',.4);const r=add(new THREE.CircleGeometry(3.2,40),addMat(0xff4a2a),ev.px,.05,ev.pz);r.rotation.x=-Math.PI/2;fx.push({m:r,t:0,dur:.8,upd:k=>{r.scale.setScalar(.25+k*.75);r.material.opacity=.15+k*.3;}});}
     else if(ev.k==='mage_s2'){anim(e,'nova',.4);ringFx(e.pos,.4,5.4,c!=null?c:0x7fe0ff,.5);burst(e.pos,0x9fe8ff,30,8,.6);}
-    else if(cls==='mage')anim(e,'cast',.22);else if(cls==='archer')anim(e,'shoot',.3);}}
+    else if(ev.k==='assassin_atk'){anim(e,'slash',.2);slashFx(e,d,c!=null?c:0xb070ff);}
+    else if(ev.k==='assassin_s1'){burst(e.pos,0x6a3aa8,20,4,1,.7,.5);ringFx(e.pos,.3,1.6,0x8a5ad8,.35);}
+    else if(ev.k==='assassin_s2')anim(e,'shoot',.3);
+    else if(ev.k==='ronin_atk'){anim(e,'slash',.26);slashFx(e,d,c!=null?c:0xff5a4a);}
+    else if(ev.k==='ronin_s1')anim(e,'slash',.3);
+    else if(ev.k==='ronin_s2'){anim(e,'charge',.4);ringFx(e.pos,.4,1.8,0xffd060,.4,1);}
+    else if(ev.k==='necro_s2'){anim(e,'cast',.4);const r=add(new THREE.CircleGeometry(3,40),addMat(0x5dff7a),ev.px,.05,ev.pz);r.rotation.x=-Math.PI/2;fx.push({m:r,t:0,dur:.7,upd:k=>{r.scale.setScalar(.3+k*.7);r.material.opacity=.12+k*.35;}});}
+    else if(ev.k==='necro_s1')anim(e,'nova',.4);
+    else if(cls==='mage'||cls==='necro')anim(e,'cast',.22);else if(cls==='archer')anim(e,'shoot',.3);}}
 /* ---------- compte, sauvegarde en ligne, classement ---------- */
 var syncT=0,PAY=false; // var : utilisé par persist() dès le démarrage, avant cette ligne
 function checkPay(){if(!API)return;fetch(apiU('/health')).then(r=>r.json()).then(d=>{PAY=!!d.pay;if(!$('#panel').classList.contains('hide')&&tab==='prem')renderPanel();}).catch(()=>{});}

@@ -2,10 +2,27 @@
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- partie ---------- */
-const selCls=c=>{chosen=c;save.cls=c;viewCls=null;persist();};
+const selCls=c=>{if(!owns(c))return openCharBuy(c);chosen=c;save.cls=c;viewCls=null;persist();};
 renderPortraits();
-document.addEventListener('click',ev=>{const cn=ev.target.closest('.cnode');if(cn){audioOn();selCls(cn.dataset.c);sfx('click');renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();return;}
-  const sn=ev.target.closest('.snode');if(sn){audioOn();openSheet(sn.dataset.c,sn.dataset.s);}});
+document.addEventListener('click',ev=>{const bc0=ev.target.closest('[data-buyc]');if(bc0){audioOn();openCharBuy(bc0.dataset.buyc);return;}
+  const cn=ev.target.closest('.cnode');if(cn){audioOn();selCls(cn.dataset.c);sfx('click');renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();return;}
+  const sn=ev.target.closest('.snode');if(sn){audioOn();openSheet(sn.dataset.c,sn.dataset.s);return;}
+  const bc=ev.target.closest('[data-buyc]');if(bc){audioOn();openCharBuy(bc.dataset.buyc);return;}
+  const cb=ev.target.closest('[data-cbuy]');if(cb&&!cb.disabled){buyChar(cb.dataset.cbuy,cb.dataset.cur);}});
+/* ---------- achat de personnages (cristaux ou or) ---------- */
+function openCharBuy(c){const C=CLASSES[c],P=C.paid,own=owns(c),img=portraitOf(c,{tier:2});
+  const sk=['atk','s1','s2'].map(k=>`<li>${svg(ICON[C[k].icon])}<span><b>${k==='atk'?'Attaque':C[k].name}</b></span></li>`).join('');
+  const base=CLASSES.guerrier,cmp=(v,ref,u='')=>`${v}${u}${v>ref?` <span style="color:#6dff9a">▲</span>`:''}`;
+  const act=own?`<p class="bigtxt">${svg(ICO.check,'mini')} Débloqué</p><button class="go" data-cbuy="${c}" data-cur="play">Choisir</button>`
+    :`<div class="row"><button class="go" data-cbuy="${c}" data-cur="cry" ${save.cry<P.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${P.cry} cristaux</button><button class="go alt2" data-cbuy="${c}" data-cur="gold" ${save.gold<P.gold?'disabled':''}>${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')} or</button></div><p class="sum">Tu as ${svg(ICO.gem,'mini')} ${save.cry} et ${svg(ICO.coin,'mini')} ${save.gold.toLocaleString('fr-FR')}.</p>`;
+  $('#sheet').innerHTML=`<div class="dbox">${img?`<div class="sprev big" style="--rc:#b070ff"><img src="${img}" alt="${C.name}"></div>`:''}<h2>${C.name}</h2><p class="sum">${C.desc}</p>
+    <ul class="bon"><li>${svg(ICO.heart)}<span>Vie ${cmp(C.hp,base.hp)}</span></li><li>${svg(ICO.boot)}<span>Vitesse ${cmp(C.speed,base.speed)}</span></li>${sk}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');}
+function buyChar(c,cur){const P=CLASSES[c].paid;
+  if(cur==='play'){if(owns(c)){selCls(c);renderCards();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();}return;}
+  if(owns(c))return;if(cur==='cry'){if(save.cry<P.cry)return;save.cry-=P.cry;}else{if(save.gold<P.gold)return;save.gold-=P.gold;}
+  save.chars.push(c);track('purchase',{type:'char',id:c,cur,amount:cur==='cry'?P.cry:P.gold});sfx('chest');
+  selCls(c);persist();wallet();renderPortraits();renderCards();toast(`${CLASSES[c].name} débloqué !`);openCharBuy(c);if(!$('#panel').classList.contains('hide'))renderPanel();}
 function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.cos.cls[k.cls]===id,img=portraitOf(k.cls,{tier:0,skinId:id}),rc=RAR[k.r].c;
   const act=own?`<button class="go" data-skq="${id}">${on?'Retirer':'Équiper'}</button>`:`<button class="go" data-skb="${id}" ${save.cry<k.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${k.price}</button>`;
   $('#sheet').innerHTML=`<div class="dbox"><div class="sprev big" style="--rc:${rc}">${img?`<img src="${img}" alt="Aperçu ${esc(k.n)}">`:''}</div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
@@ -37,7 +54,7 @@ function setupHud(m){const pr=save.prog[chosen],C=player.C,psp=m==='online'?null
   ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
   $('#top').classList.toggle('hide',m==='tuto');$('#tuto').classList.toggle('hide',m!=='tuto');$('#tskip').classList.toggle('hide',m!=='tuto');
   if(touch)$('#joy').classList.remove('hide');}
-function start(m){audioOn();mode=m;clearEnts();['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+function start(m){audioOn();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   const pr=save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
   const sk=cosOf(save.cos.skin);player=makeEnt(chosen,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,myLook(chosen));applyStats(player,pr.lvl,pr.spec,bonus());applyCos(player);ents=[player];
   if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
@@ -54,20 +71,24 @@ function start(m){audioOn();mode=m;clearEnts();['#panel','#daily'].forEach(x=>$(
   matchT=MATCH;  state='play';if(m==='tuto')showTuto();score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
 let matchStart=0,lastGold=0;
 function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';atkHeld=false;
-  const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck;
+  const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck,troGain=null;
   const row=(t,v,me)=>{const li=document.createElement('li');if(me)li.className='me';const a=document.createElement('span');a.textContent=t;const b=document.createElement('b');b.textContent=v;li.append(a,b);ol.appendChild(li);};
   const nm=e=>{const sp=specOf(e.cls,e.spec);return `${e.name} · ${sp?sp.n:e.C.name} niv. ${e.lvl}`;};
   if(mode==='online'){const rk=net.rank||[],me=rk.findIndex(r=>r.id===net.me),pl=Math.max(0,me),top=rk[0]||{},same=(x,y)=>x&&y&&!x.out&&!y.out&&x.lives===y.lives&&x.kills===y.kills,tie=same(rk[0],rk[1]);win=!tie&&me===0;
     $('#etitle').textContent=tie&&same(rk[pl],top)?'Égalité':win?'Victoire en ligne !':`Défaite : ${top.name||'?'} l'emporte`;
     rk.forEach((r,i)=>row(`${i+1}. ${r.name} · ${CLASSES[r.cls]?CLASSES[r.cls].name:''}${r.bot?' (bot)':''}`,`${r.kills} élim. · ${r.out?'éliminé':r.lives!=null?'♥'.repeat(r.lives):r.deaths+' morts'}${r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''}`,r.id===net.me));
-    const k=(rk[pl]||{}).kills||0;player.kills=k;gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
+    const k=(rk[pl]||{}).kills||0;player.kills=k;troGain=CARTES.troDelta('online',pl,save.tro);gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
   else if(mode==='pvp'){const rk=[...ents].sort(rankCmp);const tie=!rk[1].out&&rankCmp(rk[0],rk[1])===0;win=!tie&&rk[0]===player;
     $('#etitle').textContent=tie?(rankCmp(player,rk[0])===0?'Égalité':'Défaite'):win?(ents.filter(e=>!e.out).length===1?'Victoire : dernier survivant !':'Victoire !'):`Défaite : ${rk[0].name} l'emporte`;
     rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. · ${e.out?'éliminé':'♥'.repeat(e.lives)}`,e.isPlayer));
-    const place=rk.indexOf(player);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
+    const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
   else{const w=coop.cleared;win=!!coopWin;$('#etitle').textContent=win?`Victoire : les ${WAVES} vagues sont repoussées !`:`Défaite à la vague ${coop.wave}`;
     ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));
     gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
+  if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
+    row(`🏆 Trophées`,`${troGain>0?'+':''}${troGain} · ${save.tro}`,true);const mapA=CARTES.mapFor(save.troBest);
+    if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
+    const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
   const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;

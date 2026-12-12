@@ -8,7 +8,7 @@ const footGeo=new THREE.RingGeometry(.62,.76,40);
 function makeHero(cls,cloth,ringC,trimC,look){
   const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
   const mk=(c,o)=>{const m=std(c,o);mats.push(m);return m;};
-  const W=cls==='guerrier',A=cls==='archer';
+  const BASE={assassin:'archer',ronin:'guerrier',necro:'mage'},bc=BASE[cls]||cls,W=bc==='guerrier',A=bc==='archer';
   const skin=mk(0xe9bd98,{roughness:.6}),cl=mk(cloth),dark=mk(0x24212c),hair=mk(0x17121a),
         met=mk(W?0xbfc7d3:0xd6aa48,{metalness:.8,roughness:.32}),trim=mk(trimC!=null?trimC:W?0xb3261e:A?0xc9d4b0:0xd6aa48,{metalness:W||A?0:.7,roughness:.4}),
         wood=mk(0x5b3a22);
@@ -49,6 +49,22 @@ function makeHero(cls,cloth,ringC,trimC,look){
     add(G.cyl(.035,.035,2.1,6),wood,0,.25,0,st);
     orb=add(G.sph(.15),new THREE.MeshBasicMaterial({color:0xc58bff}),0,1.38,0,st);
     const rg=add(new THREE.TorusGeometry(.2,.025,6,20),gold,0,1.38,0,st);rg.rotation.y=Math.PI/2;}
+  /* Nouveaux personnages : même silhouette de base, armes et coiffes propres. */
+  if(cls==='assassin'){if(bw)bw.visible=false;if(q)q.visible=false;
+    const bl=mk(0xd8dde8,{metalness:.9,roughness:.25}),hilt=mk(0x2a1a3a);
+    for(const a of arms){const g=new THREE.Group();g.position.set(0,-.74,.04);g.rotation.x=Math.PI/2.2;a.add(g);add(new THREE.BoxGeometry(.05,.5,.02),bl,0,.32,0,g);add(new THREE.BoxGeometry(.16,.04,.06),hilt,0,.06,0,g);}
+    add(new THREE.SphereGeometry(.26,16,12,0,TAU,0,Math.PI*.7),mk(0x1c1626),0,2.1,-.02,rig);
+    add(new THREE.BoxGeometry(.34,.1,.1),mk(0x2a1a3a),0,2.03,.15,rig);}
+  else if(cls==='ronin'){if(shd)shd.visible=false;if(sw)sw.visible=false;
+    const k=new THREE.Group();k.position.set(0,-.74,0);k.rotation.x=Math.PI/2.3;arms[0].add(k);const bl=mk(0xeef2f8,{metalness:.9,roughness:.2});
+    for(let i=0;i<6;i++){const b=add(new THREE.BoxGeometry(.05,.26,.02),bl,0,.2+i*.24,i*i*.008,k);b.rotation.x=-i*.03;}
+    add(new THREE.CylinderGeometry(.03,.03,.34,6),mk(0x1a1a22),0,-.05,0,k);add(new THREE.CylinderGeometry(.07,.07,.02,10),gold,0,.12,0,k);
+    add(new THREE.SphereGeometry(.25,16,12,0,TAU,0,Math.PI*.5),met,0,2.13,-.01,rig);
+    for(const sd of[-1,1]){const h=add(new THREE.ConeGeometry(.04,.36,6),gold,.14*sd,2.42,.1,rig);h.rotation.z=-.5*sd;}
+    add(new THREE.CylinderGeometry(.33,.36,.05,16),met,0,2.13,0,rig);}
+  else if(cls==='necro'){if(orb)orb.material=new THREE.MeshBasicMaterial({color:0x5dff7a});
+    if(st){const sk=add(G.sph(.13,10,8),mk(0xe8e2d0),0,1.62,0,st);sk.scale.set(1,.9,1.1);for(const sd of[-1,1])add(G.sph(.03,6,5),new THREE.MeshBasicMaterial({color:0x5dff7a}),.045*sd,1.63,.11,st);}
+    add(new THREE.SphereGeometry(.27,16,12,0,TAU,0,Math.PI*.68),mk(0x141018),0,2.1,-.03,rig);}
   const blob=add(blobGeo,blobMat,0,.02,0,root);blob.rotation.x=-Math.PI/2;
   const fr=add(footGeo,addMat(ringC),0,.04,0,root);fr.material.opacity=.8;fr.rotation.x=-Math.PI/2;
   const H={root,rig,legs,arms,mats,orb,spin:null,glow:null,specCol:null,specRate:0};
@@ -63,8 +79,11 @@ const SPEC_LOOK={paladin:{cloth:0xf2efe6,met:0xf0cf6a,trim:0xd9a93c,fx:0xffe08a}
   lame:{cloth:0x1c2a4a,met:0xc8d4ea,trim:0x4fd1ff,fx:0x7fd8ff},pyro:{cloth:0xb3361e,met:0xffb050,trim:0xffd27a,fx:0xff7a2a,orb:0xff8a3a},
   cryo:{cloth:0xdff4ff,met:0x9fe8ff,trim:0x4fb8ff,fx:0xbff0ff,orb:0x9fe8ff},arcane:{cloth:0x3a1a6a,met:0xd6aa48,trim:0xb979ff,fx:0xc58bff,orb:0xd08bff},
   elite:{cloth:0x2a3a2e,met:0xd6aa48,trim:0xf2c14e,fx:0xf2c14e},rodeur:{cloth:0x2f7d3f,met:0x8a6a3a,trim:0x9fe08a,fx:0x8fe08a},
-  volee:{cloth:0x7a3a1e,met:0x8a6a3a,trim:0xe0a060,fx:0xffb070}};
-const CLS_FX={guerrier:0xffc060,mage:0xc58bff,archer:0xfff0c0};
+  volee:{cloth:0x7a3a1e,met:0x8a6a3a,trim:0xe0a060,fx:0xffb070},
+  ombre:{cloth:0x14121c,met:0x6a3aa8,trim:0xb070ff,fx:0xb070ff},venin:{cloth:0x1e3a1e,met:0x5a8a3a,trim:0x9dff8a,fx:0x9dff8a},
+  kensei:{cloth:0xf2efe6,met:0xc8d4ea,trim:0xb3261e,fx:0xff7a6a},bushido:{cloth:0x1a1a22,met:0xd6aa48,trim:0xf2c14e,fx:0xffd060},
+  liche:{cloth:0x2a1a3a,met:0x9fe8ff,trim:0x7fd8ff,fx:0x9fe8ff,orb:0x9fe8ff},fleau:{cloth:0x1a2a12,met:0x5dff7a,trim:0x3a8a2a,fx:0x5dff7a,orb:0x5dff7a}};
+const CLS_FX={guerrier:0xffc060,mage:0xc58bff,archer:0xfff0c0,assassin:0xb070ff,ronin:0xff5a4a,necro:0x5dff7a};
 const darker=c=>((((c>>16)&255)*.6)<<16)|((((c>>8)&255)*.6)<<8)|((c&255)*.6|0);
 function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[look.spec]:null,{rig,arms}=H;
   const bas=new THREE.MeshBasicMaterial({color:L?L.fx:CLS_FX[cls]});

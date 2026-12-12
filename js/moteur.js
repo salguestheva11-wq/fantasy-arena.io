@@ -40,7 +40,7 @@ let W=1,H=1,camDist=1;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H);cam.aspect=W/H;camDist=W<H?1.55:1;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
-scene.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85)); // éclairage léger (téléphone) plus clair à intensité égale : compensé
+const hemiL=new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85);scene.add(hemiL); // éclairage léger (téléphone) plus clair à intensité égale : compensé
 const sun=new THREE.DirectionalLight(0xffe0c0,.85);sun.position.set(-10,30,14);scene.add(sun);
 const coreL=new THREE.PointLight(0x3aa8ff,1.6,26);coreL.position.set(0,4,0);scene.add(coreL);
 
@@ -67,7 +67,7 @@ const std=(c,o={})=>{if(!LOWGFX)return new THREE.MeshStandardMaterial(Object.ass
   const {roughness,metalness,...rest}=o;return new THREE.MeshLambertMaterial(Object.assign({color:c},rest));};
 const addMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 add(new THREE.CircleGeometry(95,48),std(0x0d1222),0,-.05,0).rotation.x=-Math.PI/2;
-add(new THREE.CircleGeometry(R+.6,96),std(0xffffff,{map:floorTex,roughness:.85}),0,0,0).rotation.x=-Math.PI/2;
+const floorMesh=add(new THREE.CircleGeometry(R+.6,96),std(0xffffff,{map:floorTex,roughness:.85}),0,0,0);floorMesh.rotation.x=-Math.PI/2;
 const runeMats=[];
 function glowRing(r1,r2,c,op,y=.03){const m=addMat(c);m.opacity=op;runeMats.push([m,op]);const r=add(new THREE.RingGeometry(r1,r2,96),m,0,y,0);r.rotation.x=-Math.PI/2;return r;}
 glowRing(2.5,2.75,0x4fd1ff,.7);glowRing(4.3,4.45,0x4fd1ff,.55);glowRing(R-.55,R-.35,0x3a9cff,.6);glowRing(15.6,15.7,0x5b7cff,.25);
@@ -76,14 +76,8 @@ const stone=std(0x3a4154,{roughness:.9}),stoneD=std(0x262b3a,{roughness:.9});
 const wall=add(new THREE.CylinderGeometry(R+.6,R+.6,1.3,96,1,true),std(0x30364a,{side:THREE.DoubleSide,roughness:.9}),0,.65,0);
 add(new THREE.TorusGeometry(R+.6,.22,8,96),stoneD,0,1.3,0).rotation.x=-Math.PI/2;
 const lacquer=std(0xb3261e,{roughness:.45}),gold=std(0xd9a93c,{metalness:.8,roughness:.35}),lanternM=std(0xff6a2a,{emissive:0xff4a14,emissiveIntensity:1.3});
-const OBST=[];
-for(let k=0;k<4;k++){const a=k/4*TAU+Math.PI/4,x=Math.cos(a)*10.5,z=Math.sin(a)*10.5;
-  add(new THREE.CylinderGeometry(1.5,1.7,.5,16),stone,x,.25,z);
-  add(new THREE.CylinderGeometry(.9,.9,4.2,16),lacquer,x,2.6,z);
-  add(new THREE.TorusGeometry(.92,.08,6,20),gold,x,1.2,z).rotation.x=Math.PI/2;
-  add(new THREE.TorusGeometry(.92,.08,6,20),gold,x,4.1,z).rotation.x=Math.PI/2;
-  add(new THREE.CylinderGeometry(1.4,1.1,.4,4),stoneD,x,4.9,z).rotation.y=Math.PI/4;
-  OBST.push({x,z,r:1.2});}
+/* Obstacles (piliers et murs) et buissons de la carte en cours : voir js/cartes.js et buildMap plus bas. */
+const OBST=[],BUSHES=[];let mapId='temple';
 const lanternN=touch?2:4;
 for(let k=0;k<8;k++){const a=k/8*TAU,x=Math.cos(a)*(R+1.6),z=Math.sin(a)*(R+1.6);
   add(new THREE.CylinderGeometry(.14,.18,3.2,8),stoneD,x,1.6,z);
@@ -96,6 +90,37 @@ function torii(x,z,ry,s){const g=new THREE.Group();g.position.set(x,0,z);g.rotat
 torii(0,-R-9,0,1.4);torii(-R-7,-12,Math.PI/2.6,1.1);torii(R+7,-12,-Math.PI/2.6,1.1);
 for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.32,r=58+Math.random()*8;const h=10+Math.random()*12;
   add(new THREE.ConeGeometry(9+Math.random()*6,h,6),std(0x121a30,{roughness:1}),Math.cos(a)*r,h/2-1,Math.sin(a)*r);}
-const motes=(()=>{const n=140,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*R;p[i*3]=Math.cos(a)*r;p[i*3+1]=.5+Math.random()*6;p[i*3+2]=Math.sin(a)*r;}
+let motesRef=null;const motes=(()=>{const n=140,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*R;p[i*3]=Math.cos(a)*r;p[i*3+1]=.5+Math.random()*6;p[i*3+2]=Math.sin(a)*r;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
   const m=new THREE.Points(g,new THREE.PointsMaterial({size:.35,map:glowTex,color:0x7fd8ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;})();
+
+/* ---------- cartes : décor, obstacles et buissons propres à chaque arène ---------- */
+const mapG=new THREE.Group();scene.add(mapG);
+const bushTex=(()=>{const [c,x]=cv(64);x.fillStyle='#fff';x.fillRect(0,0,64,64);for(let i=0;i<220;i++){const v=150+Math.random()*105|0;x.fillStyle=`rgb(${v},${v},${v})`;x.beginPath();x.arc(Math.random()*64,Math.random()*64,2+Math.random()*4,0,TAU);x.fill();}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;})();
+function pillarMesh(kind,o){const x=o.ax,z=o.az,g=new THREE.Group();g.position.set(x,0,z);mapG.add(g);
+  if(kind==='lacquer'){add(new THREE.CylinderGeometry(1.5,1.7,.5,16),stone,0,.25,0,g);add(new THREE.CylinderGeometry(.9,.9,4.2,16),lacquer,0,2.6,0,g);
+    add(new THREE.TorusGeometry(.92,.08,6,20),gold,0,1.2,0,g).rotation.x=Math.PI/2;add(new THREE.TorusGeometry(.92,.08,6,20),gold,0,4.1,0,g).rotation.x=Math.PI/2;
+    add(new THREE.CylinderGeometry(1.4,1.1,.4,4),stoneD,0,4.9,0,g).rotation.y=Math.PI/4;}
+  else if(kind==='bamboo'){const m=std(0x7fae4a,{roughness:.6}),n=std(0x4f7a2a);for(let k=0;k<5;k++){const a=k/5*TAU,h=5+Math.random()*3,rr=k?.55:0;
+      add(new THREE.CylinderGeometry(.18,.2,h,8),m,Math.cos(a)*rr,h/2,Math.sin(a)*rr,g);for(let j=1;j<h;j+=1.2)add(new THREE.TorusGeometry(.2,.04,4,10),n,Math.cos(a)*rr,j,Math.sin(a)*rr,g).rotation.x=Math.PI/2;}}
+  else if(kind==='rock'){const m=std(0x3a2a26,{roughness:1});const r1=add(new THREE.DodecahedronGeometry(o.r*1.1,0),m,0,o.r*.8,0,g);r1.scale.y=1.6;
+    const lava=add(new THREE.TorusGeometry(o.r*1.05,.07,6,18),std(0xff6a2a,{emissive:0xff4a14,emissiveIntensity:1.2}),0,.12,0,g);lava.rotation.x=Math.PI/2;}
+  else{const m=std(0xbfe8ff,{roughness:.2,metalness:.1});add(new THREE.OctahedronGeometry(o.r*1.1,0),m,0,o.r*1.2,0,g).scale.y=2.2;}}
+function wallMesh(th,o){const len=Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,g=new THREE.Group();g.position.set((o.ax+o.bx)/2,0,(o.az+o.bz)/2);g.rotation.y=-Math.atan2(o.bz-o.az,o.bx-o.ax);mapG.add(g);
+  const m=std(th.wall,{roughness:.9}),cap=std(new THREE.Color(th.wall).multiplyScalar(.7).getHex(),{roughness:.9});
+  if(th.pillar==='bamboo'){for(let x=-len/2+.25;x<len/2;x+=.42){const h=2.6+Math.random()*1.6;add(new THREE.CylinderGeometry(.16,.18,h,7),std(0x8ab84f,{roughness:.6}),x,h/2,(Math.random()-.5)*.3,g);}add(new THREE.BoxGeometry(len,.12,.14),std(0x5a3a22),0,1.4,0,g);}
+  else{add(new THREE.BoxGeometry(len,1.5,o.r*2),m,0,.75,0,g);add(new THREE.BoxGeometry(len+.1,.18,o.r*2+.18),cap,0,1.56,0,g);
+    if(th.pillar==='lacquer')for(const sx of[-1,1])add(new THREE.CylinderGeometry(.22,.22,.5,8),lanternM,sx*(len/2-.3),1.9,0,g);}}
+function bushMesh(th,b){const g=new THREE.Group();g.position.set(b.x,0,b.z);mapG.add(g);const m=std(th.bush,{map:bushTex,roughness:1});
+  const n=Math.round(b.r*4);for(let k=0;k<n;k++){const a=Math.random()*TAU,d=Math.random()*b.r*.75,s=.55+Math.random()*.5;
+    const c=add(G2.ico(s),m,Math.cos(a)*d,s*.55,Math.sin(a)*d,g);c.scale.y=.8;}
+  const ring=add(new THREE.RingGeometry(b.r-.08,b.r,40),addMat(th.glow),0,.04,0,g);ring.rotation.x=-Math.PI/2;ring.material.opacity=.18;}
+const G2={ico:s=>new THREE.IcosahedronGeometry(s,0)};
+function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MAPS[id],th=M.theme;
+  while(mapG.children.length)mapG.remove(mapG.children[0]);
+  OBST.length=0;OBST.push(...CARTES.obstaclesOf(id));BUSHES.length=0;BUSHES.push(...CARTES.bushesOf(id));
+  for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
+  for(const b of BUSHES)bushMesh(th,b);
+  scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor);
+  for(const [m] of runeMats)m.color.set(th.glow);motes.material.color.set(th.mote);coreL.color.set(th.glow);}
+buildMap('temple');

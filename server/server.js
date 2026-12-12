@@ -395,10 +395,17 @@ const CL = {
   guerrier: { hp: 260, en: 100, sp: 7.2, dodge: 3.5, atk: 0.55, s1: [6, 30], s2: [8, 35] },
   mage: { hp: 170, en: 120, sp: 6.6, dodge: 3.5, atk: 0.48, s1: [7, 40], s2: [9, 35] },
   archer: { hp: 185, en: 110, sp: 7.6, dodge: 2.6, atk: 0.5, s1: [6, 30], s2: [8, 30] },
+  // Personnages à acheter (mêmes valeurs que js/combat.js) : réservés aux comptes qui les possèdent.
+  assassin: { hp: 205, en: 100, sp: 8.6, dodge: 2.2, atk: 0.36, s1: [7, 30], s2: [7, 30] },
+  ronin: { hp: 295, en: 100, sp: 7.4, dodge: 3.2, atk: 0.5, s1: [7, 35], s2: [9, 30] },
+  necro: { hp: 220, en: 120, sp: 6.8, dodge: 3.5, atk: 0.52, s1: [9, 40], s2: [9, 35] },
 };
+const CARTES = require('./cartes');
+const MELEE = ['guerrier', 'assassin', 'ronin'];
 const BOTN = ['Ryu', 'Mei', 'Kaito', 'Lin', 'Hana', 'Sora', 'Jin', 'Yuki'];
 const R = 22, KILLS = 5, MATCH = +process.env.MATCH_SECONDS || 120, TICK = 50, PLAYERS = 4, WAIT_MS = +process.env.WAIT_MS || 8000;
-const OBST = [45, 135, 225, 315].map((a) => ({ x: Math.cos((a * Math.PI) / 180) * 10.5, z: Math.sin((a * Math.PI) / 180) * 10.5, r: 1.2 }));
+// Zone finale : se resserre entre 62 s et 18 s avant la fin, jusqu'à un rayon de 5 (mêmes valeurs que js/combat.js).
+const ZONE_T0 = 62, ZONE_T1 = 18, ZONE_MIN = 5;
 // 3 vies par joueur, 4 soins qui réapparaissent (mêmes valeurs que js/combat.js).
 const LIVES = 3, HEAL_REGEN = 12, HEAL_PCT = 0.4, HEAL_R = 1.2;
 const HEAL_POS = [0, 1, 2, 3].map((i) => ({ x: Math.cos((i * Math.PI) / 2) * 7, z: Math.sin((i * Math.PI) / 2) * 7 }));
@@ -410,11 +417,15 @@ function onMessage(c, m) {
   if (m.t === 'join') {
     if (c.room || queue.includes(c)) return;
     c.cls = CL[m.cls] ? m.cls : 'guerrier';
+    c.tro = Math.max(0, Math.min(100000, Math.floor(+m.tro) || 0));
     const L = m.look && typeof m.look === 'object' ? m.look : {};
     const word = (v) => (/^[a-z]{2,12}$/.test(String(v || '')) ? String(v) : null);
     c.look = { tier: Math.max(0, Math.min(4, Math.floor(+L.tier) || 0)), spec: word(L.spec), skinId: word(L.skinId) }; // apparence uniquement
     const k = tokens.get(String(m.token || ''));
     c.user = k || null;
+    // Personnage payant : seulement si le compte l'a débloqué (sauvegarde contrôlée par l'anti-triche).
+    if (CARTES.PAID[c.cls] && !(k && users[k].save && Array.isArray(users[k].save.chars) && users[k].save.chars.includes(c.cls))) c.cls = 'guerrier';
+    if (k && users[k].save && Number.isFinite(users[k].save.troBest)) c.tro = Math.min(c.tro, users[k].save.troBest);
     c.name = k ? users[k].name : clean(m.name);
     c.qt = Date.now();
     queue.push(c);
@@ -438,21 +449,23 @@ class Room {
   constructor(cs) {
     this.id = ++roomN; rooms.add(this);
     this.ents = []; this.proj = []; this.later = []; this.events = []; this.nid = 1; this.pid = 1;
-    this.time = MATCH; this.over = false; this.clock = 0;
+    this.time = MATCH; this.over = false; this.clock = 0; this.zoneR = R; this.zoneT = 0;
+    this.map = CARTES.mapFor(Math.max(0, ...cs.map((c) => c.tro || 0)));
+    this.obst = CARTES.obstaclesOf(this.map); this.bushes = CARTES.bushesOf(this.map);
     this.heals = HEAL_POS.map((p) => ({ x: p.x, z: p.z, on: true, t: 0 }));
     for (const c of cs) { c.room = this; this.add(c.name, c.cls, c); }
     const names = BOTN.filter((n) => !this.ents.some((e) => e.name === n)).sort(() => Math.random() - 0.5);
-    while (this.ents.length < PLAYERS) this.add(names.pop(), Object.keys(CL)[Math.floor(Math.random() * 3)], null);
+    while (this.ents.length < PLAYERS) this.add(names.pop(), Object.keys(CL)[Math.floor(Math.random() * Object.keys(CL).length)], null);
     this.ents.forEach((e, i) => this.spawn(e, i));
     const info = this.ents.map((e) => ({ id: e.id, name: e.name, cls: e.cls, maxHp: e.maxHp, bot: !e.c, look: e.c ? e.c.look : null }));
-    for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, lives: LIVES });
+    for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, lives: LIVES, map: this.map });
     this.iv = setInterval(() => this.step(TICK / 1000), TICK);
   }
   add(name, cls, c) {
     const C = CL[cls];
     const e = { id: this.nid++, name, cls, C, c, x: 0, z: 0, face: 0, hp: C.hp, maxHp: C.hp, en: C.en,
       cd: { atk: 0, s1: 0, s2: 0, dodge: 0 }, mv: { x: 0, z: 0 }, aim: { x: 0, z: 0 }, atk: false, keys: [],
-      dead: false, resp: 0, kills: 0, deaths: 0, lives: LIVES, out: false, outAt: 0, stun: 0, slow: 0, inv: 0, ghost: 0, whirl: 0, dash: null,
+      dead: false, resp: 0, kills: 0, deaths: 0, lives: LIVES, out: false, outAt: 0, invis: 0, reveal: 0, parry: 0, poison: null, stun: 0, slow: 0, inv: 0, ghost: 0, whirl: 0, dash: null,
       kb: { x: 0, z: 0 }, ai: { t: 0, tg: null, react: 0, strafe: 1 } };
     this.ents.push(e); return e;
   }
@@ -462,7 +475,7 @@ class Room {
     if (i != null) { const a = (i / 4) * Math.PI * 2; best = { x: Math.cos(a) * 15, z: Math.sin(a) * 15 }; }
     else for (let k = 0; k < 28; k++) {
       const a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 12, p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
-      if (OBST.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r + 1.2)) continue;
+      if (CARTES.hitsObst(this.obst, p.x, p.z, 1.2) || Math.hypot(p.x, p.z) > this.zoneR - 1.5) continue;
       let d = 99;
       for (const o of this.ents) if (o !== e && !o.dead) d = Math.min(d, Math.hypot(o.x - p.x, o.z - p.z));
       for (const q of this.proj) if (q.owner !== e) d = Math.min(d, Math.hypot(q.x - p.x, q.z - p.z) + 2);
@@ -489,15 +502,23 @@ class Room {
   }
   hit(src, t, dmg, o = {}) {
     if (t.dead || t.inv > 0 || t.ghost > 0 || t === src || this.over) return;
+    if (t.parry > 0 && !o.dot && !o.counter && !o.zone) {                       // Garde parfaite du Samouraï
+      this.events.push({ t: 'fx', k: 'parry', id: t.id });
+      if (src && !src.dead && Math.hypot(src.x - t.x, src.z - t.z) < 3.6) this.hit(t, src, 32, { stun: 0.8, kb: norm(src.x - t.x, src.z - t.z), kbF: 1.4, counter: true });
+      return;
+    }
+    t.reveal = Math.max(t.reveal, 0.8);
+    if (o.poison) t.poison = { dps: o.poison, t: 3, acc: 0, src };
     dmg = Math.round(dmg * (0.9 + Math.random() * 0.2));
     t.hp -= dmg;
     if (o.kb) { t.kb.x += o.kb.x * (o.kbF || 1) * 8; t.kb.z += o.kb.z * (o.kbF || 1) * 8; }
     if (o.stun) t.stun = Math.max(t.stun, o.stun);
     if (o.slow) t.slow = Math.max(t.slow, o.slow);
-    this.events.push({ t: 'hit', id: t.id, src: src.id, dmg });
+    if (o.drain && src && !src.dead) src.hp = Math.min(src.maxHp, src.hp + dmg * o.drain);
+    this.events.push({ t: 'hit', id: t.id, src: src ? src.id : 0, dmg, dot: o.dot ? 1 : 0 });
     if (t.hp <= 0) {
-      t.hp = 0; t.dead = true; t.resp = 2; t.deaths++; t.dash = null; src.kills++;
-      this.events.push({ t: 'kill', src: src.id, id: t.id });
+      t.hp = 0; t.dead = true; t.resp = 2; t.deaths++; t.dash = null; t.poison = null; if (src && src !== t) src.kills++;
+      this.events.push({ t: 'kill', src: src ? src.id : 0, id: t.id });
       t.lives = Math.max(0, t.lives - 1);
       if (!t.lives) { t.out = true; t.outAt = this.clock; this.events.push({ t: 'out', id: t.id }); }
       // Fin : un seul survivant, ou plus aucun joueur humain en jeu.
@@ -512,6 +533,7 @@ class Room {
     if (e.cd[slot] > 0 || e.en < cost) return;
     e.cd[slot] = cd; e.en -= cost;
     if (slot !== 'dodge') e.ghost = 0; // attaquer met fin à la protection de réapparition
+    if (slot !== 'dodge' && !(e.cls === 'assassin' && slot === 's1')) { e.reveal = 1.2; if (!(e.cls === 'assassin' && slot === 'atk')) e.invis = 0; }
     if (slot === 'dodge') {
       const l = Math.hypot(e.mv.x, e.mv.z);
       e.dash = { d: l > 0.1 ? { x: e.mv.x / l, z: e.mv.z / l } : { x: Math.sin(e.face), z: Math.cos(e.face) }, t: 0.2, sp: 26, k: 'dodge' };
@@ -545,6 +567,36 @@ class Room {
       case 'mage_s2':
         for (const o of others) if (Math.hypot(o.x - e.x, o.z - e.z) < 5.4) this.hit(e, o, 22, { slow: 2.4 });
         break;
+      case 'assassin_atk': {
+        const back = e.invis > 0; e.invis = 0;
+        for (const o of others) { const dd = Math.hypot(o.x - e.x, o.z - e.z);
+          if (dd < 2.5) { const dot = ((o.x - e.x) * d.x + (o.z - e.z) * d.z) / (dd || 1); if (dot > 0.35 || dd < 1) this.hit(e, o, back ? 24 : 15, { kb: d, kbF: 0.8 }); } }
+        break;
+      }
+      case 'assassin_s1': {
+        let x = e.x, z = e.z;
+        for (let k = 0; k < 24; k++) { const nx = x + d.x * 0.25, nz = z + d.z * 0.25; if (CARTES.hitsObst(this.obst, nx, nz, 0.45) || Math.hypot(nx, nz) > R - 1) break; x = nx; z = nz; }
+        e.x = x; e.z = z; e.invis = 1.5; e.reveal = 0; break;
+      }
+      case 'assassin_s2': { const f = Math.atan2(d.x, d.z); for (let i = -1; i <= 1; i++) { const a = f + i * 0.16; this.shoot(e, { x: Math.sin(a), z: Math.cos(a) }, { sp: 28, left: 11, dmg: 9, poison: 7, k: 'dagger' }); } break; }
+      case 'ronin_atk':
+        for (const o of others) { const dd = Math.hypot(o.x - e.x, o.z - e.z);
+          if (dd < 3.1) { const dot = ((o.x - e.x) * d.x + (o.z - e.z) * d.z) / (dd || 1); if (dot > 0.15 || dd < 1) this.hit(e, o, 23, { kb: d, kbF: 1 }); } }
+        break;
+      case 'ronin_s1': e.dash = { d, t: 0.28, sp: 26, k: 'iai', hit: new Set() }; e.inv = 0.28; break;
+      case 'ronin_s2': e.parry = 1; break;
+      case 'necro_atk': this.shoot(e, d, { sp: 22, left: 13, dmg: 17, drain: 0.25, k: 'bolt' }); break;
+      case 'necro_s1': for (let k = 0; k < 3; k++) { const a = Math.atan2(d.x, d.z) + (k - 1) * 0.5; this.shoot(e, { x: Math.sin(a), z: Math.cos(a) }, { sp: 11, left: 18, dmg: 13, homing: true, k: 'soul' }); } break;
+      case 'necro_s2': {
+        const dist = Math.min(11, l), p = { x: e.x + d.x * dist, z: e.z + d.z * dist };
+        fx.px = +p.x.toFixed(2); fx.pz = +p.z.toFixed(2);
+        this.later.push({ t: 0.7, fn: () => {
+          this.events.push({ t: 'fx', k: 'mark', x: fx.px, z: fx.pz }); let got = 0;
+          for (const o of this.ents) if (o !== e && !o.dead && Math.hypot(o.x - p.x, o.z - p.z) < 3) { const b = o.hp; this.hit(e, o, 28, { slow: 1.8 }); got += Math.max(0, b - Math.max(0, o.hp)); }
+          if (got && !e.dead) e.hp = Math.min(e.maxHp, e.hp + got * 0.5);
+        } });
+        break;
+      }
       case 'archer_atk': this.shoot(e, d, { sp: 34, left: 16, dmg: 15, k: 'arrow' }); break;
       case 'archer_s1': {
         const f = Math.atan2(d.x, d.z);
@@ -561,32 +613,37 @@ class Room {
     const a = e.ai; a.t -= dt; a.react -= dt;
     if (a.t <= 0 || !a.tg || a.tg.dead) {
       a.t = 0.5 + Math.random() * 0.4; a.strafe = Math.random() < 0.5 ? 1 : -1; a.tg = null; let bd = 1e9;
-      for (const o of this.ents) if (o !== e && !o.dead) { const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; a.tg = o; } }
+      for (const o of this.ents) if (o !== e && !o.dead && !this.hidden(o, e)) { const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; a.tg = o; } }
     }
     const t = a.tg; e.mv = { x: 0, z: 0 }; e.atk = false;
     let hh = null, hd = t ? 18 : 30;
     if (e.hp < e.maxHp * (t ? 0.45 : 1)) for (const h of this.heals) if (h.on) { const d = Math.hypot(h.x - e.x, h.z - e.z); if (d < hd) { hd = d; hh = h; } }
     if (!t) { if (hh) e.mv = norm(hh.x - e.x, hh.z - e.z); return; }
-    const dx = t.x - e.x, dz = t.z - e.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, ranged = e.cls !== 'guerrier';
+    const dx = t.x - e.x, dz = t.z - e.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, ranged = !MELEE.includes(e.cls);
     const want = ranged ? 9 : 1.5, f = d > want + 1 ? 1 : ranged && d < want - 2 ? -1 : 0, s = ranged ? 0.7 : 0;
     e.mv = norm(nx * f - nz * s * a.strafe, nz * f + nx * s * a.strafe);
     if (!f && !s) e.mv = { x: 0, z: 0 };
     if (hh && d > 2.5) e.mv = norm(hh.x - e.x, hh.z - e.z);
+    this.steer(e);
+    if (Math.hypot(e.x, e.z) > this.zoneR - 1.5) e.mv = norm(-e.x, -e.z);
     e.aim = { x: t.x + (Math.random() - 0.5) * 1.6, z: t.z + (Math.random() - 0.5) * 1.6 };
     if (a.react > 0) return;
     a.react = 0.35 + Math.random() * 0.4;
-    if (d < (ranged ? 13 : 2.7)) e.atk = true;
+    if (d < (ranged ? 13 : e.cls === 'ronin' ? 2.9 : 2.5)) e.atk = true;
+    if (e.cls === 'necro' && Math.random() < 0.12) e.aim = { x: t.x, z: t.z };
     if (Math.random() < 0.15) e.keys.push(Math.random() < 0.5 ? 's1' : 's2');
   }
   upd(e, dt) {
     if (e.dead) { e.resp -= dt; if (e.resp <= 0 && !this.over && !e.out) this.spawn(e); return; }
     for (const k in e.cd) e.cd[k] = Math.max(0, e.cd[k] - dt);
-    e.stun -= dt; e.slow -= dt; e.inv -= dt; e.ghost -= dt; e.whirl -= dt;
+    e.stun -= dt; e.slow -= dt; e.inv -= dt; e.ghost -= dt; e.whirl -= dt; e.invis -= dt; e.reveal -= dt; e.parry -= dt;
+    if (e.poison) { const P = e.poison; P.t -= dt; P.acc += dt; if (P.acc >= 0.5) { P.acc = 0; this.hit(P.src, e, Math.max(1, Math.round(P.dps * 0.5)), { dot: true }); } if (P.t <= 0) e.poison = null; if (e.dead) return; }
     e.en = Math.min(e.C.en, e.en + dt * 12);
     if (e.keys.length) this.cast(e, e.keys.shift());
     if (e.atk) this.cast(e, 'atk');
     if (e.dash) {
       const D = e.dash; e.x += D.d.x * D.sp * dt; e.z += D.d.z * D.sp * dt; D.t -= dt;
+      if (D.k === 'iai') for (const o of this.ents) if (o !== e && !o.dead && !D.hit.has(o) && Math.hypot(o.x - e.x, o.z - e.z) < 1.7) { D.hit.add(o); this.hit(e, o, 40, { kb: D.d, kbF: 0.6 }); }
       if (D.k === 'charge') for (const o of this.ents) if (o !== e && !o.dead && !D.hit.has(o) && Math.hypot(o.x - e.x, o.z - e.z) < 1.3) { D.hit.add(o); this.hit(e, o, 28, { stun: 1.1, kb: D.d, kbF: 1.6 }); D.t = 0; }
       if (D.t <= 0) e.dash = null;
       e.face = Math.atan2(D.d.x, D.d.z);
@@ -597,13 +654,13 @@ class Room {
       if (Math.hypot(ax, az) > 0.3) e.face = Math.atan2(ax, az);
     }
     e.x += e.kb.x * dt; e.z += e.kb.z * dt; const decay = Math.exp(-9 * dt); e.kb.x *= decay; e.kb.z *= decay;
-    for (const o of OBST) { const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.45; if (d < m && d > 0) { e.x = o.x + (dx / d) * m; e.z = o.z + (dz / d) * m; } }
+    { const q = CARTES.pushOut(this.obst, e.x, e.z, 0.45); e.x = q.x; e.z = q.z; }
     const dc = Math.hypot(e.x, e.z); if (dc > R - 0.8) { e.x *= (R - 0.8) / dc; e.z *= (R - 0.8) / dc; }
   }
   step(dt) {
     if (this.over) return;
     this.time -= dt; this.clock += dt;
-    this.healStep(dt);
+    this.healStep(dt); this.zoneStep(dt);
     for (const e of this.ents) if (!e.c) this.bot(e, dt);
     for (const e of this.ents) this.upd(e, dt);
     for (let i = 0; i < this.ents.length; i++) for (let j = i + 1; j < this.ents.length; j++) {
@@ -612,11 +669,14 @@ class Room {
       if (d < 0.95 && d > 0) { const p = (0.95 - d) / 2 / d; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p; }
     }
     for (let i = this.proj.length - 1; i >= 0; i--) {
-      const p = this.proj[i]; p.x += p.d.x * p.sp * dt; p.z += p.d.z * p.sp * dt; p.left -= p.sp * dt;
+      const p = this.proj[i];
+      if (p.homing) { let best = null, bd = 9; for (const o of this.ents) if (o !== p.owner && !o.dead && !this.hidden(o, p.owner)) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } }
+        if (best) { const w = norm(best.x - p.x, best.z - p.z), k = 1 - Math.exp(-5 * dt); p.d = norm(p.d.x + (w.x - p.d.x) * k, p.d.z + (w.z - p.d.z) * k); } }
+      p.x += p.d.x * p.sp * dt; p.z += p.d.z * p.sp * dt; p.left -= p.sp * dt;
       let dead = p.left <= 0 || Math.hypot(p.x, p.z) > R;
-      for (const o of OBST) if (Math.hypot(p.x - o.x, p.z - o.z) < o.r) dead = true;
+      if (CARTES.hitsObst(this.obst, p.x, p.z)) dead = true;
       if (!dead) for (const o of this.ents) if (o !== p.owner && !o.dead && !p.hitS.has(o) && Math.hypot(p.x - o.x, p.z - o.z) < 0.8) {
-        p.hitS.add(o); this.hit(p.owner, o, p.dmg, { kb: p.d, kbF: 0.4, slow: p.slow }); if (!p.pierce) { dead = true; break; }
+        p.hitS.add(o); this.hit(p.owner, o, p.dmg, { kb: p.d, kbF: 0.4, slow: p.slow, poison: p.poison, drain: p.drain }); if (!p.pierce) { dead = true; break; }
       }
       if (dead) this.proj.splice(i, 1);
     }
@@ -625,7 +685,7 @@ class Room {
     if (this.over) return;
     const snap = {
       t: 's', time: Math.max(0, Math.ceil(this.time)),
-      e: this.ents.map((e) => [e.id, +e.x.toFixed(2), +e.z.toFixed(2), +e.face.toFixed(2), Math.ceil(e.hp), e.dead ? 1 : 0, Math.round(e.en), e.stun > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.kills, e.deaths, e.lives]),
+      e: this.ents.map((e) => [e.id, +e.x.toFixed(2), +e.z.toFixed(2), +e.face.toFixed(2), Math.ceil(e.hp), e.dead ? 1 : 0, Math.round(e.en), e.stun > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.kills, e.deaths, e.lives, e.invis > 0 ? 1 : 0, e.parry > 0 ? 1 : 0, e.reveal > 0 ? 1 : 0]),
       h: this.heals.map((h) => (h.on ? 1 : 0)),
       p: this.proj.map((p) => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.k]),
       ev: this.events,
@@ -643,6 +703,21 @@ class Room {
     const res = rank.map((e) => ({ id: e.id, name: e.name, cls: e.cls, kills: e.kills, deaths: e.deaths, lives: e.lives, out: e.out, bot: !e.c && !e.left, rd: e.rd || 0 }));
     for (const e of this.ents) if (e.c) { e.c.send({ t: 'end', rank: res }); e.c.room = null; }
     rooms.delete(this);
+  }
+  steer(e) {
+    if (!e.mv.x && !e.mv.z) return; const ax = e.x + e.mv.x * 1.4, az = e.z + e.mv.z * 1.4;
+    for (const o of this.obst) { const c = CARTES.closest(o, ax, az); if (Math.hypot(ax - c.x, az - c.z) < o.r + 0.7) { e.mv = norm(e.mv.x * 0.3 - e.mv.z * e.ai.strafe, e.mv.z * 0.3 + e.mv.x * e.ai.strafe); return; } }
+  }
+  hidden(o, viewer) {                                    // dans un buisson ou invisible, loin et pas révélé
+    if (!viewer || o === viewer || o.reveal > 0) return false;
+    if (!(o.invis > 0 || CARTES.inBush(this.bushes, o.x, o.z))) return false;
+    return Math.hypot(o.x - viewer.x, o.z - viewer.z) > 3.2;
+  }
+  zoneStep(dt) {
+    const k = this.time >= ZONE_T0 ? 0 : this.time <= ZONE_T1 ? 1 : (ZONE_T0 - this.time) / (ZONE_T0 - ZONE_T1);
+    this.zoneR = R - (R - ZONE_MIN) * k; if (k <= 0) return;
+    this.zoneT += dt; if (this.zoneT < 0.5) return; this.zoneT = 0;
+    for (const e of this.ents) if (!e.dead && Math.hypot(e.x, e.z) > this.zoneR) { e.ghost = 0; this.hit(null, e, Math.max(5, Math.round(e.maxHp * 0.035)), { zone: true }); }
   }
   healStep(dt) {
     this.heals.forEach((h, i) => {

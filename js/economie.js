@@ -35,11 +35,19 @@ function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<
   f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
 function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="ih"><span class="si">${svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
-function wallet(){for(const k of['m','p']){$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
+function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent='🏆 '+(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
 function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
   const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
   if(tab==='cls')h=renderClassTab();
+  else if(tab==='tro'){const best=save.troBest||0;
+    h+=`<div class="troh"><b>🏆 ${(save.tro||0).toLocaleString('fr-FR')}</b><span class="sum">Record : ${best.toLocaleString('fr-FR')}</span></div><p class="sum">Gagne des trophées en arène, seul contre les bots ou en ligne : 1re place +10, 2e +5, 3e −2, 4e −5 (en ligne : +12, +6, −3, −6). Pas de perte tant que tu as moins de 60 trophées.</p>`;
+    h+=`<h3>${svg(ICO.crown,'mini')} Arènes</h3><div class="road">`+CARTES.ORDER.map(id=>{const M=CARTES.MAPS[id],open=best>=M.tro,on=arenaNow()===id;
+      return `<div class="acard${open?'':' lk'}${on?' on':''}" style="--ac:${hex(M.theme.glow)};--ab:${hex(M.theme.bg)}"><span class="aimg">${open?'':svg(ICO.lock)}</span><span class="grow"><b>${M.n}</b><small>${open?(M.bushes.length+' buissons · '+(M.walls.length+M.pillars.length)+' obstacles'):`🏆 ${M.tro} · encore ${M.tro-best}`}</small></span>${open?`<button data-a="arena" data-id="${id}">${on?svg(ICO.check,'mini')+' Choisie':'Choisir'}</button>`:''}</div>`;}).join('')+`</div>`;
+    h+=`<h3>${svg(ICO.gift,'mini')} Route des trophées</h3><div class="road">`+CARTES.ROAD.map(r=>{const got=(save.troad||[]).includes(r.t),reach=best>=r.t;
+      const what=r.map?`${svg(ICO.crown)}<span>${CARTES.MAPS[r.map].n}</span>`:rwCell(r);
+      const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
+      return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>🏆 ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
   else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div><div class="grid">`;
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
@@ -50,8 +58,11 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
   else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
-    h+=`<div class="notice">Uniquement des apparences : aucun avantage en combat. ${APP?'<b>Achats dans l\'application bientôt disponibles.</b> Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
-    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAYW?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
+    h+=`<div class="notice">Skins : uniquement des apparences. ${APP?'<b>Achats dans l\'application bientôt disponibles.</b> Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
+    h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits. Les autres sont un peu plus forts : débloque-les avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
+      +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
+        return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
+    h+=`<h3>${svg(ICO.gem,'mini')} Cristaux</h3><div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAYW?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
     const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
         const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
@@ -89,6 +100,8 @@ function equipItem(id){const i=save.bag.findIndex(x=>x.id===id);if(i<0)return;co
 $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b||b.disabled||tab==='acc')return;const id=b.dataset.id;
   switch(b.dataset.a){
     case 'equip':equipItem(id);break;
+    case 'arena':if((save.troBest||0)>=CARTES.MAPS[id].tro){save.arena=id;sfx('click');}break;
+    case 'troad':{const r=CARTES.ROAD.find(x=>x.t===+id);if(r&&!r.map&&(save.troBest||0)>=r.t&&!save.troad.includes(r.t)){grant(r);save.troad.push(r.t);sfx('chest');toast('Récompense récupérée !');}break;}
     case 'uneq':if(save.eq[id]){save.bag.push(save.eq[id]);delete save.eq[id];}break;
     case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
@@ -126,7 +139,9 @@ function rwCell(r){if(r.gold)return `${svg(ICO.coin)}<span>${r.gold}</span>`;if(
   if(r.item!=null)return `<span style="--rc:${RAR[r.item].c};display:contents">${svg(ICO.gift)}</span><span style="color:${RAR[r.item].c}">${RAR[r.item].n.slice(0,4)}.</span>`;
   const c=cosOf(r.cos);return `<span style="--rc:${hex(c.c)};display:contents">${svg(COSI[c.type])}</span><span>${COST[c.type].split(' ')[0]}</span>`;}
 function grant(r){if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item!=null)save.bag.push(genItem(r.item));if(r.cos&&!save.cos.owned.includes(r.cos))save.cos.owned.push(r.cos);}
-save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.cls||{guerrier:null,mage:null,archer:null};save.pass=save.pass||{xp:0,prem:false,cf:[],cp:[]};
+save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.cls||{};for(const c in CLASSES)if(!(c in save.cos.cls))save.cos.cls[c]=null;save.pass=save.pass||{xp:0,prem:false,cf:[],cp:[]};
+save.tro=Math.max(0,save.tro|0);save.troBest=Math.max(save.tro,save.troBest|0);save.troad=Array.isArray(save.troad)?save.troad:[];
+const arenaNow=()=>save.arena&&CARTES.MAPS[save.arena]&&(save.troBest||0)>=CARTES.MAPS[save.arena].tro?save.arena:CARTES.mapFor(save.troBest);
 save.uid=save.uid||('u'+uid()+uid());save.an=save.an||{n:{},cls:{},tuto:{},days:[],ads:0,buys:[]};
 function applyCos(e){const f=cosOf(save.cos.fx),a=cosOf(save.cos.aura);e.fxCol=f?f.c:null;e.auraCol=a?a.c:null;}
 /* ---------- statistiques ---------- */
@@ -153,50 +168,65 @@ function demoAd(){return new Promise(res=>{const o=$('#adov');let t=0;const T=5;
     if(t>=T){clearInterval(iv);o.classList.add('hide');res(true);}},200);});}
 
 /* ---------- niveaux et spécialisations ---------- */
-const MAXL=50,SPEC_L=30,RESPEC=500,need=l=>Math.round(100+l*l*2.5);
+const MAXL=50,SPEC_L=15,RESPEC=500,need=l=>Math.round(100+l*l*2.5);
 const MILE={5:{g:200,r:1},10:{g:300,r:2},15:{g:400,r:2},20:{g:600,r:3},25:{g:800,r:3}};
 const nextMile=l=>Object.keys(MILE).map(Number).find(L=>L>l)||null;
+/* Voies : choix entre 2 voies au niveau 15, puis bonus automatiques aux niveaux 30 et 45.
+   Chaque palier remplace les valeurs du précédent pour les mêmes clés (les valeurs sont donc les totaux). */
 const SPECS={
   guerrier:[
-    {id:'paladin',ic:ICO.pala,n:'Paladin',d:['+30 % de vie','−10 % de dégâts subis','Tourbillon te soigne de 15 % de ta vie'],m:{hpM:1.3,defM:.9,whirlHeal:.15}},
-    {id:'berserker',ic:ICO.axe,n:'Berserker',d:['+25 % de dégâts','Vol de vie : 12 % des dégâts infligés','Tourbillon : +40 % de dégâts'],m:{atkM:1.25,life:.12,s1Dmg:1.4}},
-    {id:'lame',ic:ICO.blades,n:'Maître lame',d:['+10 % de vitesse','Charge du bouclier : +60 % de dégâts et −40 % de recharge','Attaque normale 20 % plus rapide'],m:{spdM:1.1,s2Dmg:1.6,cd:{s2:.6,atk:.8}}}],
+    {id:'paladin',ic:ICO.pala,n:'Gardien sacré',t:[{l:15,d:'+20 % de vie',m:{hpM:1.2}},{l:30,d:'−10 % de dégâts subis, Tourbillon te soigne de 10 %',m:{defM:.9,whirlHeal:.1}},{l:45,d:'+35 % de vie, Tourbillon soigne 18 %',m:{hpM:1.35,whirlHeal:.18}}]},
+    {id:'berserker',ic:ICO.axe,n:'Berserker',t:[{l:15,d:'+15 % de dégâts',m:{atkM:1.15}},{l:30,d:'Vol de vie 10 %, attaque 15 % plus rapide',m:{life:.1,cd:{atk:.85}}},{l:45,d:'+30 % de dégâts, Tourbillon +40 %',m:{atkM:1.3,s1Dmg:1.4}}]}],
   mage:[
-    {id:'pyro',ic:ICO.flame,n:'Pyromancien',d:['Météore : +40 % de dégâts et +30 % de zone','Météore se recharge en 5 s au lieu de 7','+10 % de dégâts'],m:{s1Dmg:1.4,s1R:1.3,atkM:1.1,cd:{s1:5/7}}},
-    {id:'cryo',ic:ICO.snow,n:'Cryomancien',d:['Nova de givre gèle les ennemis 1 s','Nova de givre : +25 % de zone','+20 % de vie'],m:{freeze:1,s2R:1.25,hpM:1.2}},
-    {id:'arcane',ic:ICO.star,n:'Arcaniste',d:['Orbe arcanique : +30 % de dégâts','Attaque normale 25 % plus rapide','Mana : +60 % de régénération'],m:{atkDmg:1.3,enRegM:1.6,cd:{atk:.75}}}],
+    {id:'pyro',ic:ICO.flame,n:'Pyromancien',t:[{l:15,d:'Météore : +25 % de dégâts',m:{s1Dmg:1.25}},{l:30,d:'Météore : recharge en 5 s, +25 % de zone',m:{cd:{s1:5/7},s1R:1.25}},{l:45,d:'+15 % de dégâts, Météore +50 %',m:{atkM:1.15,s1Dmg:1.5}}]},
+    {id:'cryo',ic:ICO.snow,n:'Cryomancien',t:[{l:15,d:'+15 % de vie',m:{hpM:1.15}},{l:30,d:'Nova de givre gèle 0,8 s, +20 % de zone',m:{freeze:.8,s2R:1.2}},{l:45,d:'+25 % de vie, gel 1,2 s, Nova −25 % de recharge',m:{hpM:1.25,freeze:1.2,cd:{s2:.75}}}]}],
   archer:[
-    {id:'elite',ic:ICO.target,n:"Tireur d'élite",d:['Flèches : +30 % de dégâts','+30 % de portée, flèches plus rapides','Flèche entravante : +50 % de dégâts'],m:{atkDmg:1.3,range:1.3,prjSp:1.25,s2Dmg:1.5}},
-    {id:'rodeur',ic:ICO.leaf,n:'Rôdeur',d:['+15 % de vitesse','Esquive : −40 % de recharge','Ralentissements deux fois plus longs'],m:{spdM:1.15,slowM:2,cd:{dodge:.6}}},
-    {id:'volee',ic:ICO.volley,n:'Maître des volées',d:['Volée de flèches : 7 flèches au lieu de 5','Volée : recharge en 4 s au lieu de 6','Volée : +20 % de dégâts par flèche'],m:{volley:7,s1Dmg:1.2,cd:{s1:4/6}}}]};
+    {id:'elite',ic:ICO.target,n:"Tireur d'élite",t:[{l:15,d:'Flèches : +20 % de dégâts',m:{atkDmg:1.2}},{l:30,d:'+25 % de portée, flèches plus rapides',m:{range:1.25,prjSp:1.2}},{l:45,d:'Flèches +35 %, flèche entravante +50 %',m:{atkDmg:1.35,s2Dmg:1.5}}]},
+    {id:'rodeur',ic:ICO.leaf,n:'Rôdeur',t:[{l:15,d:'+10 % de vitesse',m:{spdM:1.1}},{l:30,d:'Esquive −40 % de recharge, ralentissements doublés',m:{cd:{dodge:.6},slowM:2}},{l:45,d:'+15 % de vitesse, volée de 7 flèches',m:{spdM:1.15,volley:7}}]}],
+  assassin:[
+    {id:'ombre',ic:ICO.blades,n:"Lame de l'ombre",t:[{l:15,d:'+15 % de dégâts',m:{atkM:1.15}},{l:30,d:"Pas de l'ombre : −30 % de recharge",m:{cd:{s1:.7}}},{l:45,d:'+30 % de dégâts, invisibilité +1 s',m:{atkM:1.3,invisT:1}}]},
+    {id:'venin',ic:ICO.leaf,n:'Maître des poisons',t:[{l:15,d:'Poison +30 %',m:{poisonM:1.3}},{l:30,d:'5 dagues au lieu de 3',m:{daggers:5}},{l:45,d:'Poison +60 %, vol de vie 8 %',m:{poisonM:1.6,life:.08}}]}],
+  ronin:[
+    {id:'kensei',ic:ICO.blades,n:'Kensei',t:[{l:15,d:'Katana : +15 % de dégâts',m:{atkDmg:1.15}},{l:30,d:'Iaijutsu : −30 % de recharge',m:{cd:{s1:.7}}},{l:45,d:'Katana +30 %, Iaijutsu +50 %',m:{atkDmg:1.3,s1Dmg:1.5}}]},
+    {id:'bushido',ic:ICO.pala,n:'Bushido',t:[{l:15,d:'+15 % de vie',m:{hpM:1.15}},{l:30,d:'Garde parfaite : 1,5 s',m:{parryT:1.5}},{l:45,d:'+30 % de vie, contre-attaque +60 %',m:{hpM:1.3,s2Dmg:1.6}}]}],
+  necro:[
+    {id:'liche',ic:ICO.star,n:'Liche',t:[{l:15,d:'Drain de vie 40 % (au lieu de 25 %)',m:{drain:.4}},{l:30,d:'4 âmes errantes au lieu de 3',m:{souls:4}},{l:45,d:'+20 % de dégâts, drain 55 %',m:{atkM:1.2,drain:.55}}]},
+    {id:'fleau',ic:ICO.flame,n:'Fléau',t:[{l:15,d:'Marque de mort : +25 % de zone',m:{s2R:1.25}},{l:30,d:'Marque : −25 % de recharge, ralentit plus',m:{cd:{s2:.75},slowM:1.6}},{l:45,d:'Marque +60 % de dégâts, +15 % de vie',m:{s2Dmg:1.6,hpM:1.15}}]}]};
+for(const c in SPECS)for(const x of SPECS[c])x.d=x.t.map(t=>`Niv. ${t.l} : ${t.d}`);
+// Anciennes spécialisations (choix au niveau 30) → nouvelle voie.
+const SPEC_MIGR={lame:'berserker',arcane:'pyro',volee:'elite'};
 const specOf=(c,id)=>(SPECS[c]||[]).find(x=>x.id===id)||null;
-function makeMod(cls,spec){const m={hpM:1,defM:1,atkM:1,spdM:1,life:0,whirlHeal:0,s1Dmg:1,s2Dmg:1,atkDmg:1,s1R:1,s2R:1,freeze:0,range:1,prjSp:1,slowM:1,volley:5,enRegM:1,cd:{atk:1,s1:1,s2:1,dodge:1}};
-  const sp=specOf(cls,spec);if(sp)for(const k in sp.m){if(k==='cd')Object.assign(m.cd,sp.m.cd);else m[k]=sp.m[k];}return m;}
-function applyStats(e,lvl,spec,gear){e.lvl=lvl;e.spec=spec;const m=e.mod=makeMod(e.cls,spec),lv=lvl-1,g=gear||{hp:0,atk:0,def:0,spd:0};
+function makeMod(cls,spec,lvl=99){const m={hpM:1,defM:1,atkM:1,spdM:1,life:0,whirlHeal:0,s1Dmg:1,s2Dmg:1,atkDmg:1,s1R:1,s2R:1,freeze:0,range:1,prjSp:1,slowM:1,volley:5,enRegM:1,invisT:0,poisonM:1,daggers:3,parryT:1,drain:.25,souls:3,cd:{atk:1,s1:1,s2:1,dodge:1}};
+  const sp=specOf(cls,spec);if(sp)for(const t of sp.t)if(lvl>=t.l)for(const k in t.m){if(k==='cd')Object.assign(m.cd,t.m.cd);else m[k]=t.m[k];}return m;}
+function applyStats(e,lvl,spec,gear){e.lvl=lvl;e.spec=spec;const m=e.mod=makeMod(e.cls,spec,lvl),lv=lvl-1,g=gear||{hp:0,atk:0,def:0,spd:0};
   e.maxHp=Math.round(e.C.hp*(1+lv*.02)*m.hpM)+g.hp;e.atkM=(1+lv*.01)*m.atkM*(1+g.atk/100);e.defM=m.defM*(1-g.def/100);e.spdM=m.spdM*(1+g.spd/100);
   if(spec&&!e.aura){e.aura=add(footGeo,addMat(0xf2c14e),0,.05,0,e.h.root);e.aura.scale.setScalar(1.3);e.aura.rotation.x=-Math.PI/2;e.aura.material.opacity=.75;}}
-save.prog=save.prog||{};for(const c in CLASSES){const p=save.prog[c];if(!p||typeof p.lvl!=='number')save.prog[c]={lvl:1,xp:0,spec:null};}persist();
+save.prog=save.prog||{};for(const c in CLASSES){const p=save.prog[c];if(!p||typeof p.lvl!=='number')save.prog[c]={lvl:1,xp:0,spec:null};else if(SPEC_MIGR[p.spec])p.spec=SPEC_MIGR[p.spec];}
+save.chars=Array.isArray(save.chars)?save.chars.filter(c=>CLASSES[c]):[];if(!owns(save.cls)){save.cls='guerrier';chosen='guerrier';}persist();
 function addXp(pr,x){if(pr.lvl>=MAXL)return;pr.xp+=x;while(pr.lvl<MAXL&&pr.xp>=need(pr.lvl)){pr.xp-=need(pr.lvl);pr.lvl++;}if(pr.lvl>=MAXL)pr.xp=0;}
 const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
 const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
-const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5]};let portraits={};
+const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5],assassin:[3,1,5],ronin:[5,2,4],necro:[4,4,3]};let portraits={};
 let PR=null;const PCACHE={};
 function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'');if(PCACHE[key]!=null)return PCACHE[key];
   try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
       const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
       const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
-    const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b}[c],h=makeHero(c,col,0x4fd1ff,null,look);
+    const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b,assassin:0x2a2240,ronin:0x8a1c1c,necro:0x1f3a24}[c],h=makeHero(c,col,0x4fd1ff,null,look);
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
-    h.root.rotation.y=.5;if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
+    h.root.rotation.y=.5;if(c==='ronin'){h.arms[0].rotation.x=-1.3;h.arms[1].rotation.x=-.6;}else if(c==='assassin'){h.arms[0].rotation.x=-1.2;h.arms[1].rotation.x=-1.4;}else if(c==='necro'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
     if(h.spin)h.spin.rotation.y=.6;PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
 function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
 function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,skinId:save.cos.cls[c]||null};}
 function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
+  const own=owns(c),P=CLASSES[c].paid;
+  if(!own)return `<div class="branch locked"><button class="cnode buyc" data-buyc="${c}" aria-label="${CLASSES[c].name}, à débloquer">${portraits[c]?`<img src="${portraits[c]}" alt="">`:''}<span class="lkc">${svg(ICO.lock)}</span></button>
+    <b class="cname">${CLASSES[c].name}</b><span class="rank">À débloquer</span><span class="cprice">${svg(ICO.gem,'mini')} ${P.cry} · ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}</span></div>`;
   return `<div class="branch${c===chosen?' on':''}"><button class="cnode" data-c="${c}" style="--p:${xpPct(pr)}" aria-label="${CLASSES[c].name}, niveau ${pr.lvl}">${portraits[c]?`<img src="${portraits[c]}" alt="">`:`<span class="ph">${svg(ICON[CLASSES[c].atk.icon])}</span>`}<span class="lvb">${pr.lvl}</span></button>
     <b class="cname">${CLASSES[c].name}</b><span class="rank">${RANKS[tierOf(pr.lvl,pr.spec)]}</span><div class="pips">${[ICO.heart,ICO.target,ICO.boot].map((ic,i)=>`<span class="pip">${svg(ic)}${[0,1,2,3,4].map(k=>`<i class="${k<PIPS[c][i]?'f':''}"></i>`).join('')}</span>`).join('')}</div>
-    <svg class="links${open?' open':''}" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M50 0V9M17 9H83M17 9V24M50 9V24M83 9V24"/></svg>
+    <svg class="links${open?' open':''}" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M50 0V9M25 9H75M25 9V24M75 9V24"/></svg>
     <div class="specs">${SPECS[c].map(x=>`<button class="snode ${pr.spec===x.id?'chosen':open?(pr.spec?'alt':'ready'):'locked'}" data-c="${c}" data-s="${x.id}" aria-label="${x.n}">${svg(x.ic)}${open?'':`<span class="lk">${svg(ICO.lock)}</span>`}</button>`).join('')}</div>
     <span class="req${open?' ok':''}">${open?(sp?sp.n:'À choisir !'):`${svg(ICO.lock,'mini')} Niv. ${SPEC_L}`}</span></div>`;}).join('');}
 function renderCards(){$('#tree').innerHTML=treeHTML();}
