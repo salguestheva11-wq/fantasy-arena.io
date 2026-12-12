@@ -1,0 +1,463 @@
+'use strict';
+/*
+ * Fantasy Arena.io : serveur de jeu (prototype)
+ * - Node.js 18 ou plus, aucune dépendance à installer.
+ * - API HTTP : comptes, sauvegarde en ligne, classement, statistiques.
+ * - WebSocket /ws : file d'attente, parties de 4 joueurs, simulation autoritaire à 20 images/s.
+ * Lancer :  node server.js      (variables : PORT, DATA_DIR, ADMIN_KEY, ALLOWED_ORIGIN)
+ */
+const http = require('http');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = +process.env.PORT || 8787;
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+fs.mkdirSync(DATA, { recursive: true });
+
+/* ---------------- stockage (fichiers JSON : à remplacer par une base de données en production) ---------------- */
+const USERS_F = path.join(DATA, 'users.json');
+const EVENTS_F = path.join(DATA, 'events.jsonl');
+let users = {};
+try { users = JSON.parse(fs.readFileSync(USERS_F, 'utf8')); } catch { users = {}; }
+const tokens = new Map();
+for (const k in users) if (users[k].token) tokens.set(users[k].token, k);
+let saveTimer = null;
+function saveUsers() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const tmp = USERS_F + '.tmp';
+    fs.writeFile(tmp, JSON.stringify(users), (err) => { if (!err) fs.rename(tmp, USERS_F, () => {}); });
+  }, 400);
+}
+const hashPass = (p, salt) => crypto.scryptSync(p, salt, 32).toString('hex');
+
+/* ---------------- HTTP ---------------- */
+function send(res, code, obj) {
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': ORIGIN,
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+  });
+  res.end(code === 204 ? '' : JSON.stringify(obj));
+}
+function readBody(req, max = 300000) {
+  return new Promise((ok, ko) => {
+    let d = '';
+    req.on('data', (c) => { d += c; if (d.length > max) { ko(new Error('trop gros')); req.destroy(); } });
+    req.on('end', () => { try { ok(d ? JSON.parse(d) : {}); } catch (e) { ko(e); } });
+    req.on('error', ko);
+  });
+}
+function authUser(req) {
+  const h = req.headers.authorization || '';
+  const k = tokens.get(h.startsWith('Bearer ') ? h.slice(7) : '');
+  return k ? users[k] : null;
+}
+const NAME_RE = /^[A-Za-z0-9_\-À-ÿ]{3,16}$/;
+const hits = new Map();
+function limited(ip, max) {
+  const now = Date.now(), h = hits.get(ip) || { t: now, c: 0 };
+  if (now - h.t > 60000) { h.t = now; h.c = 0; }
+  h.c++; hits.set(ip, h); return h.c > max;
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  const url = new URL(req.url, 'http://local');
+  const ip = req.socket.remoteAddress || '?';
+  try {
+    if (url.pathname === '/health') return send(res, 200, { ok: true, rooms: rooms.size, queue: queue.length });
+
+    if (url.pathname === '/api/register' && req.method === 'POST') {
+      if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
+      const { name, pass } = await readBody(req);
+      if (!NAME_RE.test(name || '') || typeof pass !== 'string' || pass.length < 6)
+        return send(res, 400, { error: 'Pseudo de 3 à 16 caractères, mot de passe de 6 caractères minimum' });
+      const k = name.toLowerCase();
+      if (users[k]) return send(res, 409, { error: 'Ce pseudo est déjà pris' });
+      const salt = crypto.randomBytes(16).toString('hex'), token = crypto.randomBytes(24).toString('hex');
+      users[k] = { name, salt, hash: hashPass(pass, salt), token, save: null, saveTs: 0, rating: 1000, created: Date.now() };
+      tokens.set(token, k); saveUsers();
+      return send(res, 200, { token, name, rating: 1000 });
+    }
+
+    if (url.pathname === '/api/login' && req.method === 'POST') {
+      if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
+      const { name, pass } = await readBody(req);
+      const k = String(name || '').toLowerCase(), u = users[k];
+      const ok = u && typeof pass === 'string' &&
+        crypto.timingSafeEqual(Buffer.from(hashPass(pass, u.salt), 'hex'), Buffer.from(u.hash, 'hex'));
+      if (!ok) return send(res, 401, { error: 'Pseudo ou mot de passe incorrect' });
+      if (u.token) tokens.delete(u.token);
+      u.token = crypto.randomBytes(24).toString('hex'); tokens.set(u.token, k); saveUsers();
+      return send(res, 200, { token: u.token, name: u.name, save: u.save, saveTs: u.saveTs, rating: u.rating });
+    }
+
+    if (url.pathname === '/api/save') {
+      const u = authUser(req);
+      if (!u) return send(res, 401, { error: 'Non connecté' });
+      if (req.method === 'GET') return send(res, 200, { save: u.save, saveTs: u.saveTs, rating: u.rating });
+      if (req.method === 'PUT') {
+        const { save, ts } = await readBody(req);
+        if (!save || typeof save !== 'object' || Array.isArray(save)) return send(res, 400, { error: 'Sauvegarde invalide' });
+        u.save = save; u.saveTs = +ts || Date.now(); saveUsers();
+        return send(res, 200, { ok: true });
+      }
+    }
+
+    if (url.pathname === '/api/leaderboard')
+      return send(res, 200, { top: Object.values(users).sort((a, b) => b.rating - a.rating).slice(0, 20).map((u) => ({ name: u.name, rating: u.rating })) });
+
+    if (url.pathname === '/api/events' && req.method === 'POST') {
+      if (limited(ip, 120)) return send(res, 429, { error: 'Trop de requêtes' });
+      const arr = await readBody(req, 100000);
+      if (Array.isArray(arr)) {
+        const lines = arr.slice(0, 200).filter((e) => e && typeof e.ev === 'string')
+          .map((e) => JSON.stringify({ uid: String(e.uid).slice(0, 40), ev: e.ev.slice(0, 40), d: e.d && typeof e.d === 'object' ? e.d : {}, t: +e.t || Date.now() }));
+        if (lines.length) fs.appendFile(EVENTS_F, lines.join('\n') + '\n', () => {});
+      }
+      return send(res, 200, { ok: true });
+    }
+
+    if (url.pathname === '/api/stats') {
+      if (!ADMIN_KEY || url.searchParams.get('key') !== ADMIN_KEY) return send(res, 403, { error: 'Clé admin requise' });
+      return send(res, 200, computeStats());
+    }
+
+    if (url.pathname === '/api/purchase/verify')
+      return send(res, 501, { error: 'À brancher : vérification des reçus App Store, Google Play ou Stripe' });
+
+    return send(res, 404, { error: 'Introuvable' });
+  } catch (e) {
+    return send(res, 400, { error: 'Requête invalide' });
+  }
+});
+
+function computeStats() {
+  let lines = [];
+  try { lines = fs.readFileSync(EVENTS_F, 'utf8').split('\n').filter(Boolean); } catch { lines = []; }
+  const days = new Map(), cls = {}, uids = new Set(), tStart = new Set(), tDone = new Set();
+  let matches = 0, ads = 0, purchases = 0;
+  for (const l of lines) {
+    let e; try { e = JSON.parse(l); } catch { continue; }
+    uids.add(e.uid);
+    const day = Math.floor(e.t / 864e5);
+    if (!days.has(e.uid)) days.set(e.uid, new Set());
+    days.get(e.uid).add(day);
+    if (e.ev === 'match_end') { matches++; const c = e.d.cls || '?'; cls[c] = cls[c] || { m: 0, w: 0 }; cls[c].m++; if (e.d.win) cls[c].w++; }
+    if (e.ev === 'ad' && e.d.ok) ads++;
+    if (e.ev === 'purchase') purchases++;
+    if (e.ev === 'tuto_start') tStart.add(e.uid);
+    if (e.ev === 'tuto_done') tDone.add(e.uid);
+  }
+  const today = Math.floor(Date.now() / 864e5);
+  let e1 = 0, r1 = 0, e7 = 0, r7 = 0;
+  for (const ds of days.values()) {
+    const first = Math.min(...ds);
+    if (first + 1 <= today) { e1++; if (ds.has(first + 1)) r1++; }
+    if (first + 7 <= today) { e7++; if (ds.has(first + 7)) r7++; }
+  }
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  return {
+    users: uids.size, d1: pct(r1, e1), d7: pct(r7, e7), matches, ads, purchases,
+    tutoDone: pct(tDone.size, tStart.size),
+    classWin: Object.fromEntries(Object.entries(cls).map(([c, v]) => [c, pct(v.w, v.m)])),
+  };
+}
+
+/* ---------------- WebSocket (implémentation minimale, sans dépendance) ---------------- */
+const clients = new Set();
+class Client {
+  constructor(sock) {
+    this.sock = sock; this.buf = Buffer.alloc(0); this.alive = true; this.room = null; this.last = Date.now();
+    clients.add(this);
+    sock.on('data', (d) => this.onData(d));
+    sock.on('close', () => this.gone());
+    sock.on('error', () => this.gone());
+  }
+  send(obj) {
+    if (!this.alive) return;
+    const p = Buffer.from(JSON.stringify(obj));
+    let h;
+    if (p.length < 126) h = Buffer.from([0x81, p.length]);
+    else if (p.length < 65536) { h = Buffer.alloc(4); h[0] = 0x81; h[1] = 126; h.writeUInt16BE(p.length, 2); }
+    else { h = Buffer.alloc(10); h[0] = 0x81; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); }
+    try { this.sock.write(Buffer.concat([h, p])); } catch { this.gone(); }
+  }
+  onData(d) {
+    this.buf = Buffer.concat([this.buf, d]);
+    if (this.buf.length > 1e6) return this.close();
+    while (this.buf.length >= 2) {
+      const op = this.buf[0] & 15, masked = this.buf[1] & 128;
+      let len = this.buf[1] & 127, off = 2;
+      if (len === 126) { if (this.buf.length < 4) return; len = this.buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (this.buf.length < 10) return; len = Number(this.buf.readBigUInt64BE(2)); off = 10; }
+      if (len > 65536) return this.close();
+      const mo = masked ? 4 : 0;
+      if (this.buf.length < off + mo + len) return;
+      let pl = Buffer.from(this.buf.subarray(off + mo, off + mo + len));
+      if (masked) { const m = this.buf.subarray(off, off + 4); for (let i = 0; i < pl.length; i++) pl[i] ^= m[i & 3]; }
+      this.buf = this.buf.subarray(off + mo + len);
+      if (op === 8) return this.close();
+      if (op === 9) { try { this.sock.write(Buffer.concat([Buffer.from([0x8a, pl.length]), pl])); } catch {} continue; }
+      if (op === 1) {
+        let msg; try { msg = JSON.parse(pl.toString('utf8')); } catch { continue; }
+        this.last = Date.now(); onMessage(this, msg);
+      }
+    }
+  }
+  close() { if (!this.alive) return; try { this.sock.write(Buffer.from([0x88, 0])); this.sock.end(); } catch {} this.gone(); }
+  gone() { if (!this.alive) return; this.alive = false; clients.delete(this); leave(this); }
+}
+server.on('upgrade', (req, sock) => {
+  const url = new URL(req.url, 'http://local');
+  const key = req.headers['sec-websocket-key'];
+  if (url.pathname !== '/ws' || !key) return sock.destroy();
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  sock.setNoDelay(true);
+  new Client(sock);
+});
+
+/* ---------------- file d'attente et parties ---------------- */
+const queue = [], rooms = new Set();
+let roomN = 0;
+const CL = {
+  guerrier: { hp: 260, en: 100, sp: 7.2, dodge: 3.5, atk: 0.55, s1: [6, 30], s2: [8, 35] },
+  mage: { hp: 170, en: 120, sp: 6.6, dodge: 3.5, atk: 0.48, s1: [7, 40], s2: [9, 35] },
+  archer: { hp: 185, en: 110, sp: 7.6, dodge: 2.6, atk: 0.5, s1: [6, 30], s2: [8, 30] },
+};
+const BOTN = ['Ryu', 'Mei', 'Kaito', 'Lin', 'Hana', 'Sora', 'Jin', 'Yuki'];
+const R = 22, KILLS = 5, MATCH = +process.env.MATCH_SECONDS || 120, TICK = 50, PLAYERS = 4, WAIT_MS = +process.env.WAIT_MS || 8000;
+const OBST = [45, 135, 225, 315].map((a) => ({ x: Math.cos((a * Math.PI) / 180) * 10.5, z: Math.sin((a * Math.PI) / 180) * 10.5, r: 1.2 }));
+const norm = (x, z) => { const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
+const clean = (s) => String(s || '').replace(/[<>&"']/g, '').slice(0, 16) || 'Joueur';
+
+function onMessage(c, m) {
+  if (m.t === 'join') {
+    if (c.room || queue.includes(c)) return;
+    c.cls = CL[m.cls] ? m.cls : 'guerrier';
+    const k = tokens.get(String(m.token || ''));
+    c.user = k || null;
+    c.name = k ? users[k].name : clean(m.name);
+    c.qt = Date.now();
+    queue.push(c);
+    while (queue.length >= PLAYERS) new Room(queue.splice(0, PLAYERS));
+    for (const q of queue) q.send({ t: 'wait', n: queue.length });
+  } else if (m.t === 'in') { if (c.room) c.room.input(c, m); }
+  else if (m.t === 'leave') leave(c);
+}
+function leave(c) {
+  const i = queue.indexOf(c);
+  if (i >= 0) queue.splice(i, 1);
+  if (c.room) c.room.drop(c);
+}
+setInterval(() => {
+  if (queue.length && Date.now() - queue[0].qt > WAIT_MS) new Room(queue.splice(0, PLAYERS));
+  for (const q of queue) q.send({ t: 'wait', n: queue.length, w: Math.round((Date.now() - q.qt) / 1000) });
+  for (const c of clients) if (c.room && Date.now() - c.last > 15000) c.close();
+}, 1000);
+
+class Room {
+  constructor(cs) {
+    this.id = ++roomN; rooms.add(this);
+    this.ents = []; this.proj = []; this.later = []; this.events = []; this.nid = 1; this.pid = 1;
+    this.time = MATCH; this.over = false;
+    for (const c of cs) { c.room = this; this.add(c.name, c.cls, c); }
+    const names = BOTN.filter((n) => !this.ents.some((e) => e.name === n)).sort(() => Math.random() - 0.5);
+    while (this.ents.length < PLAYERS) this.add(names.pop(), Object.keys(CL)[Math.floor(Math.random() * 3)], null);
+    this.ents.forEach((e, i) => this.spawn(e, i));
+    const info = this.ents.map((e) => ({ id: e.id, name: e.name, cls: e.cls, maxHp: e.maxHp, bot: !e.c }));
+    for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, kills: KILLS });
+    this.iv = setInterval(() => this.step(TICK / 1000), TICK);
+  }
+  add(name, cls, c) {
+    const C = CL[cls];
+    const e = { id: this.nid++, name, cls, C, c, x: 0, z: 0, face: 0, hp: C.hp, maxHp: C.hp, en: C.en,
+      cd: { atk: 0, s1: 0, s2: 0, dodge: 0 }, mv: { x: 0, z: 0 }, aim: { x: 0, z: 0 }, atk: false, keys: [],
+      dead: false, resp: 0, kills: 0, deaths: 0, stun: 0, slow: 0, inv: 0, ghost: 0, whirl: 0, dash: null,
+      kb: { x: 0, z: 0 }, ai: { t: 0, tg: null, react: 0, strafe: 1 } };
+    this.ents.push(e); return e;
+  }
+  spawn(e, i) {
+    let best = null, bd = -1;
+    for (let k = 0; k < 8; k++) {
+      const a = i != null ? (i / 4) * Math.PI * 2 : Math.random() * Math.PI * 2;
+      const p = { x: Math.cos(a) * 15, z: Math.sin(a) * 15 };
+      const d = Math.min(99, ...this.ents.filter((o) => o !== e && !o.dead).map((o) => Math.hypot(o.x - p.x, o.z - p.z)));
+      if (d > bd) { bd = d; best = p; }
+      if (i != null) break;
+    }
+    Object.assign(e, { x: best.x, z: best.z, hp: e.maxHp, en: e.C.en, dead: false, stun: 0, slow: 0, dash: null, ghost: 1.5, face: Math.atan2(-best.x, -best.z) });
+    e.kb = { x: 0, z: 0 };
+  }
+  input(c, m) {
+    const e = this.ents.find((x) => x.c === c); if (!e) return;
+    let mx = +m.mx || 0, mz = +m.mz || 0; const l = Math.hypot(mx, mz);
+    if (l > 1) { mx /= l; mz /= l; }
+    e.mv = { x: mx, z: mz };
+    if (Number.isFinite(+m.ax) && Number.isFinite(+m.az)) e.aim = { x: +m.ax, z: +m.az };
+    e.atk = !!m.a;
+    if (['s1', 's2', 'dodge'].includes(m.k) && e.keys.length < 3) e.keys.push(m.k);
+  }
+  drop(c) {
+    const e = this.ents.find((x) => x.c === c);
+    if (e) { e.c = null; e.left = true; }
+    c.room = null;
+    if (!this.ents.some((x) => x.c)) this.close();
+  }
+  hit(src, t, dmg, o = {}) {
+    if (t.dead || t.inv > 0 || t.ghost > 0 || t === src || this.over) return;
+    dmg = Math.round(dmg * (0.9 + Math.random() * 0.2));
+    t.hp -= dmg;
+    if (o.kb) { t.kb.x += o.kb.x * (o.kbF || 1) * 8; t.kb.z += o.kb.z * (o.kbF || 1) * 8; }
+    if (o.stun) t.stun = Math.max(t.stun, o.stun);
+    if (o.slow) t.slow = Math.max(t.slow, o.slow);
+    this.events.push({ t: 'hit', id: t.id, src: src.id, dmg });
+    if (t.hp <= 0) {
+      t.hp = 0; t.dead = true; t.resp = 2; t.deaths++; t.dash = null; src.kills++;
+      this.events.push({ t: 'kill', src: src.id, id: t.id });
+      if (src.kills >= KILLS) this.later.push({ t: 0.8, fn: () => this.end() });
+    }
+  }
+  cast(e, slot) {
+    if (e.dead || e.stun > 0 || e.dash || e.whirl > 0) return;
+    const C = e.C; let cd, cost = 0;
+    if (slot === 'dodge') cd = C.dodge; else if (slot === 'atk') cd = C.atk; else { cd = C[slot][0]; cost = C[slot][1]; }
+    if (e.cd[slot] > 0 || e.en < cost) return;
+    e.cd[slot] = cd; e.en -= cost;
+    if (slot === 'dodge') {
+      const l = Math.hypot(e.mv.x, e.mv.z);
+      e.dash = { d: l > 0.1 ? { x: e.mv.x / l, z: e.mv.z / l } : { x: Math.sin(e.face), z: Math.cos(e.face) }, t: 0.2, sp: 26, k: 'dodge' };
+      e.inv = 0.26; this.events.push({ t: 'fx', k: 'dodge', id: e.id }); return;
+    }
+    const dx = e.aim.x - e.x, dz = e.aim.z - e.z, l = Math.hypot(dx, dz);
+    const d = l > 0.1 ? { x: dx / l, z: dz / l } : { x: Math.sin(e.face), z: Math.cos(e.face) };
+    e.face = Math.atan2(d.x, d.z);
+    const key = e.cls + '_' + slot, fx = { t: 'fx', k: key, id: e.id, dx: +d.x.toFixed(3), dz: +d.z.toFixed(3) };
+    const others = this.ents.filter((o) => o !== e && !o.dead);
+    switch (key) {
+      case 'guerrier_atk':
+        for (const o of others) { const dd = Math.hypot(o.x - e.x, o.z - e.z);
+          if (dd < 2.9) { const dot = ((o.x - e.x) * d.x + (o.z - e.z) * d.z) / (dd || 1); if (dot > 0.3 || dd < 1) this.hit(e, o, 20, { kb: d, kbF: 1.2 }); } }
+        break;
+      case 'guerrier_s1':
+        e.whirl = 0.55;
+        for (const o of others) if (Math.hypot(o.x - e.x, o.z - e.z) < 3.9) this.hit(e, o, 38, { kb: norm(o.x - e.x, o.z - e.z), kbF: 3.2 });
+        break;
+      case 'guerrier_s2': e.dash = { d, t: 0.36, sp: 24, k: 'charge', hit: new Set() }; break;
+      case 'mage_atk': this.shoot(e, d, { sp: 24, left: 14, dmg: 16, k: 'orb' }); break;
+      case 'mage_s1': {
+        const dist = Math.min(12, l), p = { x: e.x + d.x * dist, z: e.z + d.z * dist };
+        fx.px = +p.x.toFixed(2); fx.pz = +p.z.toFixed(2);
+        this.later.push({ t: 0.8, fn: () => {
+          this.events.push({ t: 'fx', k: 'boom', x: fx.px, z: fx.pz });
+          for (const o of this.ents) if (o !== e && !o.dead && Math.hypot(o.x - p.x, o.z - p.z) < 3.2) this.hit(e, o, 48, { kb: norm(o.x - p.x, o.z - p.z), kbF: 1.5 });
+        } });
+        break;
+      }
+      case 'mage_s2':
+        for (const o of others) if (Math.hypot(o.x - e.x, o.z - e.z) < 5.4) this.hit(e, o, 22, { slow: 2.4 });
+        break;
+      case 'archer_atk': this.shoot(e, d, { sp: 34, left: 16, dmg: 15, k: 'arrow' }); break;
+      case 'archer_s1': {
+        const f = Math.atan2(d.x, d.z);
+        for (let i = -2; i <= 2; i++) { const a = f + i * 0.15; this.shoot(e, { x: Math.sin(a), z: Math.cos(a) }, { sp: 30, left: 13, dmg: 12, k: 'arrow' }); }
+        break;
+      }
+      case 'archer_s2': this.shoot(e, d, { sp: 36, left: 18, dmg: 24, slow: 2.2, pierce: true, k: 'frost' }); break;
+    }
+    this.events.push(fx);
+  }
+  shoot(e, d, o) { this.proj.push(Object.assign({ id: this.pid++, x: e.x + d.x * 0.7, z: e.z + d.z * 0.7, d, owner: e, hitS: new Set() }, o)); }
+  bot(e, dt) {
+    if (e.dead) return;
+    const a = e.ai; a.t -= dt; a.react -= dt;
+    if (a.t <= 0 || !a.tg || a.tg.dead) {
+      a.t = 0.5 + Math.random() * 0.4; a.strafe = Math.random() < 0.5 ? 1 : -1; a.tg = null; let bd = 1e9;
+      for (const o of this.ents) if (o !== e && !o.dead) { const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; a.tg = o; } }
+    }
+    const t = a.tg; e.mv = { x: 0, z: 0 }; e.atk = false;
+    if (!t) return;
+    const dx = t.x - e.x, dz = t.z - e.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, ranged = e.cls !== 'guerrier';
+    const want = ranged ? 9 : 1.5, f = d > want + 1 ? 1 : ranged && d < want - 2 ? -1 : 0, s = ranged ? 0.7 : 0;
+    e.mv = norm(nx * f - nz * s * a.strafe, nz * f + nx * s * a.strafe);
+    if (!f && !s) e.mv = { x: 0, z: 0 };
+    e.aim = { x: t.x + (Math.random() - 0.5) * 1.6, z: t.z + (Math.random() - 0.5) * 1.6 };
+    if (a.react > 0) return;
+    a.react = 0.35 + Math.random() * 0.4;
+    if (d < (ranged ? 13 : 2.7)) e.atk = true;
+    if (Math.random() < 0.15) e.keys.push(Math.random() < 0.5 ? 's1' : 's2');
+  }
+  upd(e, dt) {
+    if (e.dead) { e.resp -= dt; if (e.resp <= 0 && !this.over) this.spawn(e); return; }
+    for (const k in e.cd) e.cd[k] = Math.max(0, e.cd[k] - dt);
+    e.stun -= dt; e.slow -= dt; e.inv -= dt; e.ghost -= dt; e.whirl -= dt;
+    e.en = Math.min(e.C.en, e.en + dt * 12);
+    if (e.keys.length) this.cast(e, e.keys.shift());
+    if (e.atk) this.cast(e, 'atk');
+    if (e.dash) {
+      const D = e.dash; e.x += D.d.x * D.sp * dt; e.z += D.d.z * D.sp * dt; D.t -= dt;
+      if (D.k === 'charge') for (const o of this.ents) if (o !== e && !o.dead && !D.hit.has(o) && Math.hypot(o.x - e.x, o.z - e.z) < 1.3) { D.hit.add(o); this.hit(e, o, 28, { stun: 1.1, kb: D.d, kbF: 1.6 }); D.t = 0; }
+      if (D.t <= 0) e.dash = null;
+      e.face = Math.atan2(D.d.x, D.d.z);
+    } else if (e.stun <= 0) {
+      const sp = e.C.sp * (e.slow > 0 ? 0.5 : 1);
+      e.x += e.mv.x * sp * dt; e.z += e.mv.z * sp * dt;
+      const ax = e.aim.x - e.x, az = e.aim.z - e.z;
+      if (Math.hypot(ax, az) > 0.3) e.face = Math.atan2(ax, az);
+    }
+    e.x += e.kb.x * dt; e.z += e.kb.z * dt; const decay = Math.exp(-9 * dt); e.kb.x *= decay; e.kb.z *= decay;
+    for (const o of OBST) { const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.45; if (d < m && d > 0) { e.x = o.x + (dx / d) * m; e.z = o.z + (dz / d) * m; } }
+    const dc = Math.hypot(e.x, e.z); if (dc > R - 0.8) { e.x *= (R - 0.8) / dc; e.z *= (R - 0.8) / dc; }
+  }
+  step(dt) {
+    if (this.over) return;
+    this.time -= dt;
+    for (const e of this.ents) if (!e.c) this.bot(e, dt);
+    for (const e of this.ents) this.upd(e, dt);
+    for (let i = 0; i < this.ents.length; i++) for (let j = i + 1; j < this.ents.length; j++) {
+      const a = this.ents[i], b = this.ents[j]; if (a.dead || b.dead) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d < 0.95 && d > 0) { const p = (0.95 - d) / 2 / d; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p; }
+    }
+    for (let i = this.proj.length - 1; i >= 0; i--) {
+      const p = this.proj[i]; p.x += p.d.x * p.sp * dt; p.z += p.d.z * p.sp * dt; p.left -= p.sp * dt;
+      let dead = p.left <= 0 || Math.hypot(p.x, p.z) > R;
+      for (const o of OBST) if (Math.hypot(p.x - o.x, p.z - o.z) < o.r) dead = true;
+      if (!dead) for (const o of this.ents) if (o !== p.owner && !o.dead && !p.hitS.has(o) && Math.hypot(p.x - o.x, p.z - o.z) < 0.8) {
+        p.hitS.add(o); this.hit(p.owner, o, p.dmg, { kb: p.d, kbF: 0.4, slow: p.slow }); if (!p.pierce) { dead = true; break; }
+      }
+      if (dead) this.proj.splice(i, 1);
+    }
+    for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; l.t -= dt; if (l.t <= 0) { this.later.splice(i, 1); l.fn(); } }
+    if (this.time <= 0) this.end();
+    if (this.over) return;
+    const snap = {
+      t: 's', time: Math.max(0, Math.ceil(this.time)),
+      e: this.ents.map((e) => [e.id, +e.x.toFixed(2), +e.z.toFixed(2), +e.face.toFixed(2), Math.ceil(e.hp), e.dead ? 1 : 0, Math.round(e.en), e.stun > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.kills, e.deaths]),
+      p: this.proj.map((p) => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.k]),
+      ev: this.events,
+    };
+    this.events = [];
+    for (const e of this.ents) if (e.c) { snap.me = [e.cd.atk, e.cd.s1, e.cd.s2, e.cd.dodge].map((v) => +v.toFixed(2)); e.c.send(snap); }
+  }
+  end() {
+    if (this.over) return;
+    this.over = true; clearInterval(this.iv);
+    const rank = [...this.ents].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    const delta = [20, 8, -5, -12];
+    rank.forEach((e, i) => { if (e.c && e.c.user && users[e.c.user]) { users[e.c.user].rating = Math.max(0, users[e.c.user].rating + delta[i]); e.rd = delta[i]; } });
+    saveUsers();
+    const res = rank.map((e) => ({ id: e.id, name: e.name, cls: e.cls, kills: e.kills, deaths: e.deaths, bot: !e.c && !e.left, rd: e.rd || 0 }));
+    for (const e of this.ents) if (e.c) { e.c.send({ t: 'end', rank: res }); e.c.room = null; }
+    rooms.delete(this);
+  }
+  close() { clearInterval(this.iv); this.over = true; rooms.delete(this); }
+}
+
+server.listen(PORT, () => console.log(`Fantasy Arena.io : serveur prêt sur le port ${PORT}`));

@@ -1,0 +1,10 @@
+{
+  "name": "fantasy-arena-server",
+  "version": "0.1.0",
+  "description": "Serveur de jeu autoritaire de Fantasy Arena.io (prototype, sans dépendance)",
+  "main": "server.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}
