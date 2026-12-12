@@ -72,6 +72,13 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 .lbl.ally b{color:#9ff0b8}.lbl.ally s{background:#5fe08a}
 .lbl.mon b{color:#e7b0ff;font-size:11px}.lbl.mon i{width:46px}
 .lbl.boss b{color:#ff8a7a;font-size:14px}.lbl.boss i{width:120px;height:8px}
+.lbl.tgt b{color:#ffd966;font-size:14px}.lbl.tgt i{box-shadow:0 0 0 2px #ffd966}
+.lbl.tgt::before{content:"";position:absolute;left:50%;top:-22px;border:9px solid transparent;border-top-color:#ffd966;transform:translateX(-50%);filter:drop-shadow(0 0 4px #ffd966);animation:tgb .7s ease-in-out infinite alternate}
+@keyframes tgb{to{top:-15px}}
+#tcard{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 40px));left:50%;transform:translateX(-50%);background:var(--panel);padding:6px 12px 8px;border-radius:10px;box-shadow:inset 0 0 0 2px #ffd966;min-width:170px;text-align:center;pointer-events:auto}
+#tcard b{font-size:13px;color:#ffd966}#tcard .bar{height:8px;margin-top:4px}#tcard .bar i{background:linear-gradient(90deg,#c8352a,#ff6b52)}
+#tcard button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:#26304f;font-weight:800;line-height:1}
+#b-lock.on{background:radial-gradient(circle at 50% 35%,#b8902a,#5a4410);box-shadow:0 0 0 3px #ffd966,0 0 18px rgba(255,217,102,.7)}
 </style>
 <div id="hud" class="hide">
   <div id="top"><span id="timer">3:00</span><span id="score"></span></div>
@@ -84,6 +91,7 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
   </div>
   <div id="feed"></div>
   <div id="banner"></div>
+  <div id="tcard" class="hide"><b id="tname"></b><div class="bar"><i id="thp"></i></div><button id="tx" aria-label="Annuler le ciblage">×</button></div>
   <div id="tuto" class="hide"></div>
   <button id="tskip" class="hide">Passer le tutoriel</button>
   <div id="help"><b>ZQSD / WASD</b> ou flèches : bouger · <b>Souris</b> : viser · <b>Clic gauche</b> : attaque · <b>Clic droit</b> ou <b>1</b> : compétence 1 · <b>2</b> : compétence 2 · <b>Espace</b> : esquive · <b>Tab</b> : verrouiller une cible</div>
@@ -352,7 +360,7 @@ h3.sec{font-size:22px;margin:18px 0 10px}
     <div id="info" class="hide">
       <p class="note" id="ctl"></p>
       <p class="note">Prototype web : personnages provisoires, adversaires et alliés contrôlés par l'ordinateur. Progression gardée dans ce navigateur.</p>
-      <p class="note">Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom au double-tap bloqué sur mobile.</p>
+      <p class="note">Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom au double-tap bloqué, ciblage visible.</p>
     </div>
   </div>
 </section>
@@ -760,11 +768,16 @@ const press=(id,fn)=>$(id).addEventListener('pointerdown',ev=>{ev.preventDefault
 press('#b-s1',()=>player&&cast(player,'s1'));press('#b-s2',()=>player&&cast(player,'s2'));press('#b-dodge',()=>player&&cast(player,'dodge'));press('#b-lock',cycleLock);
 const ba=$('#b-atk');ba.addEventListener('pointerdown',ev=>{ev.preventDefault();atkHeld=true;});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>ba.addEventListener(t,()=>{atkHeld=false;}));
-const lockRing=add(new THREE.RingGeometry(.9,1.05,6),addMat(0xff4a3a),0,.07,0);lockRing.rotation.x=-Math.PI/2;lockRing.visible=false;
+const lockRing=new THREE.Group();lockRing.visible=false;scene.add(lockRing);
+for(let k=0;k<4;k++){const a=add(new THREE.RingGeometry(1.05,1.32,16,1,k*Math.PI/2+.25,Math.PI/2-.5),addMat(0xffd23a),0,0,0,lockRing);a.rotation.x=-Math.PI/2;}
+{const inner=add(new THREE.RingGeometry(.82,.9,40),addMat(0xfff0b0),0,0,0,lockRing);inner.rotation.x=-Math.PI/2;inner.material.opacity=.7;}
 const reticle=add(new THREE.RingGeometry(.35,.45,24),addMat(0x9fe6ff),0,.06,0);reticle.rotation.x=-Math.PI/2;reticle.visible=false;reticle.material.opacity=.7;
-function setLock(t){locked=t;lockRing.visible=!!t;}
+function setLock(t){if(locked&&locked.lbl)locked.lbl.classList.remove('tgt');locked=t;lockRing.visible=!!t;
+  if(t){t.lbl.classList.add('tgt');$('#tname').textContent=`Cible : ${t.name}`;sfx('click');}
+  $('#tcard').classList.toggle('hide',!t);$('#b-lock').classList.toggle('on',!!t);}
 function cycleLock(){if(!player)return;const list=ents.filter(o=>o.team!==player.team&&!o.dead).sort((a,b)=>flat(a.pos,player.pos)-flat(b.pos,player.pos));
-  if(!list.length){setLock(null);return;}const i=list.indexOf(locked);setLock(i===list.length-1?null:list[i+1]);}
+  if(!list.length){setLock(null);toast('Aucun ennemi à cibler');return;}const i=list.indexOf(locked);const nx=i===list.length-1?null:list[i+1];setLock(nx);if(!nx)toast('Ciblage annulé : visée automatique');}
+$('#tx').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();setLock(null);});
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(new V3(0,1,0),0),hitP=new V3();
 function playerInput(){const e=player;
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
@@ -796,7 +809,7 @@ function updEnt(e,dt){const h=e.h;
   const dc=Math.hypot(e.pos.x,e.pos.z);if(dc>R-.8){e.pos.x*=(R-.8)/dc;e.pos.z*=(R-.8)/dc;}
   e.vel.set((e.pos.x-ox)/dt,0,(e.pos.z-oz)/dt);
   if(e.stun<=0&&!e.dash){const ax=e.aim.x-e.pos.x,az=e.aim.z-e.pos.z;
-    if(e.isPlayer&&!touch&&(mouse.has||locked))e.face=Math.atan2(ax,az);
+    if(e.isPlayer&&(locked||(!touch&&mouse.has)))e.face=Math.atan2(ax,az);
     else if(e.animT>0||(!e.isPlayer&&e.ai.target))e.face=Math.atan2(ax,az);
     else if(e.mv.lengthSq()>.01)e.face=Math.atan2(e.mv.x,e.mv.z);}
   else if(e.dash)e.face=Math.atan2(e.dash.dir.x,e.dash.dir.z);
@@ -870,7 +883,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     const sig=mode==='coop'?`${coop.wave}|${monLeft()}|${player.kills}`:ents.map(e=>e.kills).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
   else if(state==='end'){for(const e of ents)updEnt(e,dt*.25);}
   updFx(dt);
-  if(locked){lockRing.position.set(locked.pos.x,.07,locked.pos.z);lockRing.rotation.z+=dt*2;}
+  if(locked){lockRing.position.set(locked.pos.x,.08,locked.pos.z);lockRing.rotation.y+=dt*1.6;const sc=(locked.monster?MON[locked.kind].scale:1)*(1+Math.sin(clock*6)*.06);lockRing.scale.setScalar(sc);$('#thp').style.width=(locked.hp/locked.maxHp*100)+'%';}
   reticle.visible=state==='play'&&!touch&&mouse.has&&player&&!player.dead&&!locked;if(reticle.visible)reticle.position.set(player.aim.x,.06,player.aim.z);
   if(state==='menu'){menuA+=dt*.08;camT.set(0,0,0);cam.position.set(Math.sin(menuA)*30,19,Math.cos(menuA)*30);cam.lookAt(0,0,0);}
   else{camT.lerp(player.pos,1-Math.exp(-8*dt));shake=Math.max(0,shake-dt);
