@@ -201,7 +201,7 @@ body.touch #help{display:none}
     <div class="row"><button class="go" id="play">Entrer dans l'arène</button><button class="go sm" data-open="cls">Classes</button><button class="go sm" data-open="eq">Équipement</button><button class="go sm" data-open="market">Marché</button><button class="go sm" data-open="prem">Boutique premium</button></div>
     <p class="note" id="ctl"></p>
     <p class="note">Prototype web : personnages provisoires en formes simples, adversaires contrôlés par l'ordinateur à la place des joueurs en ligne. La progression est gardée dans ce navigateur uniquement.</p>
-    <p class="note">Version 3 : niveaux de classe et spécialisations au niveau 30.</p>
+    <p class="note">Version 3.1 : niveaux de classe et spécialisations au niveau 30 (progression plus longue).</p>
   </div>
 </section>
 <section id="end" class="ov hide">
@@ -704,7 +704,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
 $('#loot').addEventListener('click',ev=>{const o=ev.target.closest('[data-open2]');if(o){openPanel(o.dataset.open2);return;}const b=ev.target.closest('button[data-a=equip]');if(!b)return;equipItem(b.dataset.id);persist();b.textContent='Équipé';b.disabled=true;});
 
 /* ---------- niveaux et spécialisations ---------- */
-const MAXL=50,SPEC_L=30,RESPEC=500,need=l=>80+l*15;
+const MAXL=50,SPEC_L=30,RESPEC=500,need=l=>Math.round(100+l*l*2.5);
 const SPECS={
   guerrier:[
     {id:'paladin',n:'Paladin',d:['+30 % de vie','−10 % de dégâts subis','Tourbillon te soigne de 15 % de ta vie'],m:{hpM:1.3,defM:.9,whirlHeal:.15}},
