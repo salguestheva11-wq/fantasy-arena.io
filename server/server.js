@@ -18,8 +18,10 @@ const ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 // Cristaux gratuits de démonstration : refusés sauf si DEMO_PURCHASES=1 (tests uniquement).
 const DEMO_PURCHASES = process.env.DEMO_PURCHASES === '1';
 // Paiements Stripe : actifs dès que les deux clés sont renseignées sur l'hébergeur.
-const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
-const STRIPE_WHSEC = process.env.STRIPE_WEBHOOK_SECRET || '';
+const STRIPE_KEY = (process.env.STRIPE_SECRET_KEY || '').trim();
+const STRIPE_WHSEC = (process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+if (STRIPE_KEY && !/^(sk|rk)_(test|live)_/.test(STRIPE_KEY)) console.error('[stripe] STRIPE_SECRET_KEY doit commencer par sk_test_ ou sk_live_ (pas pk_ : c\'est la clé publiable)');
+if (STRIPE_WHSEC && !STRIPE_WHSEC.startsWith('whsec_')) console.error('[stripe] STRIPE_WEBHOOK_SECRET doit commencer par whsec_');
 const PAY_ON = !!(STRIPE_KEY && STRIPE_WHSEC);
 // Packs vendus : prix en centimes d'euro. À garder identiques à PACKS dans index.html.
 const PACKS = [{ c: 100, eur: 99 }, { c: 550, eur: 499 }, { c: 1200, eur: 999 }, { c: 2500, eur: 1999 }];
@@ -112,9 +114,16 @@ const server = http.createServer(async (req, res) => {
           body: form,
         });
         const d = await r.json();
-        if (!r.ok || !d.url) return send(res, 502, { error: 'Paiement indisponible, réessaie plus tard' });
+        if (!r.ok || !d.url) {
+          const why = (d && d.error && d.error.message) || ('HTTP ' + r.status);
+          console.error('[stripe] création du paiement refusée :', why);
+          return send(res, 502, { error: 'Paiement indisponible (Stripe : ' + why.slice(0, 160) + ')' });
+        }
         return send(res, 200, { url: d.url });
-      } catch { return send(res, 502, { error: 'Paiement indisponible, réessaie plus tard' }); }
+      } catch (e) {
+        console.error('[stripe] Stripe injoignable :', e && e.message);
+        return send(res, 502, { error: 'Paiement indisponible (Stripe injoignable)' });
+      }
     }
 
     if (url.pathname === '/api/register' && req.method === 'POST') {
