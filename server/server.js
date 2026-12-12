@@ -101,6 +101,9 @@ const server = http.createServer(async (req, res) => {
         'line_items[0][price_data][currency]': 'eur',
         'line_items[0][price_data][unit_amount]': String(P.eur),
         'line_items[0][price_data][product_data][name]': `${P.c} cristaux · Fantasy Arena`,
+        // Catégorie fiscale Stripe Tax : « Video Games - downloaded - non subscription - with permanent rights ».
+        // À faire confirmer par ton comptable ; modifiable avec la variable STRIPE_TAX_CODE.
+        'line_items[0][price_data][product_data][tax_code]': process.env.STRIPE_TAX_CODE || 'txcd_10201000',
         client_reference_id: u.name.toLowerCase(),
         'metadata[user]': u.name.toLowerCase(),
         'metadata[pack]': String(pack),
