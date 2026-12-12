@@ -1314,7 +1314,9 @@ async function buyPack(i){if(!PAY||!save.acc){toast('Connecte-toi à ton compte 
   catch(err){toast('Serveur injoignable');}}
 function afterPay(){const m=/[?&]paid=([01])/.exec(location.search);if(!m)return;history.replaceState(null,'',location.pathname+location.hash);
   if(m[1]==='0'){toast('Paiement annulé');return;}toast('Merci ! Tes cristaux arrivent…');track('checkout_done');
-  [2500,7000,15000,30000].forEach(t=>setTimeout(cloudPush,t));}
+  [2500,7000,15000,30000,60000,120000].forEach(t=>setTimeout(cloudPush,t));}
+// Retour sur l'onglet du jeu (après un paiement dans un autre onglet, par exemple) : récupérer les cristaux en attente.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPush();});
 function syncSoon(){if(!API||!save.acc)return;clearTimeout(syncT);syncT=setTimeout(cloudPush,2500);}
 function cloudPush(){if(!API||!save.acc)return;const cp=Object.assign({},save);delete cp.acc;
   fetch(apiU('/api/save'),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({save:cp,ts:save.ts})}).then(r=>r.json()).then(d=>{if(!d||!d.corrected||!d.save)return;
