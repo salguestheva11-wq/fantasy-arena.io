@@ -246,14 +246,22 @@ function stripeSigOk(raw, header) {
 async function stripeWebhook(req, res) {
   if (!PAY_ON) return send(res, 503, { error: 'Paiements pas encore ouverts' });
   let raw; try { raw = await readRaw(req); } catch { return send(res, 400, { error: 'Requête invalide' }); }
-  if (!stripeSigOk(raw, req.headers['stripe-signature'])) return send(res, 400, { error: 'Signature invalide' });
+  if (!stripeSigOk(raw, req.headers['stripe-signature'])) {
+    console.error('[stripe] webhook refusé : signature invalide (vérifie STRIPE_WEBHOOK_SECRET = le whsec_ de CE webhook)');
+    return send(res, 400, { error: 'Signature invalide' });
+  }
   let ev; try { ev = JSON.parse(raw); } catch { return send(res, 400, { error: 'Requête invalide' }); }
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     const s = ev.data && ev.data.object;
     if (s && s.payment_status === 'paid') {
       const u = users[(s.metadata && s.metadata.user) || s.client_reference_id];
       const P = PACKS[+(s.metadata && s.metadata.pack)];
-      if (u && P && s.amount_total === P.eur && !(u.credits || []).some((c) => c.id === s.id)) {
+      // Montant hors taxes : Stripe Tax peut ajouter la TVA au total payé.
+      const paidOk = P && (s.amount_subtotal === P.eur || s.amount_total === P.eur || (s.amount_subtotal == null && s.amount_total >= P.eur));
+      if (!u || !paidOk) console.error('[stripe] paiement non crédité :', JSON.stringify({ session: s.id, user: s.metadata && s.metadata.user, pack: s.metadata && s.metadata.pack, subtotal: s.amount_subtotal, total: s.amount_total, compte: !!u }));
+      else if ((u.credits || []).some((c) => c.id === s.id)) console.log('[stripe] paiement déjà crédité :', s.id);
+      if (u && paidOk && !(u.credits || []).some((c) => c.id === s.id)) {
+        console.log('[stripe] crédit de', P.c, 'cristaux pour', u.name, '(' + s.id + ')');
         u.credits = u.credits || [];
         u.credits.push({ id: s.id, c: P.c, eur: P.eur, t: Date.now() });
         u.pendingCry = (u.pendingCry || 0) + P.c;
