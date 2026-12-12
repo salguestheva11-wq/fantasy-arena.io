@@ -241,6 +241,9 @@ function onMessage(c, m) {
   if (m.t === 'join') {
     if (c.room || queue.includes(c)) return;
     c.cls = CL[m.cls] ? m.cls : 'guerrier';
+    const L = m.look && typeof m.look === 'object' ? m.look : {};
+    const word = (v) => (/^[a-z]{2,12}$/.test(String(v || '')) ? String(v) : null);
+    c.look = { tier: Math.max(0, Math.min(4, Math.floor(+L.tier) || 0)), spec: word(L.spec), skinId: word(L.skinId) }; // apparence uniquement
     const k = tokens.get(String(m.token || ''));
     c.user = k || null;
     c.name = k ? users[k].name : clean(m.name);
@@ -271,7 +274,7 @@ class Room {
     const names = BOTN.filter((n) => !this.ents.some((e) => e.name === n)).sort(() => Math.random() - 0.5);
     while (this.ents.length < PLAYERS) this.add(names.pop(), Object.keys(CL)[Math.floor(Math.random() * 3)], null);
     this.ents.forEach((e, i) => this.spawn(e, i));
-    const info = this.ents.map((e) => ({ id: e.id, name: e.name, cls: e.cls, maxHp: e.maxHp, bot: !e.c }));
+    const info = this.ents.map((e) => ({ id: e.id, name: e.name, cls: e.cls, maxHp: e.maxHp, bot: !e.c, look: e.c ? e.c.look : null }));
     for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, kills: KILLS });
     this.iv = setInterval(() => this.step(TICK / 1000), TICK);
   }
