@@ -31,6 +31,7 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 #timer{background:var(--red);color:#fff;font-weight:700;padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel);padding:4px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
 .chip.me{box-shadow:inset 0 0 0 1px var(--jade)}
+.chip .lives{font-style:normal;color:#ff6b7a;margin-left:5px;letter-spacing:-1px;font-size:12px}.chip.out{opacity:.45}.chip.out .lives{color:#aab}
 .chip b{color:var(--gold);margin-left:4px}
 #me{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:min(240px,34vw);background:var(--panel);padding:8px 10px;border-radius:10px}
 #me h3{font-size:16px;margin-bottom:6px}

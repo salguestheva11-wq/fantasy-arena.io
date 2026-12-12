@@ -26,7 +26,7 @@ function tone(f,dur,type='sine',vol=.3,slide=0,delay=0){const t=ac.currentTime+d
 function noise(dur,vol=.3,freq=1200,q=1,delay=0){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   const t=ac.currentTime+delay,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+dur+.02);}
-const SFX={swing:()=>noise(.15,.25,2200,.8),hit:()=>{noise(.08,.35,900,1.2);tone(140,.12,'square',.12,.5);},hurt:()=>{tone(220,.18,'sawtooth',.15,.4);noise(.1,.25,600);},
+const SFX={heal:()=>{tone(520,.12,'sine',.18,.6);tone(780,.16,'sine',.14,.5,.07);},swing:()=>noise(.15,.25,2200,.8),hit:()=>{noise(.08,.35,900,1.2);tone(140,.12,'square',.12,.5);},hurt:()=>{tone(220,.18,'sawtooth',.15,.4);noise(.1,.25,600);},
   orb:()=>tone(660,.18,'sine',.15,1.8),arrow:()=>{noise(.12,.18,3500,2);tone(900,.08,'triangle',.06,.6);},boom:()=>{noise(.5,.5,300,.7);tone(90,.4,'sine',.35,.3);},
   frost:()=>{noise(.35,.25,5000,3);tone(1200,.3,'sine',.08,.5);},whirl:()=>noise(.4,.3,1500,.6),charge:()=>{noise(.25,.3,800,.8);tone(120,.25,'square',.1,1.5);},
   dodge:()=>noise(.15,.18,3000,1),death:()=>{tone(400,.5,'sawtooth',.12,.25);noise(.3,.2,500);},kill:()=>{tone(523,.1,'triangle',.18);tone(784,.18,'triangle',.18,1,.08);},
@@ -104,10 +104,16 @@ function makeEnt(cls,name,isPlayer,cloth,team,kind,trimC,look){const mon=cls==='
   return {cls,C,name,isPlayer,team:team||name,monster:mon,kind,rad:mon?.45*MON[kind].scale:.475,h,maxHp:C.hp,atkM:1,defM:1,spdM:1,mod:makeMod(cls,null),lvl:1,spec:null,pos:new V3(),vel:new V3(),kb:new V3(),mv:new V3(),aim:new V3(),face:0,hp:C.hp,en:C.en,
     cd:{atk:0,s1:0,s2:0,dodge:0},stun:0,slow:0,inv:0,ghost:0,flash:0,dash:null,whirl:0,animT:0,animD:1,animType:'',
     dead:false,respawn:0,kills:0,deaths:0,phase:0,ai:{t:0,target:null,strafe:1,react:0},lbl,bar:lbl.querySelector('s')};}
-function spawn(e,i){let best=null,bd=-1;
-  for(let k=0;k<8;k++){const a=(i!=null?i/4*TAU:Math.random()*TAU)+(i!=null?0:k),p=new V3(Math.cos(a)*15,0,Math.sin(a)*15);
-    const d=Math.min(99,...ents.filter(o=>o!==e&&!o.dead).map(o=>flat(o.pos,p)));if(d>bd){bd=d;best=p;}if(i!=null)break;}
-  place(e,best);}
+/* Réapparition sûre : on teste 28 points de l'arène et on garde le plus éloigné des adversaires vivants
+   (et de leurs projectiles), hors des piliers. Protection de 2,5 s, perdue dès qu'on attaque. */
+function safeSpot(e){let best=null,bd=-1;
+  for(let k=0;k<28;k++){const a=Math.random()*TAU,r=5+Math.random()*12,p=new V3(Math.cos(a)*r,0,Math.sin(a)*r);
+    if(OBST.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<o.r+1.2))continue;
+    let d=99;for(const o of ents)if(o!==e&&!o.dead&&o.team!==e.team)d=Math.min(d,flat(o.pos,p));
+    for(const q of projs)if(q.owner&&q.owner.team!==e.team)d=Math.min(d,Math.hypot(q.m.position.x-p.x,q.m.position.z-p.z)+2);
+    if(d>bd){bd=d;best=p;}}
+  return best||new V3(0,0,15);}
+function spawn(e,i){place(e,i!=null?new V3(Math.cos(i/4*TAU)*15,0,Math.sin(i/4*TAU)*15):safeSpot(e));if(i==null)e.ghost=2.5;}
 function place(e,best){
   e.pos.copy(best);e.face=Math.atan2(-best.x,-best.z);e.hp=e.maxHp;e.en=e.C.en;e.dead=false;e.stun=e.slow=0;e.dash=null;e.kb.set(0,0,0);
   e.ghost=1.5;e.h.rig.rotation.set(0,0,0);e.h.rig.position.y=0;e.h.root.visible=true;e.h.root.rotation.y=e.face;}
@@ -127,11 +133,13 @@ function hit(src,t,dmg,o={}){
   if(t.hp<=0)die(t,src);}
 function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}
   t.hp=0;t.dead=true;t.respawn=t.monster?1.2:mode==='coop'?6:2;if(!t.monster)t.deaths++;t.dash=null;
+  if(mode==='pvp'&&!t.monster){t.lives=Math.max(0,(t.lives??LIVES)-1);if(!t.lives){t.out=true;t.outAt=clock;t.respawn=1e9;feed(`${t.name} est éliminé !`);if(t.isPlayer)banner('Tu es éliminé',2);}}
   burst(t.pos,t.isPlayer?0x4fd1ff:t.monster?0xb050ff:0xff5a4a,t.kind==='boss'?90:40,8,1.2,.8,.8);sfx('death',t);
   if(src&&src!==t){src.kills++;
     if(src.isPlayer){sfx('kill');hitstop=Math.max(hitstop,.06);vib(40);qEv(t.monster?'mkill':'kill');}
     if(!t.monster)feed(`${src.name} a éliminé ${t.name}`);else if(t.kind==='boss')feed(`${src.name} a vaincu le ${t.name} !`);
-    if(mode==='pvp'&&src.kills>=KILLS)setTimeout(()=>endGame(),900);}
+  }
+  if(mode==='pvp')pvpCheck();
   if(locked===t)setLock(null);}
 const tv=new V3();
 function floatText(t,n,c){tv.set(t.pos.x,2.6,t.pos.z).project(cam);if(tv.z>1)return;
@@ -144,7 +152,7 @@ function cast(e,slot){
   if(state!=='play'||e.dead||e.stun>0||e.dash||e.whirl>0)return false;
   const sk=skOf(e,slot);
   if(e.cd[slot]>0||(sk.cost&&e.en<sk.cost))return false;
-  e.cd[slot]=sk.cd;if(sk.cost)e.en-=sk.cost;
+  e.cd[slot]=sk.cd;if(sk.cost)e.en-=sk.cost;if(slot!=='dodge'&&e.ghost>0&&!e.monster)e.ghost=0;
   if(slot==='dodge'){const d=e.mv.lengthSq()>.01?e.mv.clone().normalize():new V3(Math.sin(e.face),0,Math.cos(e.face));
     e.dash={dir:d,t:.2,sp:26,kind:'dodge'};e.inv=.26;burst(e.pos,0xbfe8ff,10,3,.6,.5,.35);sfx('dodge',e);if(e.isPlayer){qEv('dodge');tutoEv('dodge');}return true;}
   const d=new V3(e.aim.x-e.pos.x,0,e.aim.z-e.pos.z);if(d.lengthSq()<.01)d.set(Math.sin(e.face),0,Math.cos(e.face));d.normalize();
@@ -156,10 +164,11 @@ function think(e,dt){const a=e.ai;a.t-=dt;
   if(a.t<=0){a.t=.4+Math.random()*.4;a.strafe=Math.random()<.5?1:-1;let bd=1e9;a.target=null;
     for(const o of ents)if(o!==e&&!o.dead&&o.team!==e.team){const d=flat(e.pos,o.pos)*(o.isPlayer?.85:1);if(d<bd){bd=d;a.target=o;}}}
   const t=a.target;e.mv.set(0,0,0);
-  if(!t||t.dead){e.mv.set(-e.pos.x,0,-e.pos.z);if(e.mv.length()>1)e.mv.normalize();return;}
+  if(!t||t.dead){const hh=e.hp<e.maxHp&&healNear(e,30);e.mv.set((hh?hh.p.x:0)-e.pos.x,0,(hh?hh.p.z:0)-e.pos.z);if(e.mv.length()>1)e.mv.normalize();return;}
   const dx=t.pos.x-e.pos.x,dz=t.pos.z-e.pos.z,d=Math.hypot(dx,dz)||1,nx=dx/d,nz=dz/d,M=e.cls==='mage',A=e.cls==='archer',Rg=M||A;
   const want=M?8.5:A?10:1.5;let f=d>want+1?1:(Rg&&d<want-2?-1:0);
   const s=Rg?.7:(d<4?.35:0);e.mv.set(nx*f-nz*s*a.strafe,0,nz*f+nx*s*a.strafe);if(e.mv.length()>1)e.mv.normalize();
+  const hh=e.hp<e.maxHp*.45&&healNear(e,18);if(hh&&d>2.5){e.mv.set(hh.p.x-e.pos.x,0,hh.p.z-e.pos.z);if(e.mv.lengthSq()>1)e.mv.normalize();}
   const lead=Rg?Math.min(.45,d/30):0,miss=Rg?rnd(1.2):0;e.aim.set(t.pos.x+t.vel.x*lead+miss,0,t.pos.z+t.vel.z*lead-miss);
   a.react-=dt;if(a.react>0)return;
   const go=(sl,r=.45)=>{if(cast(e,sl)){a.react=r+Math.random()*.4;return true;}return false;};
@@ -369,12 +378,41 @@ function hud(){if(!player)return;const e=player;
   for(const s of['atk','s1','s2','dodge']){const b=$('#b-'+s),sk=skOf(e,s);b.style.setProperty('--p',e.cd[s]/sk.cd);
     const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';b.classList.toggle('low',!!sk.cost&&e.en<sk.cost);}
   const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
-  $('#banner').textContent=e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
+  $('#banner').textContent=e.out?'Éliminé : plus de vies':e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
 const monLeft=()=>ents.filter(e=>e.monster&&!e.dead).length+(coop?coop.queue.length:0);
 function banner(t,d){bannerMsg=t;bannerT=d;}
 function score(){const el=$('#score');el.textContent='';
   if(mode==='coop'){for(const [t,v,me] of [['Monstres',monLeft()],['Tes éliminations',player.kills,1]]){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
-  [...ents].sort((a,b)=>b.kills-a.kills).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'');c.textContent=o.name;const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
+  [...ents].sort(rankCmp).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'')+(o.out?' out':'');c.textContent=o.name;
+    if(o.lives!=null){const h=document.createElement('i');h.className='lives';h.textContent=o.out?'✖':'♥'.repeat(o.lives);c.appendChild(h);}
+    const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
+// Classement : encore en vie d'abord (plus de vies, puis plus d'éliminations), puis les éliminés du dernier au premier sorti.
+function rankCmp(a,b){if(!!a.out!==!!b.out)return a.out?1:-1;if(a.out)return (b.outAt||0)-(a.outAt||0);
+  return ((b.lives??0)-(a.lives??0))||(b.kills-a.kills)||(a.deaths-b.deaths);}
+let pvpEndT=0;
+function pvpCheck(){if(state!=='play'||pvpEndT)return;const alive=ents.filter(e=>!e.out);
+  if(alive.length<=1||player.out)pvpEndT=setTimeout(()=>{pvpEndT=0;endGame();},player.out?1600:1100);}
+
+/* ---------- soins : 4 emplacements qui se régénèrent ---------- */
+const LIVES=3,HEAL_REGEN=12,HEAL_PCT=.4,HEAL_R=1.2;
+const HEAL_POS=[0,1,2,3].map(i=>new V3(Math.cos(i*TAU/4)*7,0,Math.sin(i*TAU/4)*7));
+const healMat=new THREE.MeshBasicMaterial({color:0x5dff8a});let healsOn=false;
+const heals=HEAL_POS.map(p=>{const g=new THREE.Group();g.position.copy(p);g.visible=false;scene.add(g);
+  const cross=new THREE.Group();cross.position.y=1;g.add(cross);
+  add(new THREE.BoxGeometry(1,.32,.32),healMat,0,0,0,cross);add(new THREE.BoxGeometry(.32,1,.32),healMat,0,0,0,cross);
+  const ringMat=addMat(0x5dff8a);ringMat.opacity=.55;const ring=add(new THREE.RingGeometry(.8,1,32),ringMat,0,.05,0,g);ring.rotation.x=-Math.PI/2;
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x5dff8a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7}));glow.scale.setScalar(1.8);cross.add(glow);
+  return {p,g,cross,ringMat,on:true,t:0};});
+function healsReset(on){healsOn=on;for(const h of heals){h.on=true;h.t=0;h.g.visible=on;h.cross.visible=true;h.ringMat.opacity=.55;}}
+function healSet(h,on){if(on===h.on)return;h.on=on;h.cross.visible=on;h.ringMat.opacity=on?.55:.12;if(on){ringFx(h.p,.3,1.6,0x5dff8a,.45);h.cross.scale.setScalar(.2);}}
+function healNear(e,max){let best=null,bd=max;for(const h of heals)if(h.on&&healsOn){const d=flat(e.pos,h.p);if(d<bd){bd=d;best=h;}}return best;}
+function healFx(e,n){burst(e.pos,0x5dff8a,22,4,1.2,.6,.5);ringFx(e.pos,.4,2.2,0x5dff8a,.45);floatText(e,'+'+n,'#6dff9a');sfx('heal',e);}
+function healsTick(dt){if(!healsOn)return;
+  for(const h of heals){h.cross.position.y=1+Math.sin(clock*3+h.p.x)*.15;h.cross.rotation.y+=dt*1.6;if(h.cross.scale.x<1)h.cross.scale.setScalar(Math.min(1,h.cross.scale.x+dt*3));
+    if(mode==='online')continue;                                   // en ligne, le serveur décide
+    if(!h.on){h.t-=dt;if(h.t<=0)healSet(h,true);continue;}
+    for(const e of ents)if(!e.dead&&!e.monster&&!e.dummy&&e.hp<e.maxHp&&flat(e.pos,h.p)<HEAL_R){
+      const n=Math.round(Math.min(e.maxHp-e.hp,e.maxHp*HEAL_PCT));e.hp+=n;healFx(e,n);h.t=HEAL_REGEN;healSet(h,false);break;}}}
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
   if(hitstop>0){hitstop-=dt;dt*=.45;} // léger « impact » : un ralenti trop fort ressemble à une saccade
@@ -384,10 +422,11 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     playerInput();for(const e of ents)if(!e.isPlayer&&!e.dead&&!e.dummy&&!e.net)(e.monster?thinkMon:think)(e,dt);
     for(const e of ents)updEnt(e,dt);if(mode!=='online')separate();updProj(dt);if(net)netFrame(dt);
     if(ents.some(e=>e.gone)){for(const e of ents)if(e.gone){scene.remove(e.h.root);e.lbl.remove();if(locked===e)setLock(null);}ents=ents.filter(e=>!e.gone);}
+    healsTick(dt);
     if(mode==='coop'&&state==='play')coopTick(dt);
     if(mode==='tuto'&&tuto&&!tuto.done&&TSTEPS[tuto.i].k==='move'){tuto.dist+=player.vel.length()*dt;if(tuto.dist>6)tutoEv('move');}
     bannerT-=dt;
-    const sig=mode==='coop'?`${coop.wave}|${monLeft()}|${player.kills}`:ents.map(e=>e.kills).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
+    const sig=mode==='coop'?`${coop.wave}|${monLeft()}|${player.kills}`:ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
   else if(state==='end'){for(const e of ents)updEnt(e,dt*.25);}
   updFx(dt);
   if(locked){lockRing.position.set(locked.pos.x,.08,locked.pos.z);lockRing.rotation.y+=dt*1.6;const sc=(locked.monster?MON[locked.kind].scale:1)*(1+Math.sin(clock*6)*.06);lockRing.scale.setScalar(sc);$('#thp').style.width=(locked.hp/locked.maxHp*100)+'%';}

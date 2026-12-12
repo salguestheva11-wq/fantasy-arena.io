@@ -26,7 +26,7 @@ $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.i
 $('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
 selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;
-function clearEnts(){netStop();for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
+function clearEnts(){netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
   document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
 function setupHud(m){const pr=save.prog[chosen],C=player.C,psp=m==='online'?null:specOf(chosen,pr.spec);if(portraits[chosen])$('#meimg').src=portraits[chosen];$('#meimg').style.display=portraits[chosen]?'':'none';
   $('#mename').textContent=m==='online'?`${C.name} · en ligne`:`${psp?psp.n:C.name} · niv. ${pr.lvl}`;
@@ -44,12 +44,12 @@ function start(m){audioOn();mode=m;clearEnts();['#panel','#daily'].forEach(x=>$(
     for(const [c,n,col] of [[others[0],'Ryu',0xa8322a],[others[1],'Mei',0x2e7d5b],[pick(Object.keys(CLASSES)),'Kaito',0x7a3d9a]]){
       const l=Math.max(1,Math.min(MAXL,pr.lvl+Math.round(rnd(2)))),bs=l>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,n,null,null,{tier:tierOf(l,bs),spec:bs,skinId:botSkin(c)});applyStats(e,l,bs);
       e.maxHp=Math.round(e.maxHp*.85*Math.sqrt(easy));e.atkM*=.62*easy;e.spdM*=.92;ents.push(e);}
-    ents.forEach((e,i)=>spawn(e,i));}
+    ents.forEach((e,i)=>{spawn(e,i);e.lives=LIVES;e.out=false;});}
   else if(m==='coop'){for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
     ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,3)));coop={wave:0,cleared:0,pause:2.5,queue:[],spawnT:0};banner('Prépare-toi : les monstres arrivent !',2.5);}
   else{const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=600;ents.push(d);place(player,new V3(0,0,6));place(d,new V3(0,0,-3));tuto={i:0,c:0,dist:0,done:false};}
   for(const e of ents)e.lbl.querySelector('b').textContent=e.dummy?'Mannequin':`${e.name} · niv. ${e.lvl}`;
-  ents.forEach(e=>e.ghost=0);
+  ents.forEach(e=>e.ghost=0);healsReset(m!=='tuto');
   setupHud(m);
   matchT=MATCH;  state='play';if(m==='tuto')showTuto();score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
 let matchStart=0,lastGold=0;
@@ -57,13 +57,13 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
   const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck;
   const row=(t,v,me)=>{const li=document.createElement('li');if(me)li.className='me';const a=document.createElement('span');a.textContent=t;const b=document.createElement('b');b.textContent=v;li.append(a,b);ol.appendChild(li);};
   const nm=e=>{const sp=specOf(e.cls,e.spec);return `${e.name} · ${sp?sp.n:e.C.name} niv. ${e.lvl}`;};
-  if(mode==='online'){const rk=net.rank||[],me=rk.findIndex(r=>r.id===net.me),pl=Math.max(0,me),top=rk[0]||{},tie=rk[1]&&rk[1].kills===top.kills;win=!tie&&me===0;
-    $('#etitle').textContent=tie&&rk[pl].kills===top.kills?'Égalité':win?'Victoire en ligne !':`Défaite : ${top.name||'?'} l'emporte`;
-    rk.forEach((r,i)=>row(`${i+1}. ${r.name} · ${CLASSES[r.cls]?CLASSES[r.cls].name:''}${r.bot?' (bot)':''}`,`${r.kills} élim. / ${r.deaths} morts${r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''}`,r.id===net.me));
+  if(mode==='online'){const rk=net.rank||[],me=rk.findIndex(r=>r.id===net.me),pl=Math.max(0,me),top=rk[0]||{},same=(x,y)=>x&&y&&!x.out&&!y.out&&x.lives===y.lives&&x.kills===y.kills,tie=same(rk[0],rk[1]);win=!tie&&me===0;
+    $('#etitle').textContent=tie&&same(rk[pl],top)?'Égalité':win?'Victoire en ligne !':`Défaite : ${top.name||'?'} l'emporte`;
+    rk.forEach((r,i)=>row(`${i+1}. ${r.name} · ${CLASSES[r.cls]?CLASSES[r.cls].name:''}${r.bot?' (bot)':''}`,`${r.kills} élim. · ${r.out?'éliminé':r.lives!=null?'♥'.repeat(r.lives):r.deaths+' morts'}${r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''}`,r.id===net.me));
     const k=(rk[pl]||{}).kills||0;player.kills=k;gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
-  else if(mode==='pvp'){const rk=[...ents].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);const tie=rk[1].kills===rk[0].kills;win=!tie&&rk[0]===player;
-    $('#etitle').textContent=tie?(player.kills===rk[0].kills?'Égalité':'Défaite'):win?'Victoire !':`Défaite : ${rk[0].name} l'emporte`;
-    rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. / ${e.deaths} morts`,e.isPlayer));
+  else if(mode==='pvp'){const rk=[...ents].sort(rankCmp);const tie=!rk[1].out&&rankCmp(rk[0],rk[1])===0;win=!tie&&rk[0]===player;
+    $('#etitle').textContent=tie?(rankCmp(player,rk[0])===0?'Égalité':'Défaite'):win?(ents.filter(e=>!e.out).length===1?'Victoire : dernier survivant !':'Victoire !'):`Défaite : ${rk[0].name} l'emporte`;
+    rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. · ${e.out?'éliminé':'♥'.repeat(e.lives)}`,e.isPlayer));
     const place=rk.indexOf(player);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
   else{const w=coop.cleared;win=!!coopWin;$('#etitle').textContent=win?`Victoire : les ${WAVES} vagues sont repoussées !`:`Défaite à la vague ${coop.wave}`;
     ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));

@@ -399,6 +399,10 @@ const CL = {
 const BOTN = ['Ryu', 'Mei', 'Kaito', 'Lin', 'Hana', 'Sora', 'Jin', 'Yuki'];
 const R = 22, KILLS = 5, MATCH = +process.env.MATCH_SECONDS || 120, TICK = 50, PLAYERS = 4, WAIT_MS = +process.env.WAIT_MS || 8000;
 const OBST = [45, 135, 225, 315].map((a) => ({ x: Math.cos((a * Math.PI) / 180) * 10.5, z: Math.sin((a * Math.PI) / 180) * 10.5, r: 1.2 }));
+// 3 vies par joueur, 4 soins qui réapparaissent (mêmes valeurs que js/combat.js).
+const LIVES = 3, HEAL_REGEN = 12, HEAL_PCT = 0.4, HEAL_R = 1.2;
+const HEAL_POS = [0, 1, 2, 3].map((i) => ({ x: Math.cos((i * Math.PI) / 2) * 7, z: Math.sin((i * Math.PI) / 2) * 7 }));
+const rankCmp = (a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.out ? b.outAt - a.outAt : b.lives - a.lives || b.kills - a.kills || a.deaths - b.deaths);
 const norm = (x, z) => { const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
 const clean = (s) => String(s || '').replace(/[<>&"']/g, '').slice(0, 16) || 'Joueur';
 
@@ -434,33 +438,38 @@ class Room {
   constructor(cs) {
     this.id = ++roomN; rooms.add(this);
     this.ents = []; this.proj = []; this.later = []; this.events = []; this.nid = 1; this.pid = 1;
-    this.time = MATCH; this.over = false;
+    this.time = MATCH; this.over = false; this.clock = 0;
+    this.heals = HEAL_POS.map((p) => ({ x: p.x, z: p.z, on: true, t: 0 }));
     for (const c of cs) { c.room = this; this.add(c.name, c.cls, c); }
     const names = BOTN.filter((n) => !this.ents.some((e) => e.name === n)).sort(() => Math.random() - 0.5);
     while (this.ents.length < PLAYERS) this.add(names.pop(), Object.keys(CL)[Math.floor(Math.random() * 3)], null);
     this.ents.forEach((e, i) => this.spawn(e, i));
     const info = this.ents.map((e) => ({ id: e.id, name: e.name, cls: e.cls, maxHp: e.maxHp, bot: !e.c, look: e.c ? e.c.look : null }));
-    for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, kills: KILLS });
+    for (const e of this.ents) if (e.c) e.c.send({ t: 'start', you: e.id, ents: info, time: this.time, lives: LIVES });
     this.iv = setInterval(() => this.step(TICK / 1000), TICK);
   }
   add(name, cls, c) {
     const C = CL[cls];
     const e = { id: this.nid++, name, cls, C, c, x: 0, z: 0, face: 0, hp: C.hp, maxHp: C.hp, en: C.en,
       cd: { atk: 0, s1: 0, s2: 0, dodge: 0 }, mv: { x: 0, z: 0 }, aim: { x: 0, z: 0 }, atk: false, keys: [],
-      dead: false, resp: 0, kills: 0, deaths: 0, stun: 0, slow: 0, inv: 0, ghost: 0, whirl: 0, dash: null,
+      dead: false, resp: 0, kills: 0, deaths: 0, lives: LIVES, out: false, outAt: 0, stun: 0, slow: 0, inv: 0, ghost: 0, whirl: 0, dash: null,
       kb: { x: 0, z: 0 }, ai: { t: 0, tg: null, react: 0, strafe: 1 } };
     this.ents.push(e); return e;
   }
+  // Réapparition sûre : point de l'arène le plus éloigné des adversaires et de leurs projectiles, protection 2,5 s.
   spawn(e, i) {
     let best = null, bd = -1;
-    for (let k = 0; k < 8; k++) {
-      const a = i != null ? (i / 4) * Math.PI * 2 : Math.random() * Math.PI * 2;
-      const p = { x: Math.cos(a) * 15, z: Math.sin(a) * 15 };
-      const d = Math.min(99, ...this.ents.filter((o) => o !== e && !o.dead).map((o) => Math.hypot(o.x - p.x, o.z - p.z)));
+    if (i != null) { const a = (i / 4) * Math.PI * 2; best = { x: Math.cos(a) * 15, z: Math.sin(a) * 15 }; }
+    else for (let k = 0; k < 28; k++) {
+      const a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 12, p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
+      if (OBST.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r + 1.2)) continue;
+      let d = 99;
+      for (const o of this.ents) if (o !== e && !o.dead) d = Math.min(d, Math.hypot(o.x - p.x, o.z - p.z));
+      for (const q of this.proj) if (q.owner !== e) d = Math.min(d, Math.hypot(q.x - p.x, q.z - p.z) + 2);
       if (d > bd) { bd = d; best = p; }
-      if (i != null) break;
     }
-    Object.assign(e, { x: best.x, z: best.z, hp: e.maxHp, en: e.C.en, dead: false, stun: 0, slow: 0, dash: null, ghost: 1.5, face: Math.atan2(-best.x, -best.z) });
+    if (!best) best = { x: 0, z: 15 };
+    Object.assign(e, { x: best.x, z: best.z, hp: e.maxHp, en: e.C.en, dead: false, stun: 0, slow: 0, dash: null, ghost: i != null ? 0 : 2.5, face: Math.atan2(-best.x, -best.z) });
     e.kb = { x: 0, z: 0 };
   }
   input(c, m) {
@@ -489,7 +498,11 @@ class Room {
     if (t.hp <= 0) {
       t.hp = 0; t.dead = true; t.resp = 2; t.deaths++; t.dash = null; src.kills++;
       this.events.push({ t: 'kill', src: src.id, id: t.id });
-      if (src.kills >= KILLS) this.later.push({ t: 0.8, fn: () => this.end() });
+      t.lives = Math.max(0, t.lives - 1);
+      if (!t.lives) { t.out = true; t.outAt = this.clock; this.events.push({ t: 'out', id: t.id }); }
+      // Fin : un seul survivant, ou plus aucun joueur humain en jeu.
+      const alive = this.ents.filter((x) => !x.out);
+      if ((alive.length <= 1 || !this.ents.some((x) => x.c && !x.out)) && !this.ending) { this.ending = true; this.later.push({ t: 1.1, fn: () => this.end() }); }
     }
   }
   cast(e, slot) {
@@ -498,6 +511,7 @@ class Room {
     if (slot === 'dodge') cd = C.dodge; else if (slot === 'atk') cd = C.atk; else { cd = C[slot][0]; cost = C[slot][1]; }
     if (e.cd[slot] > 0 || e.en < cost) return;
     e.cd[slot] = cd; e.en -= cost;
+    if (slot !== 'dodge') e.ghost = 0; // attaquer met fin à la protection de réapparition
     if (slot === 'dodge') {
       const l = Math.hypot(e.mv.x, e.mv.z);
       e.dash = { d: l > 0.1 ? { x: e.mv.x / l, z: e.mv.z / l } : { x: Math.sin(e.face), z: Math.cos(e.face) }, t: 0.2, sp: 26, k: 'dodge' };
@@ -550,11 +564,14 @@ class Room {
       for (const o of this.ents) if (o !== e && !o.dead) { const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; a.tg = o; } }
     }
     const t = a.tg; e.mv = { x: 0, z: 0 }; e.atk = false;
-    if (!t) return;
+    let hh = null, hd = t ? 18 : 30;
+    if (e.hp < e.maxHp * (t ? 0.45 : 1)) for (const h of this.heals) if (h.on) { const d = Math.hypot(h.x - e.x, h.z - e.z); if (d < hd) { hd = d; hh = h; } }
+    if (!t) { if (hh) e.mv = norm(hh.x - e.x, hh.z - e.z); return; }
     const dx = t.x - e.x, dz = t.z - e.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, ranged = e.cls !== 'guerrier';
     const want = ranged ? 9 : 1.5, f = d > want + 1 ? 1 : ranged && d < want - 2 ? -1 : 0, s = ranged ? 0.7 : 0;
     e.mv = norm(nx * f - nz * s * a.strafe, nz * f + nx * s * a.strafe);
     if (!f && !s) e.mv = { x: 0, z: 0 };
+    if (hh && d > 2.5) e.mv = norm(hh.x - e.x, hh.z - e.z);
     e.aim = { x: t.x + (Math.random() - 0.5) * 1.6, z: t.z + (Math.random() - 0.5) * 1.6 };
     if (a.react > 0) return;
     a.react = 0.35 + Math.random() * 0.4;
@@ -562,7 +579,7 @@ class Room {
     if (Math.random() < 0.15) e.keys.push(Math.random() < 0.5 ? 's1' : 's2');
   }
   upd(e, dt) {
-    if (e.dead) { e.resp -= dt; if (e.resp <= 0 && !this.over) this.spawn(e); return; }
+    if (e.dead) { e.resp -= dt; if (e.resp <= 0 && !this.over && !e.out) this.spawn(e); return; }
     for (const k in e.cd) e.cd[k] = Math.max(0, e.cd[k] - dt);
     e.stun -= dt; e.slow -= dt; e.inv -= dt; e.ghost -= dt; e.whirl -= dt;
     e.en = Math.min(e.C.en, e.en + dt * 12);
@@ -585,7 +602,8 @@ class Room {
   }
   step(dt) {
     if (this.over) return;
-    this.time -= dt;
+    this.time -= dt; this.clock += dt;
+    this.healStep(dt);
     for (const e of this.ents) if (!e.c) this.bot(e, dt);
     for (const e of this.ents) this.upd(e, dt);
     for (let i = 0; i < this.ents.length; i++) for (let j = i + 1; j < this.ents.length; j++) {
@@ -607,7 +625,8 @@ class Room {
     if (this.over) return;
     const snap = {
       t: 's', time: Math.max(0, Math.ceil(this.time)),
-      e: this.ents.map((e) => [e.id, +e.x.toFixed(2), +e.z.toFixed(2), +e.face.toFixed(2), Math.ceil(e.hp), e.dead ? 1 : 0, Math.round(e.en), e.stun > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.kills, e.deaths]),
+      e: this.ents.map((e) => [e.id, +e.x.toFixed(2), +e.z.toFixed(2), +e.face.toFixed(2), Math.ceil(e.hp), e.dead ? 1 : 0, Math.round(e.en), e.stun > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.kills, e.deaths, e.lives]),
+      h: this.heals.map((h) => (h.on ? 1 : 0)),
       p: this.proj.map((p) => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), p.k]),
       ev: this.events,
     };
@@ -617,13 +636,22 @@ class Room {
   end() {
     if (this.over) return;
     this.over = true; clearInterval(this.iv);
-    const rank = [...this.ents].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    const rank = [...this.ents].sort(rankCmp);
     const delta = [20, 8, -5, -12];
     rank.forEach((e, i) => { if (e.c && e.c.user && users[e.c.user]) { users[e.c.user].rating = Math.max(0, users[e.c.user].rating + delta[i]); e.rd = delta[i]; guilds.matchPoints(e.c.user, e.kills, i); } });
     saveUsers();
-    const res = rank.map((e) => ({ id: e.id, name: e.name, cls: e.cls, kills: e.kills, deaths: e.deaths, bot: !e.c && !e.left, rd: e.rd || 0 }));
+    const res = rank.map((e) => ({ id: e.id, name: e.name, cls: e.cls, kills: e.kills, deaths: e.deaths, lives: e.lives, out: e.out, bot: !e.c && !e.left, rd: e.rd || 0 }));
     for (const e of this.ents) if (e.c) { e.c.send({ t: 'end', rank: res }); e.c.room = null; }
     rooms.delete(this);
+  }
+  healStep(dt) {
+    this.heals.forEach((h, i) => {
+      if (!h.on) { h.t -= dt; if (h.t <= 0) { h.on = true; this.events.push({ t: 'hon', i }); } return; }
+      for (const e of this.ents) if (!e.dead && e.hp < e.maxHp && Math.hypot(e.x - h.x, e.z - h.z) < HEAL_R) {
+        const n = Math.round(Math.min(e.maxHp - e.hp, e.maxHp * HEAL_PCT)); e.hp += n; h.on = false; h.t = HEAL_REGEN;
+        this.events.push({ t: 'heal', id: e.id, n, i }); break;
+      }
+    });
   }
   close() { clearInterval(this.iv); this.over = true; rooms.delete(this); }
 }

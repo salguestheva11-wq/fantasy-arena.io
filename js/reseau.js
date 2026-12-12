@@ -21,12 +21,14 @@ function netMsg(m){if(!net)return;
       const lk=me?myLook(chosen):(inf.look||{}),e=makeEnt(inf.cls,inf.name,me,me?(sk?sk.c:0x2f6fd0):NETCOL[k++%4],me?'me':'o'+inf.id,null,sk?sk.t:null,{tier:+lk.tier||0,spec:SPECS[inf.cls]&&specOf(inf.cls,lk.spec)?lk.spec:null,skin:me&&!!sk,skinId:SKINS[lk.skinId]&&SKINS[lk.skinId].cls===inf.cls?lk.skinId:null});
       e.net=true;e.sid=inf.id;e.maxHp=inf.maxHp;e.hp=inf.maxHp;e.tx=0;e.tz=0;e.tface=0;e.lbl.querySelector('b').textContent=inf.name+(inf.bot?' (bot)':'');
       if(me){player=e;applyCos(e);}net.ents.set(inf.id,e);ents.push(e);}
+    for(const e of ents){e.lives=m.lives||3;e.out=false;}healsReset(true);
     setupHud('online');matchT=m.time;state='play';score();Portal.start();matchStart=performance.now();track('match_start',{mode:'online',cls:chosen});
     net.iv=setInterval(()=>{if(!net||!player||net.ws.readyState!==1)return;net.ws.send(JSON.stringify({t:'in',mx:+player.mv.x.toFixed(3),mz:+player.mv.z.toFixed(3),ax:+player.aim.x.toFixed(2),az:+player.aim.z.toFixed(2),a:atkHeld,k:net.keys.shift()||null}));},50);}
   else if(m.t==='s'){matchT=m.time;
-    for(const [id,x,z,f,hp,dead,en,st,sl,ki,de] of m.e){const e=net.ents.get(id);if(!e)continue;
+    if(m.h)m.h.forEach((v,i)=>{if(heals[i])healSet(heals[i],!!v);});
+    for(const [id,x,z,f,hp,dead,en,st,sl,ki,de,li] of m.e){const e=net.ents.get(id);if(!e)continue;
       if(!e.seen){e.pos.set(x,0,z);e.h.root.position.copy(e.pos);e.seen=1;}
-      e.tx=x;e.tz=z;e.tface=f;e.hp=hp;e.en=en;e.stun=st?.2:0;e.slow=sl?.2:0;e.kills=ki;e.deaths=de;
+      e.tx=x;e.tz=z;e.tface=f;e.hp=hp;e.en=en;e.stun=st?.2:0;e.slow=sl?.2:0;e.kills=ki;e.deaths=de;if(li!=null){e.lives=li;e.out=li<=0;}
       if(dead&&!e.dead){e.dead=true;e.respawn=2;burst(e.pos,e.isPlayer?0x4fd1ff:0xff5a4a,40,8,1.2,.8,.8);sfx('death',e);if(locked===e)setLock(null);}
       else if(!dead&&e.dead){e.dead=false;e.pos.set(x,0,z);e.h.rig.rotation.set(0,0,0);e.h.root.visible=true;}
       if(e.dead)e.respawn=Math.max(0,(e.respawn||2)-.05);}
@@ -45,6 +47,9 @@ function netProj(list){const seen=new Set();
 function netFrame(dt){for(const p of net.proj.values()){const k=1-Math.exp(-20*dt);p.m.position.x+=(p.x-p.m.position.x)*k;p.m.position.z+=(p.z-p.m.position.z)*k;
   if(Math.random()<.5)spawnP(p.m.position,p.k==='orb'?0xb070ff:p.k==='frost'?0x9fe8ff:0xfff0c0,new V3(rnd(.4),rnd(.4),rnd(.4)),.3,.5);}}
 function netEv(ev){const E=id=>net.ents.get(id);
+  if(ev.t==='heal'){const t=E(ev.id);if(t)healFx(t,ev.n);return;}
+  if(ev.t==='out'){const t=E(ev.id);if(t){t.out=true;feed(`${t.name} est éliminé !`);if(t.isPlayer)banner('Tu es éliminé : la partie continue sans toi',3);}return;}
+  if(ev.t==='hon')return;
   if(ev.t==='hit'){const t=E(ev.id),src=E(ev.src);if(!t)return;t.flash=.12;burst(t.pos,0xffffff,5,4,1.4,.4,.3);
     floatText(t,ev.dmg,t.isPlayer?'#ff6b5e':src&&src.isPlayer?'#ffd966':'#d8def0');
     if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}if(src&&src.isPlayer){sfx('hit');}}
