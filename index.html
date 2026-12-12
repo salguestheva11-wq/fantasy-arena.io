@@ -391,7 +391,7 @@ h3.sec{font-size:22px;margin:18px 0 10px}
     <div id="info" class="hide">
       <p class="note" id="ctl"></p>
       <p class="note">Prototype web : personnages provisoires, adversaires et alliés contrôlés par l'ordinateur. Progression gardée dans ce navigateur.</p>
-      <p class="note">Version 6.2 : guildes, chat et guerre de guildes. Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe, butin selon le niveau.</p>
+      <p class="note">Version 6.3 : jeu plus fluide sur téléphone (résolution adaptative, éclairage allégé). Version 6.2 : guildes, chat et guerre de guildes. Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe, butin selon le niveau.</p>
     </div>
   </div>
 </section>
@@ -436,8 +436,20 @@ $('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, bouton
 
 /* ---------- rendu ---------- */
 const wrap=$('#game');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.6:2));
+/* Fluidité : sur téléphone, éclairage plus léger, pas d'anticrénelage sur les écrans haute densité,
+   et résolution ajustée en continu pour garder 60 images/s (voir gfxTick). */
+const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?1.6:2),PR_MIN=touch?.8:1;
+const renderer=new THREE.WebGLRenderer({antialias:!touch||devicePixelRatio<2,powerPreference:'high-performance'});
+renderer.setPixelRatio(PR_MAX);
+let gfx={pr:PR_MAX,acc:0,n:0,good:0,prevPr:0,prevAvg:0,capT:0,skip:2};
+function gfxTick(dt){if(document.hidden)return;gfx.acc+=dt;gfx.n++;if(gfx.acc<1.5)return;
+  const avg=gfx.acc/gfx.n*1000;gfx.acc=0;gfx.n=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-1.5);
+  // Baisse sans effet : l'écran est bridé (mode économie d'énergie, 30 images/s) → on revient en arrière.
+  if(gfx.prevPr&&avg>gfx.prevAvg*.9){gfx.pr=gfx.prevPr;gfx.prevPr=0;gfx.capT=30;renderer.setPixelRatio(gfx.pr);gfx.skip=1;return;}
+  gfx.prevPr=0;
+  if(avg>19&&gfx.pr>PR_MIN&&!gfx.capT){gfx.prevPr=gfx.pr;gfx.prevAvg=avg;gfx.pr=Math.max(PR_MIN,+(gfx.pr*.85).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}
+  else if(avg<14.5&&gfx.pr<PR_MAX){if(++gfx.good>=3){gfx.pr=Math.min(PR_MAX,+(gfx.pr*1.1).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}}
+  else gfx.good=0;}
 renderer.outputEncoding=THREE.sRGBEncoding;
 wrap.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -448,7 +460,7 @@ let W=1,H=1,camDist=1;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H);cam.aspect=W/H;camDist=W<H?1.55:1;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
-scene.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,.85));
+scene.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85)); // éclairage léger (téléphone) plus clair à intensité égale : compensé
 const sun=new THREE.DirectionalLight(0xffe0c0,.85);sun.position.set(-10,30,14);scene.add(sun);
 const coreL=new THREE.PointLight(0x3aa8ff,1.6,26);coreL.position.set(0,4,0);scene.add(coreL);
 
@@ -471,7 +483,8 @@ const floorTex=(()=>{const [c,x]=cv(1024),m=512;
 
 /* ---------- arène ---------- */
 const add=(geo,mat,x=0,y=0,z=0,p=scene)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m;};
-const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
+const std=(c,o={})=>{if(!LOWGFX)return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
+  const {roughness,metalness,...rest}=o;return new THREE.MeshLambertMaterial(Object.assign({color:c},rest));};
 const addMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 add(new THREE.CircleGeometry(95,48),std(0x0d1222),0,-.05,0).rotation.x=-Math.PI/2;
 add(new THREE.CircleGeometry(R+.6,96),std(0xffffff,{map:floorTex,roughness:.85}),0,0,0).rotation.x=-Math.PI/2;
@@ -976,7 +989,7 @@ function score(){const el=$('#score');el.textContent='';
   if(mode==='coop'){for(const [t,v,me] of [['Monstres',monLeft()],['Tes éliminations',player.kills,1]]){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
   [...ents].sort((a,b)=>b.kills-a.kills).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'');c.textContent=o.name;const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
 let scoreSig='';
-function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
   if(hitstop>0){hitstop-=dt;dt*=.12;}
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;
@@ -1516,6 +1529,11 @@ const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son co
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();
 if(!/claude\.ai|claudeusercontent|anthropic/.test(location.host)&&location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);}
+/* Précompile les effets (sorts, particules) pour éviter une saccade la première fois qu'ils apparaissent. */
+try{const wg=new THREE.Group();wg.position.set(0,-50,0);
+  wg.add(new THREE.Mesh(ringGeo,addMat(0xffffff)),new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})),
+    new THREE.Mesh(orbGeo,orbMat),new THREE.Mesh(arrowGeo,arrowMat),new THREE.Mesh(blobGeo,blobMat));
+  scene.add(wg);renderer.compile(scene,cam);scene.remove(wg);}catch(err){}
 requestAnimationFrame(loop);
 }
 </script>
