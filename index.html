@@ -36,8 +36,8 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 .lbl i{display:block;width:64px;height:6px;margin:2px auto 0;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden;border:1px solid rgba(0,0,0,.6)}
 .lbl s{display:block;height:100%;width:100%;background:#ff5a4a;text-decoration:none;transition:width .15s}
 .lbl.me s{background:#4fd1ff}
-.dmg{position:absolute;left:0;top:0;font:800 18px "Noto Sans",sans-serif;text-shadow:0 2px 4px #000;animation:up .85s ease-out forwards}
-@keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-46px}}
+.dmg{position:absolute;left:0;top:0;will-change:translate,opacity;pointer-events:none;font:800 18px "Noto Sans",sans-serif;text-shadow:0 2px 4px #000;animation:up .85s ease-out forwards}
+@keyframes up{from{opacity:1;translate:0 0}to{opacity:0;translate:0 -46px}}
 </style>
 <div id="game"></div>
 <div id="labels"></div>
@@ -788,14 +788,14 @@ function hit(src,t,dmg,o={}){
   if(o.slow)t.slow=Math.max(t.slow,o.slow);
   burst(t.pos,0xffffff,5,4,1.4,.4,.3);
   floatText(t,dmg,t.isPlayer?'#ff6b5e':src&&src.isPlayer?'#ffd966':'#d8def0');
-  if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.07);vib(25);}
-  if(src&&src.isPlayer){sfx('hit');hitstop=Math.max(hitstop,.045);if(t.dummy)tutoEv('hit');}
+  if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}
+  if(src&&src.isPlayer){sfx('hit');if(t.dummy)tutoEv('hit');}
   if(t.hp<=0)die(t,src);}
 function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}
   t.hp=0;t.dead=true;t.respawn=t.monster?1.2:mode==='coop'?6:2;if(!t.monster)t.deaths++;t.dash=null;
   burst(t.pos,t.isPlayer?0x4fd1ff:t.monster?0xb050ff:0xff5a4a,t.kind==='boss'?90:40,8,1.2,.8,.8);sfx('death',t);
   if(src&&src!==t){src.kills++;
-    if(src.isPlayer){sfx('kill');hitstop=Math.max(hitstop,.1);vib(40);qEv(t.monster?'mkill':'kill');}
+    if(src.isPlayer){sfx('kill');hitstop=Math.max(hitstop,.06);vib(40);qEv(t.monster?'mkill':'kill');}
     if(!t.monster)feed(`${src.name} a éliminé ${t.name}`);else if(t.kind==='boss')feed(`${src.name} a vaincu le ${t.name} !`);
     if(mode==='pvp'&&src.kills>=KILLS)setTimeout(()=>endGame(),900);}
   if(locked===t)setLock(null);}
@@ -990,7 +990,7 @@ function score(){const el=$('#score');el.textContent='';
   [...ents].sort((a,b)=>b.kills-a.kills).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'');c.textContent=o.name;const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
-  if(hitstop>0){hitstop-=dt;dt*=.12;}
+  if(hitstop>0){hitstop-=dt;dt*=.45;} // léger « impact » : un ralenti trop fort ressemble à une saccade
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;
   if(state==='play'){if(mode==='pvp'){matchT-=dt;if(matchT<=0)endGame();}
@@ -1315,8 +1315,8 @@ function netFrame(dt){for(const p of net.proj.values()){const k=1-Math.exp(-20*d
 function netEv(ev){const E=id=>net.ents.get(id);
   if(ev.t==='hit'){const t=E(ev.id),src=E(ev.src);if(!t)return;t.flash=.12;burst(t.pos,0xffffff,5,4,1.4,.4,.3);
     floatText(t,ev.dmg,t.isPlayer?'#ff6b5e':src&&src.isPlayer?'#ffd966':'#d8def0');
-    if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.07);vib(25);}if(src&&src.isPlayer){sfx('hit');hitstop=Math.max(hitstop,.045);}}
-  else if(ev.t==='kill'){const t=E(ev.id),src=E(ev.src);if(t&&src)feed(`${src.name} a éliminé ${t.name}`);if(src&&src.isPlayer){sfx('kill');hitstop=.1;vib(40);qEv('kill');}}
+    if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}if(src&&src.isPlayer){sfx('hit');}}
+  else if(ev.t==='kill'){const t=E(ev.id),src=E(ev.src);if(t&&src)feed(`${src.name} a éliminé ${t.name}`);if(src&&src.isPlayer){sfx('kill');hitstop=.06;vib(40);qEv('kill');}}
   else if(ev.t==='fx'){if(ev.k==='boom'){const p=new V3(ev.x,0,ev.z);ringFx(p,.5,3.6,0xff7a30,.5);burst(p,0xff6a20,44,9,.8,.9,.7);sfx('boom');return;}
     const e=E(ev.id);if(!e)return;const d=new V3(ev.dx||0,0,ev.dz||0);
     if(ev.k==='dodge'){burst(e.pos,0xbfe8ff,10,3,.6,.5,.35);sfx('dodge',e);if(e.isPlayer)qEv('dodge');return;}
