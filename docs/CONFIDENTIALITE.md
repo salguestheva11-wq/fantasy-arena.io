@@ -49,7 +49,7 @@ En France, un mineur de moins de 15 ans ne peut consentir seul au traitement de 
 Chaque joueur peut demander l'accès, la rectification, l'effacement ou la portabilité de ses données, ou s'opposer à leur traitement, en écrivant à [adresse e-mail]. Une réponse est apportée dans un délai d'un mois.
 En cas de désaccord, il est possible d'adresser une réclamation à la CNIL (www.cnil.fr).
 
-[À développer : une fonction « Supprimer mon compte » dans le Jeu et sur le serveur.]
+Le joueur peut aussi supprimer lui-même son compte dans le Jeu : **Compte → Supprimer mon compte**, avec son mot de passe. Le compte, la sauvegarde en ligne, la place au classement et les statistiques de jeu liées sont alors effacés du serveur, immédiatement et définitivement.
 
 ## 8. Sécurité
 

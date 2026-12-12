@@ -237,6 +237,7 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .modes{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:4px 0 0}
 .modes.three{grid-template-columns:1.3fr 1fr 1fr}
 .mode.online{background:linear-gradient(135deg,#3a7bd5,#1d3f8a);box-shadow:0 8px 24px rgba(58,123,213,.35)}
+.acc details.del{margin-top:18px}.acc details.del summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .acc input{font-size:16px;padding:10px 12px;border-radius:9px;border:0;min-height:44px;background:#eef2ff;color:#111;width:100%}
 .acc form{display:grid;gap:8px;max-width:420px}
 .acc .row{margin-top:8px}
@@ -1003,7 +1004,7 @@ function lootOdds(l,lvl){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);return w.ma
 const pctTxt=v=>v<10?v.toFixed(1).replace('.',','):Math.round(v)+'';
 function oddsRow(l,lvl){return `<div class="odds">${lootOdds(l,lvl).map((v,i)=>`<span style="color:${RAR[i].c}">${RAR[i].n} ${pctTxt(v)} %</span>`).join('')}</div>`;}
 function rollR(l,lvl=1){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);let x=Math.random()*t;for(let i=0;i<5;i++){x-=w[i];if(x<0)return i;}return 0;}
-const KEY='fantasy-arena-save-v1';
+const KEY='fantasy-arena-save-v1',DEV=/[?&]dev\b/.test(location.search);
 let save={gold:200,cry:0,bag:[],eq:{},cls:'guerrier',stock:[],prem:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')save=Object.assign(save,v);}catch(err){}
 const persist=()=>{try{save.ts=Date.now();localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}syncSoon();};
@@ -1062,7 +1063,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     h+=`<div id="srvstats">${API?`<div class="row"><input id="adk" placeholder="Clé admin du serveur" style="font-size:16px;padding:10px;border-radius:8px;border:0;min-height:44px"><button class="go sm" data-a="srvstats">${svg(ICO.chart,'mini')} Stats de tous les joueurs</button></div>`:'<p class="sum">Aucun serveur branché : voir Infos.</p>'}</div>`;}
   $('#pbody').innerHTML=h;}
 async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(API.replace(/\/$/,'')+'/api/stats?key='+encodeURIComponent($('#adk').value));if(!r.ok)throw 0;const d=await r.json();
-  el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases]].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
+  el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases],['Comptes',d.accounts??'-'],['Comptes signalés',d.flagged??'-']].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
     +Object.entries(d.classWin||{}).map(([c,w])=>`<div class="hbar"><span>${esc(c)}</span><i style="width:${+w||0}%"></i><b>${+w||0} %</b></div>`).join('');}
   catch(err){el.insertAdjacentHTML('beforeend','<p class="sum">Impossible de charger : vérifie l\'adresse du serveur et la clé admin.</p>');}}
 function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');}
@@ -1089,7 +1090,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'srvstats':loadSrvStats();return;
     case 'vcls':viewCls=id;break;
     case 'spec':{const pr=save.prog[viewCls||chosen];if(pr.lvl<SPEC_L)break;if(pr.spec){if(save.gold<RESPEC)break;save.gold-=RESPEC;}pr.spec=id;break;}
-    case 'cheat':{const pr=save.prog[viewCls||chosen];pr.lvl=Math.min(MAXL,pr.lvl+5);pr.xp=0;renderPortraits();break;}
+    case 'cheat':{if(!DEV)break;const pr=save.prog[viewCls||chosen];pr.lvl=Math.min(MAXL,pr.lvl+5);pr.xp=0;renderPortraits();break;}
   }
   persist();renderPanel();});
 $('#loot').addEventListener('click',ev=>{const o=ev.target.closest('[data-open2]');if(o){openPanel(o.dataset.open2);return;}const b=ev.target.closest('button[data-a=equip]');if(!b)return;equipItem(b.dataset.id);persist();b.textContent='Équipé';b.disabled=true;});
@@ -1190,7 +1191,7 @@ function renderClassTab(){const c=chosen,pr=save.prog[c],nm=nextMile(pr.lvl);
     return `<div class="evo${lk?' lk':''}${tierOf(pr.lvl,pr.spec)===t?' cur':''}">${img?`<img src="${img}" alt="">`:`<span class="q">${need?'?':svg(ICON[CLASSES[c].atk.icon])}</span>`}<b>${RANKS[t]}</b><span>Niv. ${TIER_L[t]}</span><small>${need&&!lk?'Choisis ta spécialisation':UNLOCK[t]}</small></div>`;}).join('');
   return `<div class="tree">${treeHTML()}</div><div class="xpline"><b>${CLASSES[c].name} · niv. ${pr.lvl}</b>${xpBar(pr)}</div><h3>Évolution de l'apparence</h3><div class="evos">${evo}</div>`
     +(nm?`<div class="mile">${svg(ICO.gift)}<span>Niv. ${nm}</span><span>${svg(ICO.coin,'mini')} ${MILE[nm].g}</span><span class="rchip" style="--rc:${RAR[MILE[nm].r].c}">+ ${RAR[MILE[nm].r].n}</span></div>`:'')
-    +`<div class="row"><button class="go sm alt2" data-a="cheat">+5 niv. (test)</button></div>`;}
+    +(DEV?`<div class="row"><button class="go sm alt2" data-a="cheat">+5 niv. (test)</button></div>`:'');}
 
 /* ---------- quêtes et récompense du jour ---------- */
 const QPOOL=[{ev:'win',t:'Gagne en arène',goal:1},{ev:'kill',t:'Éliminations en arène',goal:8},{ev:'dodge',t:'Esquives',goal:15},
@@ -1306,7 +1307,10 @@ function netEv(ev){const E=id=>net.ents.get(id);
 let syncT=0;
 function syncSoon(){if(!API||!save.acc)return;clearTimeout(syncT);syncT=setTimeout(cloudPush,2500);}
 function cloudPush(){if(!API||!save.acc)return;const cp=Object.assign({},save);delete cp.acc;
-  fetch(apiU('/api/save'),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({save:cp,ts:save.ts})}).catch(()=>{});}
+  fetch(apiU('/api/save'),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({save:cp,ts:save.ts})}).then(r=>r.json()).then(d=>{if(!d||!d.corrected||!d.save)return;
+    const keep={uid:save.uid,acc:save.acc};save=Object.assign(save,d.save,keep);save.ts=d.saveTs||Date.now();
+    try{localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}if(!save.stock.length)refillMarket();
+    wallet();renderCards();renderQuests();if(!$('#panel').classList.contains('hide')&&tab!=='acc')renderPanel();toast('Sauvegarde corrigée par le serveur');}).catch(()=>{});}
 async function accAction(kind){const name=$('#accn').value.trim(),pass=$('#accp').value;const msg=$('#accmsg');msg.textContent='…';
   try{const r=await fetch(apiU('/api/'+kind),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pass})});const d=await r.json();
     if(!r.ok){msg.textContent=d.error||'Erreur';return;}
@@ -1315,7 +1319,8 @@ async function accAction(kind){const name=$('#accn').value.trim(),pass=$('#accp'
   catch(err){msg.textContent='Serveur injoignable';}}
 async function renderAcc(){let h=`<div class="acc"><h3>${svg(ICO.globe,'mini')} Serveur de jeu</h3><form id="srvf"><input id="srvu" placeholder="https://ton-serveur.exemple.com" value="${esc(API)}"><div class="row"><button class="go sm" type="submit">Enregistrer</button><span class="sum" id="srvst"></span></div></form>`;
   h+=`<p class="sum">Le mode en ligne et les comptes fonctionnent depuis ton site GitHub ou ton propre site, pas dans l'aperçu Claude (connexions externes bloquées).</p>`;
-  if(API){if(save.acc){h+=`<h3>${svg(ICO.user,'mini')} ${esc(save.acc.name)}</h3><p class="sum">Sauvegarde en ligne active.</p><div class="row"><button class="go sm" data-a="push">Envoyer ma progression</button><button class="go sm alt2" data-a="logout">Se déconnecter</button></div>`;}
+  if(API){if(save.acc){h+=`<h3>${svg(ICO.user,'mini')} ${esc(save.acc.name)}</h3><p class="sum">Sauvegarde en ligne active.</p><div class="row"><button class="go sm" data-a="push">Envoyer ma progression</button><button class="go sm alt2" data-a="logout">Se déconnecter</button></div>`
+      +`<details class="del"><summary class="sum">Supprimer mon compte</summary><p class="sum">Ton compte, ta sauvegarde en ligne, ta place au classement et tes statistiques seront effacés du serveur. C'est définitif. La progression reste sur cet appareil.</p><input id="delp" type="password" placeholder="Mot de passe pour confirmer" autocomplete="current-password"><div class="row"><button class="go sm alt2" data-a="delacc">Supprimer définitivement</button></div><p class="sum" id="delmsg"></p></details>`;}
     else h+=`<h3>${svg(ICO.user,'mini')} Compte</h3><form id="accf"><input id="accn" placeholder="Pseudo (3 à 16 caractères)" autocomplete="username"><input id="accp" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password"><div class="row"><button class="go sm" type="submit">Connexion</button><button class="go sm alt2" type="button" data-a="register">Créer un compte</button></div><p class="sum" id="accmsg"></p></form>`;
     h+=`<h3>${svg(ICO.trophy,'mini')} Classement en ligne</h3><ol class="lb" id="lb"><li>…</li></ol>`;}
   h+='</div>';$('#pbody').innerHTML=h;
@@ -1324,7 +1329,12 @@ async function renderAcc(){let h=`<div class="acc"><h3>${svg(ICO.globe,'mini')} 
   if(API){fetch(apiU('/health')).then(r=>r.json()).then(d=>{const el=$('#srvst');if(el)el.textContent=`En ligne · ${d.rooms} partie(s)`;}).catch(()=>{const el=$('#srvst');if(el)el.textContent='Injoignable';});
     fetch(apiU('/api/leaderboard')).then(r=>r.json()).then(d=>{const el=$('#lb');if(!el)return;el.innerHTML=(d.top||[]).map((u,i)=>`<li class="${save.acc&&u.name===save.acc.name?'me':''}"><span>${i+1}. ${esc(u.name)}</span><b>${+u.rating}</b></li>`).join('')||'<li>Aucun joueur classé</li>';}).catch(()=>{});}}
 $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b||tab!=='acc')return;
-  if(b.dataset.a==='register')accAction('register');else if(b.dataset.a==='logout'){delete save.acc;persist();renderAcc();}else if(b.dataset.a==='push'){cloudPush();toast('Progression envoyée');}});
+  if(b.dataset.a==='register')accAction('register');else if(b.dataset.a==='logout'){delete save.acc;persist();renderAcc();}else if(b.dataset.a==='push'){cloudPush();toast('Progression envoyée');}else if(b.dataset.a==='delacc')deleteAcc();});
+async function deleteAcc(){const msg=$('#delmsg'),pass=$('#delp').value;if(!pass){msg.textContent='Entre ton mot de passe.';return;}msg.textContent='…';
+  try{const r=await fetch(apiU('/api/account/delete'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({pass})});const d=await r.json().catch(()=>({}));
+    if(!r.ok){msg.textContent=d.error||'Erreur';return;}
+    delete save.acc;persist();renderAcc();toast('Compte supprimé');}
+  catch(err){msg.textContent='Serveur injoignable';}}
 function modesUI(){$('#online').classList.toggle('hide',!API);$('.modes').classList.toggle('three',!!API);}
 modesUI();
 

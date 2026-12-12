@@ -15,6 +15,10 @@ const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+// Packs de cristaux de démonstration (gratuits) acceptés tant que les vrais paiements ne sont pas branchés.
+// Mettre DEMO_PURCHASES=0 avant d'introduire de l'argent réel.
+const DEMO_PURCHASES = process.env.DEMO_PURCHASES !== '0';
+const { checkSave, CRY_PER_DAY } = require('./anticheat');
 fs.mkdirSync(DATA, { recursive: true });
 
 /* ---------------- stockage (fichiers JSON : à remplacer par une base de données en production) ---------------- */
@@ -40,7 +44,7 @@ function send(res, code, obj) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': ORIGIN,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   });
   res.end(code === 204 ? '' : JSON.stringify(obj));
 }
@@ -104,9 +108,35 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'PUT') {
         const { save, ts } = await readBody(req);
         if (!save || typeof save !== 'object' || Array.isArray(save)) return send(res, 400, { error: 'Sauvegarde invalide' });
-        u.save = save; u.saveTs = +ts || Date.now(); saveUsers();
+        if (limited('save:' + u.name, 60)) return send(res, 429, { error: 'Trop de sauvegardes, réessaie dans une minute' });
+        const now = Date.now(), day = Math.floor(now / 864e5);
+        if (!u.cryDay || u.cryDay.d !== day) u.cryDay = { d: day, n: 0 };
+        const minutes = u.syncAt ? (now - u.syncAt) / 60000 : 0;
+        const r = checkSave(save, u.save, minutes, { demoPurchases: DEMO_PURCHASES, cryLeft: CRY_PER_DAY - u.cryDay.n });
+        u.cryDay.n += DEMO_PURCHASES ? 0 : r.cryGained;
+        u.save = r.save; u.syncAt = now;
+        if (r.fixes.length) {
+          u.flags = (u.flags || 0) + 1;
+          u.saveTs = now;
+          fs.appendFile(path.join(DATA, 'anticheat.log'), JSON.stringify({ t: now, user: u.name, fixes: r.fixes }) + '\n', () => {});
+          saveUsers();
+          return send(res, 200, { ok: true, corrected: true, fixes: r.fixes, save: r.save, saveTs: now });
+        }
+        u.saveTs = +ts || now; saveUsers();
         return send(res, 200, { ok: true });
       }
+    }
+
+    if (url.pathname === '/api/account/delete' && req.method === 'POST') {
+      if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
+      const u = authUser(req);
+      if (!u) return send(res, 401, { error: 'Non connecté' });
+      const { pass } = await readBody(req);
+      const ok = typeof pass === 'string' &&
+        crypto.timingSafeEqual(Buffer.from(hashPass(pass, u.salt), 'hex'), Buffer.from(u.hash, 'hex'));
+      if (!ok) return send(res, 403, { error: 'Mot de passe incorrect' });
+      deleteAccount(u);
+      return send(res, 200, { ok: true });
     }
 
     if (url.pathname === '/api/leaderboard')
@@ -137,6 +167,22 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* Suppression de compte (RGPD) : compte, sauvegarde, classement et statistiques liées à l'appareil. */
+function deleteAccount(u) {
+  const k = u.name.toLowerCase(), uid = u.save && u.save.uid;
+  if (u.token) tokens.delete(u.token);
+  delete users[k];
+  saveUsers();
+  if (typeof uid === 'string' && uid) {
+    fs.readFile(EVENTS_F, 'utf8', (err, txt) => {
+      if (err) return;
+      const keep = txt.split('\n').filter((l) => l && !l.includes('"uid":' + JSON.stringify(uid)));
+      const tmp = EVENTS_F + '.tmp';
+      fs.writeFile(tmp, keep.length ? keep.join('\n') + '\n' : '', (e) => { if (!e) fs.rename(tmp, EVENTS_F, () => {}); });
+    });
+  }
+}
+
 function computeStats() {
   let lines = [];
   try { lines = fs.readFileSync(EVENTS_F, 'utf8').split('\n').filter(Boolean); } catch { lines = []; }
@@ -164,6 +210,7 @@ function computeStats() {
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   return {
     users: uids.size, d1: pct(r1, e1), d7: pct(r7, e7), matches, ads, purchases,
+    accounts: Object.keys(users).length, flagged: Object.values(users).filter((u) => u.flags).length,
     tutoDone: pct(tDone.size, tStart.size),
     classWin: Object.fromEntries(Object.entries(cls).map(([c, v]) => [c, pct(v.w, v.m)])),
   };

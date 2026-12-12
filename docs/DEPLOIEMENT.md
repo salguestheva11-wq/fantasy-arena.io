@@ -69,13 +69,15 @@ let API=(()=>{try{return localStorage.getItem('fa-server')||'https://ADRESSE-DE-
 | `GET /api/leaderboard` | Classement |
 | `POST /api/events` | Statistiques de jeu |
 | `GET /api/stats?key=ADMIN_KEY` | Tableau de bord : joueurs, retour à J+1 et J+7, tutoriel, victoires par classe |
+| `POST /api/account/delete` | Suppression du compte et des données liées (RGPD), mot de passe requis |
 | `POST /api/purchase/verify` | **À brancher** : vérification des achats réels |
 | `WS /ws` | Parties en ligne |
 
 ### Limites du prototype à corriger avant un grand lancement
 
 - Les données sont dans des fichiers JSON : passer à une vraie base de données (PostgreSQL, par exemple) au-delà de quelques milliers de joueurs.
-- L'or, les objets et l'expérience sont encore calculés par le jeu du joueur, puis envoyés au serveur. Un tricheur peut modifier sa sauvegarde. Avant d'introduire de l'argent réel, il faut que **le serveur calcule et distribue lui-même toutes les récompenses**.
+- **Anti-triche (`server/anticheat.js`)** : le serveur contrôle chaque sauvegarde envoyée. Il refuse les valeurs impossibles, les objets aux statistiques truquées, les gains d'or, d'expérience et d'objets trop rapides, et les skins ou le passe débloqués sans cristaux. La sauvegarde corrigée est renvoyée au jeu et l'incident est noté dans `anticheat.log` (nombre de « Comptes signalés » dans les statistiques). Les parties solo tournent toujours dans le navigateur : un tricheur peut encore gagner un peu plus vite que la normale, dans la limite des plafonds.
+- **Avant l'argent réel** : mettre la variable `DEMO_PURCHASES=0` sur Render (onglet Environment). Les packs de cristaux de démonstration seront alors refusés, et seuls les achats vérifiés par `/api/purchase/verify` pourront créditer des cristaux.
 - Un seul serveur gère toutes les parties. Au-delà de quelques centaines de joueurs simultanés, il faudra plusieurs serveurs et un répartiteur.
 - En ligne, tous les joueurs ont les mêmes statistiques (sans niveaux, équipement ni spécialisations), pour rester équitables et éviter la triche.
 
