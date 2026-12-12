@@ -217,9 +217,7 @@ joy.addEventListener('pointermove',ev=>{if(ev.pointerId!==jid)return;let dx=ev.c
 const jend=ev=>{if(ev.pointerId!==jid)return;jid=null;joyV.set(0,0,0);jb.classList.add('hide');};
 joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
 const press=(id,fn)=>$(id).addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();fn();});
-press('#b-s1',()=>player&&cast(player,'s1'));press('#b-s2',()=>player&&cast(player,'s2'));press('#b-dodge',()=>player&&cast(player,'dodge'));press('#b-lock',cycleLock);
-const ba=$('#b-atk');ba.addEventListener('pointerdown',ev=>{ev.preventDefault();atkHeld=true;});
-['pointerup','pointercancel','pointerleave'].forEach(t=>ba.addEventListener(t,()=>{atkHeld=false;}));
+press('#b-dodge',()=>player&&cast(player,'dodge'));press('#b-lock',cycleLock);
 const lockRing=new THREE.Group();lockRing.visible=false;scene.add(lockRing);
 for(let k=0;k<4;k++){const a=add(new THREE.RingGeometry(1.05,1.32,16,1,k*Math.PI/2+.25,Math.PI/2-.5),addMat(0xffd23a),0,0,0,lockRing);a.rotation.x=-Math.PI/2;}
 {const inner=add(new THREE.RingGeometry(.82,.9,40),addMat(0xfff0b0),0,0,0,lockRing);inner.rotation.x=-Math.PI/2;inner.material.opacity=.7;}
@@ -234,11 +232,66 @@ const ray=new THREE.Raycaster(),plane=new THREE.Plane(new V3(0,1,0),0),hitP=new 
 function playerInput(){const e=player;
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   e.mv.set(x,0,z);if(e.mv.lengthSq()>1)e.mv.normalize();if(joyV.lengthSq()>.0004)e.mv.copy(joyV);
-  if(locked&&!locked.dead){e.aim.copy(locked.pos);}
+  if(aimOv){e.aim.set(e.pos.x+aimOv.x*aimOv.d,0,e.pos.z+aimOv.z*aimOv.d);}
+  else if(locked&&!locked.dead){e.aim.copy(locked.pos);}
   else if(!touch&&mouse.has){ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hitP))e.aim.copy(hitP);}
   else{let best=null,bd=e.cls==='guerrier'?7.5:16;for(const o of ents)if(o.team!==e.team&&!o.dead){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
     if(best)e.aim.copy(best.pos);else{const f=e.mv.lengthSq()>.01?Math.atan2(e.mv.x,e.mv.z):e.face;e.aim.set(e.pos.x+Math.sin(f)*8,0,e.pos.z+Math.cos(f)*8);}}
-  if(atkHeld)cast(e,'atk');}
+  if(atkHeld)cast(e,'atk');aimTick();}
+
+/* ---------- visée par glissement (comme Brawl Stars) ----------
+   Sur écran tactile : appuyer brièvement = visée automatique (comme avant).
+   Glisser depuis un bouton d'attaque ou de compétence = viser à la main : un tracé au sol montre la direction
+   et la portée, l'action part au relâchement. Ramener le doigt au centre du bouton annule. */
+let aimOv=null,aimHold=0,aimDrag=true;try{aimDrag=localStorage.getItem('fa-aimdrag')!=='0';}catch(err){}
+const AIM_DEAD=16,AIM_FULL=70;
+// Forme du tracé selon la classe et l'action : ligne (projectile, charge), cône (coup d'épée, volée), cercle (zone autour de soi), cible (zone à distance).
+function aimShape(e,slot){const m=e.mod||{range:1,s1R:1,s2R:1,volley:5};
+  return ({guerrier:{atk:{t:'cone',len:2.9,ang:1.25},s1:{t:'self',r:3.9},s2:{t:'line',len:8.6,w:1.5}},
+    mage:{atk:{t:'line',len:14,w:.8},s1:{t:'target',max:12,r:3.2*m.s1R},s2:{t:'self',r:5.4*m.s2R}},
+    archer:{atk:{t:'line',len:16*m.range,w:.7},s1:{t:'cone',len:13*m.range,ang:((m.volley-1)/2)*.15+.08},s2:{t:'line',len:18*m.range,w:.6}}})[e.cls][slot];}
+const aimG=new THREE.Group();aimG.visible=false;scene.add(aimG);
+const aimMatF=addMat(0x9fe6ff),aimMatE=addMat(0xffffff);aimMatF.opacity=.32;aimMatE.opacity=.75;
+const aimLine=add(new THREE.PlaneGeometry(1,1).translate(0,.5,0),aimMatF,0,0,0,aimG);aimLine.rotation.x=-Math.PI/2;
+const aimTip=add(new THREE.PlaneGeometry(1,.12).translate(0,0,0),aimMatE,0,0,0,aimG);aimTip.rotation.x=-Math.PI/2;
+let aimConeGeo=null,aimConeKey='';const aimCone=add(new THREE.BufferGeometry(),aimMatF,0,0,0,aimG);aimCone.rotation.x=-Math.PI/2;
+const aimCirc=add(new THREE.CircleGeometry(1,40),aimMatF,0,0,0,aimG);aimCirc.rotation.x=-Math.PI/2;
+const aimRing=add(new THREE.RingGeometry(.94,1,48),aimMatE,0,0,0,aimG);aimRing.rotation.x=-Math.PI/2;
+let aimSt=null; // {slot,id,x0,y0,dx,dy,on,btn}
+function aimTick(){if(aimHold>0){aimHold-=1/60;if(aimHold<=0&&!aimSt)aimOv=null;}
+  if(!aimSt||!aimSt.on||!player||player.dead){aimG.visible=false;return;}
+  const e=player,sh=aimShape(e,aimSt.slot),l=Math.hypot(aimSt.dx,aimSt.dy),k=Math.min(1,l/AIM_FULL),dx=aimSt.dx/l,dz=aimSt.dy/l;
+  const cancel=l<AIM_DEAD;aimMatF.color.set(cancel?0xff6a5a:0x9fe6ff);aimMatE.color.set(cancel?0xff9a8a:0xffffff);
+  aimG.visible=true;aimG.position.set(e.pos.x,.07,e.pos.z);aimG.rotation.y=Math.atan2(dx,dz);
+  aimLine.visible=aimTip.visible=aimCone.visible=aimCirc.visible=aimRing.visible=false;
+  let dist=8;
+  if(sh.t==='line'){aimLine.visible=aimTip.visible=true;aimLine.scale.set(sh.w,sh.len,1);aimLine.position.set(0,0,0);aimLine.rotation.z=Math.PI;aimTip.scale.set(sh.w*1.3,1,1);aimTip.position.set(0,.01,sh.len);dist=sh.len;}
+  else if(sh.t==='cone'){aimCone.visible=true;const key=sh.len.toFixed(2)+'|'+sh.ang.toFixed(2);
+    if(key!==aimConeKey){aimConeKey=key;if(aimConeGeo)aimConeGeo.dispose();aimConeGeo=new THREE.CircleGeometry(sh.len,24,Math.PI/2-sh.ang,sh.ang*2);aimCone.geometry=aimConeGeo;}
+    aimCone.rotation.z=Math.PI;dist=sh.len;}
+  else if(sh.t==='self'){aimCirc.visible=aimRing.visible=true;aimG.rotation.y=0;aimCirc.scale.setScalar(sh.r);aimRing.scale.setScalar(sh.r);aimCirc.position.set(0,0,0);aimRing.position.set(0,.01,0);dist=2;}
+  else{dist=Math.max(1.5,sh.max*k);aimLine.visible=aimCirc.visible=aimRing.visible=true;aimLine.scale.set(.18,dist,1);aimLine.rotation.z=Math.PI;
+    aimCirc.scale.setScalar(sh.r);aimRing.scale.setScalar(sh.r);aimCirc.position.set(0,0,dist);aimRing.position.set(0,.01,dist);}
+  if(!cancel)aimOv={x:dx,z:dz,d:dist};else aimOv=null;}
+function aimRelease(fire){const st=aimSt;if(!st)return;if(st.on&&fire)aimTick();aimSt=null;aimG.visible=false;st.btn.classList.remove('aiming');
+  if(st.slot==='atk')atkHeld=false;
+  if(!player||!fire)return;
+  if(!st.on){if(st.slot!=='atk')cast(player,st.slot);return;}          // appui bref : visée automatique
+  const l=Math.hypot(st.dx,st.dy);if(l<AIM_DEAD){aimOv=null;toast('Visée annulée');return;}
+  if(aimOv){player.aim.set(player.pos.x+aimOv.x*aimOv.d,0,player.pos.z+aimOv.z*aimOv.d);
+    if(mode==='online'){aimHold=.35;if(st.slot==='atk'){atkHeld=true;setTimeout(()=>{if(!aimSt)atkHeld=false;},160);}else cast(player,st.slot);}
+    else{cast(player,st.slot);aimHold=.12;}}}
+function aimBtn(sel,slot){const b=$(sel);
+  b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!player||aimSt)return;
+    aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b};try{b.setPointerCapture(ev.pointerId);}catch(err){}
+    if(slot==='atk')atkHeld=true;});                               // maintenir sans glisser = attaque automatique
+  b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
+    if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>AIM_DEAD){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
+  b.addEventListener('pointerup',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(true);});
+  b.addEventListener('pointercancel',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(false);});}
+aimBtn('#b-atk','atk');aimBtn('#b-s1','s1');aimBtn('#b-s2','s2');
+function aimOptTxt(){const b=$('#aimopt');if(b)b.textContent=`Visée par glissement : ${aimDrag?'activée':'désactivée'}`;}
+if($('#aimopt')){$('#aimopt').classList.toggle('hide',!touch);aimOptTxt();$('#aimopt').addEventListener('click',()=>{aimDrag=!aimDrag;try{localStorage.setItem('fa-aimdrag',aimDrag?'1':'0');}catch(err){}aimOptTxt();});}
 
 /* ---------- boucle ---------- */
 const camT=new V3();let menuA=0,last=performance.now(),clock=0;
@@ -261,7 +314,7 @@ function updEnt(e,dt){const h=e.h;
   const dc=Math.hypot(e.pos.x,e.pos.z);if(dc>R-.8){e.pos.x*=(R-.8)/dc;e.pos.z*=(R-.8)/dc;}
   e.vel.set((e.pos.x-ox)/dt,0,(e.pos.z-oz)/dt);
   if(e.stun<=0&&!e.dash){const ax=e.aim.x-e.pos.x,az=e.aim.z-e.pos.z;
-    if(e.isPlayer&&(locked||(!touch&&mouse.has)))e.face=Math.atan2(ax,az);
+    if(e.isPlayer&&(aimOv||locked||(!touch&&mouse.has)))e.face=Math.atan2(ax,az);
     else if(e.animT>0||(!e.isPlayer&&e.ai.target))e.face=Math.atan2(ax,az);
     else if(e.mv.lengthSq()>.01)e.face=Math.atan2(e.mv.x,e.mv.z);}
   else if(e.dash)e.face=Math.atan2(e.dash.dir.x,e.dash.dir.z);

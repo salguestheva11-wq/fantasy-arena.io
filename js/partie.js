@@ -33,7 +33,7 @@ function setupHud(m){const pr=save.prog[chosen],C=player.C,psp=m==='online'?null
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
   $('#b-atk .k').textContent=touch?'':'Clic';
   for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
-  scoreSig='';camT.copy(player.pos);atkHeld=false;
+  scoreSig='';camT.copy(player.pos);atkHeld=false;aimSt=null;aimOv=null;
   ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
   $('#top').classList.toggle('hide',m==='tuto');$('#tuto').classList.toggle('hide',m!=='tuto');$('#tskip').classList.toggle('hide',m!=='tuto');
   if(touch)$('#joy').classList.remove('hide');}

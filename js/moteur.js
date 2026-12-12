@@ -12,7 +12,7 @@ if(touch)document.body.classList.add('touch');
   for(const g of['gesturestart','gesturechange','gestureend'])document.addEventListener(g,ev=>ev.preventDefault(),{passive:false});
   document.addEventListener('dblclick',ev=>{if(!field(ev.target))ev.preventDefault();},{passive:false});}
 let API=(()=>{try{return localStorage.getItem('fa-server')||'https://fantasy-arena-server-fcgs.onrender.com';}catch(err){return 'https://fantasy-arena-server-fcgs.onrender.com';}})();
-$('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, boutons d\'action à droite. La visée se fait automatiquement sur l\'ennemi le plus proche ou sur la cible verrouillée. Le jeu est plus confortable en mode paysage.':'Commandes : ZQSD / WASD ou flèches pour bouger, souris pour viser, clic gauche pour attaquer, clic droit ou 1 et 2 pour les compétences, Espace pour esquiver, Tab pour verrouiller une cible.';
+$('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, boutons d\'action à droite. Un appui bref vise automatiquement l\'ennemi le plus proche ou la cible verrouillée. Glisse depuis le bouton d\'attaque ou de compétence pour viser à la main : un tracé montre la direction, l\'action part quand tu relâches (ramène le doigt au centre pour annuler). Le jeu est plus confortable en mode paysage.':'Commandes : ZQSD / WASD ou flèches pour bouger, souris pour viser, clic gauche pour attaquer, clic droit ou 1 et 2 pour les compétences, Espace pour esquiver, Tab pour verrouiller une cible.';
 
 /* ---------- rendu ---------- */
 const wrap=$('#game');

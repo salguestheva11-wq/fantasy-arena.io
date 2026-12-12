@@ -71,6 +71,7 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 .sk .k{position:absolute;bottom:4px;font-size:10px;font-weight:700;color:var(--gold)}
 .sk.low{filter:grayscale(.8) brightness(.7)}
 .sk:active{transform:scale(.94)}
+.sk.aiming{transform:scale(1.08);box-shadow:0 0 0 3px #9fe6ff,0 0 18px rgba(159,230,255,.7)}
 #b-atk{right:0;bottom:0;width:92px;height:92px;box-shadow:0 0 0 3px rgba(242,193,78,.8),0 4px 14px rgba(0,0,0,.5)}
 #b-atk svg{width:42px;height:42px}
 #b-s1{right:104px;bottom:2px}
