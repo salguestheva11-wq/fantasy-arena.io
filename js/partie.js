@@ -1,0 +1,106 @@
+/* Fantasy Arena.io · Partie : démarrage, fin de combat et initialisation
+   Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
+
+/* ---------- partie ---------- */
+const selCls=c=>{chosen=c;save.cls=c;viewCls=null;persist();};
+renderPortraits();
+document.addEventListener('click',ev=>{const cn=ev.target.closest('.cnode');if(cn){audioOn();selCls(cn.dataset.c);sfx('click');renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();return;}
+  const sn=ev.target.closest('.snode');if(sn){audioOn();openSheet(sn.dataset.c,sn.dataset.s);}});
+function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.cos.cls[k.cls]===id,img=portraitOf(k.cls,{tier:0,skinId:id}),rc=RAR[k.r].c;
+  const act=own?`<button class="go" data-skq="${id}">${on?'Retirer':'Équiper'}</button>`:`<button class="go" data-skb="${id}" ${save.cry<k.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${k.price}</button>`;
+  $('#sheet').innerHTML=`<div class="dbox"><div class="sprev big" style="--rc:${rc}">${img?`<img src="${img}" alt="Aperçu ${esc(k.n)}">`:''}</div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');}
+function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
+  const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>`
+    :pr.spec?`<button class="go" data-sp="${id}" data-c="${c}" ${save.gold<RESPEC?'disabled':''}>Changer · ${svg(ICO.coin,'mini')} ${RESPEC}</button>`:`<button class="go" data-sp="${id}" data-c="${c}">Choisir</button>`;
+  const pimg=portraitOf(c,{tier:3,spec:id});
+  $('#sheet').innerHTML=`<div class="dbox">${pimg?`<div class="sprev${open?'':' lk'}"><img src="${pimg}" alt="Aperçu ${x.n}"><span class="sbadge">${svg(x.ic)}</span></div>`:`<div class="sbig${open?'':' locked'}">${svg(x.ic)}</div>`}<h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');}
+$('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
+  const sb=ev.target.closest('[data-skb],[data-skq]');if(sb){if(sb.disabled)return;const id=sb.dataset.skb||sb.dataset.skq,k=SKINS[id];
+    if(sb.dataset.skb){if(save.cry<k.price||save.cos.owned.includes(id))return;save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');toast(`Skin ${k.n} débloqué et équipé !`);}
+    else{save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');}
+    persist();wallet();renderPortraits();renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();openSkin(id);return;}
+  const b=ev.target.closest('[data-sp]');if(!b||b.disabled)return;const pr=save.prog[b.dataset.c];if(pr.lvl<SPEC_L)return;
+  if(pr.spec){if(save.gold<RESPEC)return;save.gold-=RESPEC;}pr.spec=b.dataset.sp;persist();sfx('lvl');wallet();renderPortraits();renderCards();toast(`Nouvelle apparence : ${specOf(b.dataset.c,b.dataset.sp).n}`);if(!$('#panel').classList.contains('hide'))renderPanel();openSheet(b.dataset.c,b.dataset.sp);});
+$('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
+selCls(chosen);wallet();
+save.diff=save.diff||1;save.matches=save.matches||0;
+function clearEnts(){netStop();for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
+  document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
+function setupHud(m){const pr=save.prog[chosen],C=player.C,psp=m==='online'?null:specOf(chosen,pr.spec);if(portraits[chosen])$('#meimg').src=portraits[chosen];$('#meimg').style.display=portraits[chosen]?'':'none';
+  $('#mename').textContent=m==='online'?`${C.name} · en ligne`:`${psp?psp.n:C.name} · niv. ${pr.lvl}`;
+  for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
+  $('#b-atk .k').textContent=touch?'':'Clic';
+  for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
+  scoreSig='';camT.copy(player.pos);atkHeld=false;
+  ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
+  $('#top').classList.toggle('hide',m==='tuto');$('#tuto').classList.toggle('hide',m!=='tuto');$('#tskip').classList.toggle('hide',m!=='tuto');
+  if(touch)$('#joy').classList.remove('hide');}
+function start(m){audioOn();mode=m;clearEnts();['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+  const pr=save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
+  const sk=cosOf(save.cos.skin);player=makeEnt(chosen,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,myLook(chosen));applyStats(player,pr.lvl,pr.spec,bonus());applyCos(player);ents=[player];
+  if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
+    for(const [c,n,col] of [[others[0],'Ryu',0xa8322a],[others[1],'Mei',0x2e7d5b],[pick(Object.keys(CLASSES)),'Kaito',0x7a3d9a]]){
+      const l=Math.max(1,Math.min(MAXL,pr.lvl+Math.round(rnd(2)))),bs=l>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,n,null,null,{tier:tierOf(l,bs),spec:bs,skinId:botSkin(c)});applyStats(e,l,bs);
+      e.maxHp=Math.round(e.maxHp*.85*Math.sqrt(easy));e.atkM*=.62*easy;e.spdM*=.92;ents.push(e);}
+    ents.forEach((e,i)=>spawn(e,i));}
+  else if(m==='coop'){for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
+    ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,3)));coop={wave:0,cleared:0,pause:2.5,queue:[],spawnT:0};banner('Prépare-toi : les monstres arrivent !',2.5);}
+  else{const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=600;ents.push(d);place(player,new V3(0,0,6));place(d,new V3(0,0,-3));tuto={i:0,c:0,dist:0,done:false};}
+  for(const e of ents)e.lbl.querySelector('b').textContent=e.dummy?'Mannequin':`${e.name} · niv. ${e.lvl}`;
+  ents.forEach(e=>e.ghost=0);
+  setupHud(m);
+  matchT=MATCH;  state='play';if(m==='tuto')showTuto();score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
+let matchStart=0,lastGold=0;
+function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';atkHeld=false;
+  const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck;
+  const row=(t,v,me)=>{const li=document.createElement('li');if(me)li.className='me';const a=document.createElement('span');a.textContent=t;const b=document.createElement('b');b.textContent=v;li.append(a,b);ol.appendChild(li);};
+  const nm=e=>{const sp=specOf(e.cls,e.spec);return `${e.name} · ${sp?sp.n:e.C.name} niv. ${e.lvl}`;};
+  if(mode==='online'){const rk=net.rank||[],me=rk.findIndex(r=>r.id===net.me),pl=Math.max(0,me),top=rk[0]||{},tie=rk[1]&&rk[1].kills===top.kills;win=!tie&&me===0;
+    $('#etitle').textContent=tie&&rk[pl].kills===top.kills?'Égalité':win?'Victoire en ligne !':`Défaite : ${top.name||'?'} l'emporte`;
+    rk.forEach((r,i)=>row(`${i+1}. ${r.name} · ${CLASSES[r.cls]?CLASSES[r.cls].name:''}${r.bot?' (bot)':''}`,`${r.kills} élim. / ${r.deaths} morts${r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''}`,r.id===net.me));
+    const k=(rk[pl]||{}).kills||0;player.kills=k;gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
+  else if(mode==='pvp'){const rk=[...ents].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);const tie=rk[1].kills===rk[0].kills;win=!tie&&rk[0]===player;
+    $('#etitle').textContent=tie?(player.kills===rk[0].kills?'Égalité':'Défaite'):win?'Victoire !':`Défaite : ${rk[0].name} l'emporte`;
+    rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. / ${e.deaths} morts`,e.isPlayer));
+    const place=rk.indexOf(player);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
+  else{const w=coop.cleared;win=!!coopWin;$('#etitle').textContent=win?`Victoire : les ${WAVES} vagues sont repoussées !`:`Défaite à la vague ${coop.wave}`;
+    ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));
+    gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
+  if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
+  const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;
+  const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
+  save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
+  refillMarket();persist();wallet();renderCards();renderQuests();if(pr.lvl>before)setTimeout(()=>sfx('lvl'),300);
+  let h=`<h3>Expérience : +${xp} XP</h3><p class="sum">${player.C.name} niveau ${before}${pr.lvl>before?` → <b>niveau ${pr.lvl}</b>`:''}</p>${xpBar(pr)}`;
+  if(ptGain>0)h+=`<div class="mile">${svg(ICO.crown)}<span>Passe de saison : palier ${passTier()} atteint</span><button class="go sm" data-open2="pass">Voir</button></div>`;
+  for(const m of miles)h+=`<div class="notice" style="margin-top:10px">Récompense du niveau ${m.L} : +${m.M.g} or et <b>${esc(m.it.name)}</b> (${RAR[m.it.r].n.toLowerCase()}) ajouté à ton sac !</div>`;
+  const t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0){renderPortraits();h+=`<div class="mile">${portraits[chosen]?`<img src="${portraits[chosen]}" alt="" style="width:64px;height:64px;border-radius:50%">`:svg(ICO.star)}<span>Nouveau rang <b>${RANKS[t1]}</b> : ${UNLOCK[t1]} !</span></div>`;}
+  if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice">Niveau ${SPEC_L} atteint : choisis ta spécialisation !<br><button class="go sm" data-open2="cls">Choisir ma spécialisation</button></div>`;
+  const best=Math.max(...items.map(i=>i.r));
+  h+=`<div class="chest" id="chest" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
+    <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum ctr">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}
+    <div id="citems" class="hide"><h3>Butin : <span class="cur gold">+${gold}</span></h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button><div class="grid" style="margin-top:12px">${items.map((it,i)=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`).replace('class="it" style="',`class="it pop" style="animation-delay:${.15+i*.25}s;`)).join('')}</div></div>`;
+  $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#end').classList.remove('hide');}
+function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;audioOn();c.classList.add('shake');sfx('click');
+  setTimeout(()=>{c.classList.remove('shake');c.classList.add('open');sfx('chest');vib(30);$('#chint').textContent='';$('#citems').classList.remove('hide');},520);}
+$('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();
+  const ad=ev.target.closest('[data-a=ad]');if(ad&&!ad.disabled){ad.disabled=true;Portal.rewarded().then(ok=>{track('ad',{placement:'double_gold',ok});
+    if(ok){save.gold+=lastGold;persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or doublé !';sfx('coin');}else{ad.disabled=false;}});}});
+$('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
+$('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
+$('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
+$('#tskip').addEventListener('click',()=>{save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
+$('#back').addEventListener('click',()=>{clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
+const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
+$('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
+renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();
+if(!/claude\.ai|claudeusercontent|anthropic/.test(location.host)&&location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);}
+/* Précompile les effets (sorts, particules) pour éviter une saccade la première fois qu'ils apparaissent. */
+try{const wg=new THREE.Group();wg.position.set(0,-50,0);
+  wg.add(new THREE.Mesh(ringGeo,addMat(0xffffff)),new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})),
+    new THREE.Mesh(orbGeo,orbMat),new THREE.Mesh(arrowGeo,arrowMat),new THREE.Mesh(blobGeo,blobMat));
+  scene.add(wg);renderer.compile(scene,cam);scene.remove(wg);}catch(err){}
+requestAnimationFrame(loop);

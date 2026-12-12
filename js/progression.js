@@ -1,0 +1,54 @@
+/* Fantasy Arena.io · Progression : quêtes, récompense du jour, tutoriel et coopération
+   Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
+
+/* ---------- quêtes et récompense du jour ---------- */
+const QPOOL=[{ev:'win',t:'Gagne en arène',goal:1},{ev:'kill',t:'Éliminations en arène',goal:8},{ev:'dodge',t:'Esquives',goal:15},
+  {ev:'skill',t:'Compétences',goal:25},{ev:'match',t:'Parties jouées',goal:3},{ev:'wave',t:'Vague 5 en coop',goal:5},
+  {ev:'mkill',t:'Monstres vaincus',goal:30},{ev:'cls',t:'Partie en {cls}',goal:1}];
+const QIC={win:ICO.trophy,kill:ICO.skull,dodge:ICO.dodge,skill:ICO.spark,match:ICO.swords,wave:ICO.wave,mkill:ICO.monster,cls:ICO.swords};
+function toast(t){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3000);}
+function genQuests(){const pool=[...QPOOL].sort(()=>Math.random()-.5).slice(0,3);
+  save.quests=pool.map((q,i)=>{const c=q.ev==='cls'?pick(Object.keys(CLASSES)):null;return {ev:q.ev,goal:q.goal,c,t:q.t.replace('{cls}',c?CLASSES[c].name:''),p:0,g:[100,120,150][i],claimed:false};});save.qbonus=false;}
+function qEv(ev,n=1,c){if(!save.quests||mode==='tuto')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;
+  q.p=ev==='wave'?Math.max(q.p,n):q.p+n;if(q.p>=q.goal){toast(`Quête terminée : ${q.t}`);sfx('coin');}}}
+function renderQuests(){const el=$('#quests');if(!save.quests){el.innerHTML='';return;}const done=save.quests.filter(q=>q.claimed).length;
+  el.innerHTML=`<div class="qhead"><b>Quêtes du jour</b><span>${svg(ICO.gift,'mini')} ${save.qbonus?'Bonus reçu':`${done}/3 → objet épique`}</span></div><div class="qgrid">`
+    +save.quests.map((q,i)=>`<div class="qt${q.claimed?' ok':''}"><span class="qi" style="--p:${Math.min(100,Math.round(q.p/q.goal*100))}">${svg(QIC[q.ev]||ICO.spark)}</span><span class="qn">${esc(q.t)}</span><span class="qp">${Math.min(q.p,q.goal)} / ${q.goal}</span>${q.claimed?`<span class="done">${svg(ICO.check)}</span>`:`<button data-q="${i}" ${q.p>=q.goal?'':'disabled'}>${svg(ICO.coin,'mini')}${q.g}</button>`}</div>`).join('')+'</div>';}
+$('#quests').addEventListener('click',ev=>{const b=ev.target.closest('button[data-q]');if(!b||b.disabled)return;const q=save.quests[+b.dataset.q];if(!q||q.claimed||q.p<q.goal)return;
+  audioOn();q.claimed=true;save.gold+=q.g;sfx('coin');
+  if(!save.qbonus&&save.quests.every(x=>x.claimed)){save.qbonus=true;const it=genItem(2);save.bag.push(it);toast(`Bonus des quêtes : ${it.name} (épique) ajouté à ton sac !`);}
+  persist();wallet();renderQuests();});
+const dstr=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function checkDaily(){const now=new Date(),today=dstr(now),y=new Date(now);y.setDate(y.getDate()-1);if(save.day===today)return;
+  save.streak=save.day===dstr(y)?(save.streak||0)+1:1;save.day=today;genQuests();
+  const d=((save.streak-1)%7)+1,g=50+d*25,cr=d===7?20:0;save.gold+=g;save.cry+=cr;persist();
+  $('#daily').innerHTML=`<div class="dbox"><h2>Récompense du jour</h2><p class="sum">Jour ${d} / 7</p><div class="days">${[1,2,3,4,5,6,7].map(i=>`<div class="${i<d?'past':i===d?'now':''}"><span>J${i}</span><b>${50+i*25}</b>${i===7?'<em>+20 cristaux</em>':''}</div>`).join('')}</div><p class="bigtxt">+${g} or${cr?` et +${cr} cristaux`:''}</p><button class="go" id="dok">Récupérer</button></div>`;
+  $('#daily').classList.remove('hide');$('#dok').addEventListener('click',()=>{audioOn();sfx('coin');$('#daily').classList.add('hide');wallet();renderQuests();});}
+
+/* ---------- tutoriel ---------- */
+const TSTEPS=[
+  {k:'move',t:()=>touch?"Pose ton pouce sur la moitié gauche de l'écran et glisse pour te déplacer":'Déplace-toi avec ZQSD, WASD ou les flèches'},
+  {k:'hit',n:3,t:()=>touch?'Appuie sur le gros bouton pour frapper le mannequin':'Vise le mannequin avec la souris et clique pour le frapper',b:'#b-atk'},
+  {k:'s1',t:()=>`Utilise ta compétence 1 : ${player.C.s1.name}${touch?'':' (clic droit ou touche 1)'}`,b:'#b-s1'},
+  {k:'s2',t:()=>`Utilise ta compétence 2 : ${player.C.s2.name}${touch?'':' (touche 2)'}`,b:'#b-s2'},
+  {k:'dodge',t:()=>`Esquive en te déplaçant${touch?' (bouton flèche)':' (Espace)'}`,b:'#b-dodge'}];
+function showTuto(msg){const el=$('#tuto');document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));
+  if(msg){el.innerHTML=`<b>${esc(msg)}</b>`;return;}const st=TSTEPS[tuto.i];
+  el.innerHTML=`<span>Étape ${tuto.i+1} sur ${TSTEPS.length}</span><b>${esc(st.t())}${st.n?` (${tuto.c}/${st.n})`:''}</b>`;if(st.b&&touch)$(st.b).classList.add('pulse');}
+function tutoEv(k){if(mode!=='tuto'||!tuto||tuto.done)return;const st=TSTEPS[tuto.i];if(st.k!==k)return;tuto.c++;
+  if(tuto.c>=(st.n||1)){track('tuto_step',{k:st.k});tuto.i++;tuto.c=0;sfx('coin');
+    if(tuto.i>=TSTEPS.length){tuto.done=true;save.tuto=true;track('tuto_done');persist();showTuto('Bravo ! Ton premier vrai combat commence…');sfx('lvl');setTimeout(()=>{if(mode==='tuto'&&state==='play')start('pvp');},2300);}
+    else showTuto();}else showTuto();}
+
+/* ---------- coopération ---------- */
+function waveDef(n){const l=[];const imps=2+Math.round(n*1.3),br=n>=3?Math.floor((n-1)/2):0;for(let i=0;i<imps;i++)l.push('imp');for(let i=0;i<br;i++)l.push('brute');if(n===5||n===10)l.push('boss');return l;}
+function spawnMon(kind){const M=MON[kind],w=coop.wave,pl=save.prog[chosen].lvl,e=makeEnt('monstre',M.n,false,0,'mon',kind);
+  e.maxHp=Math.round(M.hp*(1+(w-1)*.14)*(.7+.3*save.diff)*(1+(pl-1)*.02));e.atkM=(1+(w-1)*.05)*save.diff*(1+(pl-1)*.01);
+  const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*19,0,Math.sin(a)*19));e.ghost=.6;ents.push(e);
+  burst(e.pos,0x9a4aff,24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}
+function coopTick(dt){const c=coop;
+  if(ents.filter(e=>e.team==='hero').every(e=>e.dead)){endGame(false);return;}
+  if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : un Seigneur démon arrive !`,2.5);}}return;}
+  if(c.queue.length){c.spawnT-=dt;if(c.spawnT<=0){c.spawnT=.45;spawnMon(c.queue.shift());}}
+  else if(!ents.some(e=>e.monster)){c.cleared=c.wave;qEv('wave',c.cleared);if(c.wave>=WAVES){endGame(true);return;}
+    c.pause=3;banner(`Vague ${c.wave} repoussée !`,2);sfx('kill');for(const e of ents)if(!e.dead)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3);}}

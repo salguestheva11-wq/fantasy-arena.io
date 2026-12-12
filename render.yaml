@@ -20,4 +20,4 @@ services:
       - key: ADMIN_KEY
         generateValue: true    # clé secrète créée automatiquement (onglet Environment pour la lire)
       - key: ALLOWED_ORIGIN
-        value: https://salguestheva11-wq.github.io
+        value: https://salguestheva11-wq.github.io,https://html-classic.itch.zone,https://html.itch.zone

@@ -1,0 +1,209 @@
+/* Fantasy Arena.io · Économie : équipement, cosmétiques, passe, statistiques, pubs, niveaux
+   Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
+
+/* ---------- économie et équipement ---------- */
+const RAR=[{n:'Commun',c:'#b9c2d0',m:1},{n:'Rare',c:'#4fa3ff',m:1.4},{n:'Épique',c:'#b979ff',m:1.9},{n:'Légendaire',c:'#ff9a2e',m:2.6},{n:'Mythique',c:'#ff4d6a',m:3.4}];
+const SLOTS={arme:{n:'Arme',names:['Lame','Croc','Éclat','Serre'],st:{atk:6}},casque:{n:'Casque',names:['Heaume','Masque','Diadème'],st:{hp:16}},
+  armure:{n:'Armure',names:['Cuirasse','Plastron','Robe de combat'],st:{hp:22,def:3}},bottes:{n:'Bottes',names:['Bottes','Sandales','Jambières'],st:{spd:3}}};
+const SUF=[['de fer','de bronze','de cuir'],['de jade',"d'acier bleu",'du guetteur'],['du dragon','des brumes','du lotus noir'],['du phénix',"de l'empereur",'du tigre blanc'],['des neuf cieux',"du dragon d'or","de l'aube éternelle"]];
+const PRICE=[60,150,380],PREM=300,PACKS=[{c:100,p:'0,99 €'},{c:550,p:'4,99 €'},{c:1200,p:'9,99 €'},{c:2500,p:'19,99 €'}];
+const pick=a=>a[Math.floor(Math.random()*a.length)],uid=()=>Math.random().toString(36).slice(2,10);
+function genItem(r,slot){slot=slot||pick(Object.keys(SLOTS));const S=SLOTS[slot],q=.9+Math.random()*.2,st={};
+  for(const k in S.st)st[k]=Math.max(1,Math.round(S.st[k]*RAR[r].m*q));
+  return {id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)};}
+/* chances de butin : la chance du combat (l) et le niveau de la classe (lvl) augmentent surtout Légendaire et Mythique */
+function lootW(l,lvl=1){const f=Math.max(0,Math.min(1,(lvl-1)/49));return [60*(1-.4*f),28*l,9*l*l*(1+.8*f),2.2*l**2.5*(1+2.2*f),.6*l**2.5*(1+4.5*f)];}
+function lootOdds(l,lvl){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);return w.map(x=>x/t*100);}
+const pctTxt=v=>v<10?v.toFixed(1).replace('.',','):Math.round(v)+'';
+function oddsRow(l,lvl){return `<div class="odds">${lootOdds(l,lvl).map((v,i)=>`<span style="color:${RAR[i].c}">${RAR[i].n} ${pctTxt(v)} %</span>`).join('')}</div>`;}
+function rollR(l,lvl=1){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);let x=Math.random()*t;for(let i=0;i<5;i++){x-=w[i];if(x<0)return i;}return 0;}
+const KEY='fantasy-arena-save-v1',DEV=/[?&]dev\b/.test(location.search);
+let save={gold:200,cry:0,bag:[],eq:{},cls:'guerrier',stock:[],prem:[]};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')save=Object.assign(save,v);}catch(err){}
+const persist=()=>{try{save.ts=Date.now();localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}if(typeof syncSoon==='function')syncSoon();};
+function refillMarket(){save.stock=Array.from({length:6},()=>genItem(rollR(.8)>2?2:Math.min(2,rollR(1.3))));}
+function refillPrem(){const ks=Object.keys(SLOTS);while(save.prem.length<3)save.prem.push(genItem(3,ks[save.prem.length%4]));}
+if(!save.stock.length)refillMarket();refillPrem();
+if(!save.bag.length&&!Object.keys(save.eq).length)save.bag.push(genItem(0,'arme'),genItem(0,'bottes'));
+if(!CLASSES[save.cls])save.cls='guerrier';
+chosen=save.cls;persist();
+function bonus(){const b={atk:0,hp:0,def:0,spd:0};for(const k in save.eq){const it=save.eq[k];if(it)for(const s in it.st)b[s]+=it.st[s];}b.def=Math.min(b.def,40);b.spd=Math.min(b.spd,35);return b;}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function statTxt(st){const o=[];if(st.atk)o.push(`+${st.atk} % dégâts`);if(st.hp)o.push(`+${st.hp} vie`);if(st.def)o.push(`−${st.def} % dégâts subis`);if(st.spd)o.push(`+${st.spd} % vitesse`);return o;}
+const SLOTI={arme:ICO.sword,casque:ICO.helm,armure:ICO.armor,bottes:ICO.boot};
+function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<span>${svg(ic)}${t}</span>`);};
+  f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
+function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="ih"><span class="si">${svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
+const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
+function wallet(){for(const k of['m','p']){$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
+let tab='eq';
+function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
+  const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
+  if(tab==='cls')h=renderClassTab();
+  else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div><div class="grid">`;
+    for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
+    h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
+    h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button data-a="sell" data-id="${it.id}">${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
+    const lv=save.prog[chosen].lvl;
+    h+=`<h3>${svg(ICO.gift,'mini')} Chances de butin · ${CLASSES[chosen].name} niv. ${lv}</h3><p class="sum">Plus ta classe monte en niveau, plus les objets légendaires et mythiques tombent souvent. Gagner et éliminer des adversaires les augmente aussi.</p>
+      <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
+  else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
+    h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
+  else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
+    h+=`<div class="notice">Uniquement des apparences : aucun avantage en combat. ${APP?'<b>Achats dans l\'application bientôt disponibles.</b> Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
+    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAYW?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
+    const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
+      +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
+        const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
+        return `<div class="skcard" style="--rc:${rc}"><button class="skimg" data-a="skview" data-id="${id}" aria-label="Aperçu ${k.n}">${img?`<img src="${img}" alt="">`:`<span class="sw" style="--sc:${hex(k.cloth)}">${svg(ICO.shirt)}</span>`}</button><b>${k.n}</b><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span>${btn}</div>`;}).join('')+'</div>';
+    for(const ty of ['skin','fx','aura']){h+=`<h3>${svg(COSI[ty],'mini')} ${COST[ty]}</h3><div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
+      const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
+      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'}"><span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span><b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
+  else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
+    h+=`<div class="phero">${svg(ICO.crown)}<div class="grow"><h3>${PASS.n}</h3><div class="xpb"><i style="width:${tr>=PASS.tiers?100:Math.round(into/PASS.per*100)}%"></i></div><span class="sum">Palier ${tr} / ${PASS.tiers}${tr<PASS.tiers?` · ${into} / ${PASS.per} XP`:''}</span></div>`
+      +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+`</div>`;
+    h+=`<div class="rowlbl"><span>Ligne du haut : gratuite</span><span>Ligne du bas : premium</span></div><div class="pass">`;
+    for(let i=1;i<=PASS.tiers;i++){const reach=tr>=i,f=passRw('f',i),pr=passRw('p',i),gf=save.pass.cf.includes(i),gp=save.pass.cp.includes(i);
+      h+=`<div class="tier${reach?' reach':''}"><b>${i}</b><button class="cell${gf?' got':reach?' can':' lockd'}" data-a="pclaim" data-id="f${i}" ${reach&&!gf?'':'disabled'}>${rwCell(f)}</button>`
+        +`<button class="cell p${gp?' got':reach&&save.pass.prem?' can':' lockd'}" data-a="pclaim" data-id="p${i}" ${reach&&save.pass.prem&&!gp?'':'disabled'}>${rwCell(pr)}</button></div>`;}
+    h+=`</div><p class="sum">Chaque combat fait avancer le passe. Les apparences des paliers 10, 20 et 30 sont exclusives à la ligne premium.</p>`;}
+  else if(tab==='acc'){$('#pbody').innerHTML='';renderAcc();return;}
+  else if(tab==='guild'){$('#pbody').innerHTML='';renderGuild();return;}
+  else if(tab==='stats'){const a=save.an,m=Object.values(a.cls).reduce((x,c)=>x+c.m,0);
+    h+=`<p class="sum">Statistiques de cet appareil, pour régler le jeu. Avec un serveur branché, les statistiques de tous les joueurs s'affichent en dessous.</p><div class="kpis">`
+      +[['Jours joués',a.days.length],['Parties',m],['Pubs regardées',a.ads],['Achats',a.buys.length],['Tutoriels finis',a.n.tuto_done||0],['Tutoriels passés',a.n.tuto_skip||0]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')+'</div>';
+    h+=`<h3>Victoires par classe</h3>`+Object.keys(CLASSES).map(c=>{const x=a.cls[c]||{m:0,w:0,t:0},wr=x.m?Math.round(x.w/x.m*100):0;return `<div class="hbar"><span>${CLASSES[c].name} (${x.m})</span><i style="width:${wr}%"></i><b>${wr} %</b></div>`;}).join('');
+    const ts=TSTEPS.map((st,i)=>a.tuto[st.k]||0),tmax=Math.max(1,...ts);
+    h+=`<h3>Tutoriel : étapes réussies</h3>`+TSTEPS.map((st,i)=>`<div class="hbar"><span>Étape ${i+1}</span><i style="width:${Math.round(ts[i]/tmax*100)}%"></i><b>${ts[i]}</b></div>`).join('');
+    h+=`<div id="srvstats">${API?`<div class="row"><input id="adk" placeholder="Clé admin du serveur" style="font-size:16px;padding:10px;border-radius:8px;border:0;min-height:44px"><button class="go sm" data-a="srvstats">${svg(ICO.chart,'mini')} Stats de tous les joueurs</button></div>`:'<p class="sum">Aucun serveur branché : voir Infos.</p>'}</div>`;}
+  $('#pbody').innerHTML=h;}
+async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(API.replace(/\/$/,'')+'/api/stats?key='+encodeURIComponent($('#adk').value));if(!r.ok)throw 0;const d=await r.json();
+  el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases],['Comptes',d.accounts??'-'],['Comptes signalés',d.flagged??'-']].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
+    +Object.entries(d.classWin||{}).map(([c,w])=>`<div class="hbar"><span>${esc(c)}</span><i style="width:${+w||0}%"></i><b>${+w||0} %</b></div>`).join('');}
+  catch(err){el.insertAdjacentHTML('beforeend','<p class="sum">Impossible de charger : vérifie l\'adresse du serveur et la clé admin.</p>');}}
+function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;renderPanel();}));
+$('#pclose').addEventListener('click',()=>{$('#panel').classList.add('hide');wallet();renderCards();});
+function equipItem(id){const i=save.bag.findIndex(x=>x.id===id);if(i<0)return;const it=save.bag.splice(i,1)[0];if(save.eq[it.slot])save.bag.push(save.eq[it.slot]);save.eq[it.slot]=it;}
+$('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b||b.disabled||tab==='acc')return;const id=b.dataset.id;
+  switch(b.dataset.a){
+    case 'equip':equipItem(id);break;
+    case 'uneq':if(save.eq[id]){save.bag.push(save.eq[id]);delete save.eq[id];}break;
+    case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
+    case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
+    case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
+    case 'pack':buyPack(+id);return;
+    case 'skcls':skinTab=id;break;
+    case 'skview':openSkin(id);return;
+    case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
+    case 'skeq':{const k=SKINS[id];if(k&&save.cos.owned.includes(id)){save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');renderPortraits();renderCards();}break;}
+    case 'cbuy':{const c=cosOf(id);if(c&&!c.pass&&save.cry>=c.price&&!save.cos.owned.includes(id)){save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');}break;}
+    case 'cequip':{const c=cosOf(id);if(c&&save.cos.owned.includes(id)){save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}break;}
+    case 'passbuy':if(!save.pass.prem&&save.cry>=PASS.price){save.cry-=PASS.price;save.pass.prem=true;track('purchase',{type:'pass',cur:'cry',amount:PASS.price});sfx('lvl');}break;
+    case 'pclaim':{const tr=id[0],i=+id.slice(1),list=tr==='f'?save.pass.cf:save.pass.cp;if(passTier()>=i&&!list.includes(i)&&(tr==='f'||save.pass.prem)){list.push(i);grant(passRw(tr,i));sfx('coin');}break;}
+    case 'srvstats':loadSrvStats();return;
+    case 'vcls':viewCls=id;break;
+    case 'spec':{const pr=save.prog[viewCls||chosen];if(pr.lvl<SPEC_L)break;if(pr.spec){if(save.gold<RESPEC)break;save.gold-=RESPEC;}pr.spec=id;break;}
+    case 'cheat':{if(!DEV)break;const pr=save.prog[viewCls||chosen];pr.lvl=Math.min(MAXL,pr.lvl+5);pr.xp=0;renderPortraits();break;}
+  }
+  persist();renderPanel();});
+$('#loot').addEventListener('click',ev=>{const o=ev.target.closest('[data-open2]');if(o){openPanel(o.dataset.open2);return;}const b=ev.target.closest('button[data-a=equip]');if(!b)return;equipItem(b.dataset.id);persist();b.textContent='Équipé';b.disabled=true;});
+
+/* ---------- cosmétiques et passe de saison ---------- */
+const COS=[{id:'skin_jade',type:'skin',n:'Tenue de jade',c:0x2fa37a,t:0xe0c47a,price:300},{id:'skin_sakura',type:'skin',n:'Tenue sakura',c:0xe68aa8,t:0xfaf3e8,price:300},
+  {id:'skin_nuit',type:'skin',n:'Tenue de minuit',c:0x23285a,t:0x8a7cff,price:450},{id:'skin_or',type:'skin',n:'Tenue impériale',c:0xb8862b,t:0xfff1b0,price:800,leg:1},
+  {id:'fx_flamme',type:'fx',n:'Sorts de flamme',c:0xff7a2a,price:350},{id:'fx_jade',type:'fx',n:'Sorts de jade',c:0x46e0a0,price:350},{id:'fx_ombre',type:'fx',n:"Sorts d'ombre",c:0x9a5aff,price:500},
+  {id:'aura_lotus',type:'aura',n:'Aura lotus',c:0xff8ad0,price:400},{id:'aura_dragon',type:'aura',n:'Aura du dragon',c:0xffb030,price:700,leg:1},
+  {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff6a2a,pass:1}];
+const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura'};let skinTab=null;
+const cosOf=id=>COS.find(x=>x.id===id)||null,hex=c=>'#'+c.toString(16).padStart(6,'0');
+const PASS={n:'Saison 1 · Lanternes de jade',tiers:30,per:350,price:950};
+function passRw(tr,i){if(tr==='f'){if(i%10===0)return {cry:30};if(i%5===0)return {item:i>=15?2:1};return {gold:i%2?80:120};}
+  if(i===10)return {cos:'skin_lanterne'};if(i===20)return {cos:'fx_lanterne'};if(i===30)return {cos:'aura_lanterne'};if(i%3===0)return {cry:50};if(i===15||i===25)return {item:i===25?3:2};return {gold:200};}
+const passTier=()=>Math.min(PASS.tiers,Math.floor(save.pass.xp/PASS.per));
+function rwCell(r){if(r.gold)return `${svg(ICO.coin)}<span>${r.gold}</span>`;if(r.cry)return `${svg(ICO.gem)}<span>${r.cry}</span>`;
+  if(r.item!=null)return `<span style="--rc:${RAR[r.item].c};display:contents">${svg(ICO.gift)}</span><span style="color:${RAR[r.item].c}">${RAR[r.item].n.slice(0,4)}.</span>`;
+  const c=cosOf(r.cos);return `<span style="--rc:${hex(c.c)};display:contents">${svg(COSI[c.type])}</span><span>${COST[c.type].split(' ')[0]}</span>`;}
+function grant(r){if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item!=null)save.bag.push(genItem(r.item));if(r.cos&&!save.cos.owned.includes(r.cos))save.cos.owned.push(r.cos);}
+save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.cls||{guerrier:null,mage:null,archer:null};save.pass=save.pass||{xp:0,prem:false,cf:[],cp:[]};
+save.uid=save.uid||('u'+uid()+uid());save.an=save.an||{n:{},cls:{},tuto:{},days:[],ads:0,buys:[]};
+function applyCos(e){const f=cosOf(save.cos.fx),a=cosOf(save.cos.aura);e.fxCol=f?f.c:null;e.auraCol=a?a.c:null;}
+/* ---------- statistiques ---------- */
+const NETQ=[];let flushT=0;
+function track(ev,d={}){try{const a=save.an,dd=new Date(),today=`${dd.getFullYear()}-${dd.getMonth()+1}-${dd.getDate()}`;a.n[ev]=(a.n[ev]||0)+1;
+  if(ev==='match_end'){const k=d.cls;a.cls[k]=a.cls[k]||{m:0,w:0,t:0};a.cls[k].m++;if(d.win)a.cls[k].w++;a.cls[k].t+=d.dur||0;}
+  if(ev==='tuto_step')a.tuto[d.k]=(a.tuto[d.k]||0)+1;if(ev==='ad'&&d.ok)a.ads++;if(ev==='purchase'){a.buys.push(d);if(a.buys.length>50)a.buys.shift();}
+  if(!a.days.includes(today)){a.days.push(today);if(a.days.length>90)a.days.shift();}
+  if(API){NETQ.push({uid:save.uid,ev,d,t:Date.now()});clearTimeout(flushT);flushT=setTimeout(flushEv,1500);}}catch(err){}}
+function flushEv(){if(!API||!NETQ.length)return;const batch=NETQ.splice(0,NETQ.length);try{fetch(API.replace(/\/$/,'')+'/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch),keepalive:true}).catch(()=>{});}catch(err){}}
+/* ---------- portails web (CrazyGames, Poki) et pubs récompensées ---------- */
+const Portal={kind:(window.CrazyGames&&window.CrazyGames.SDK)?'cg':window.PokiSDK?'poki':null,
+  init(){try{if(this.kind==='poki')PokiSDK.init().catch(()=>{});if(this.kind==='cg'&&CrazyGames.SDK.init)Promise.resolve(CrazyGames.SDK.init()).catch(()=>{});}catch(err){}},
+  start(){try{if(this.kind==='poki')PokiSDK.gameplayStart();if(this.kind==='cg')CrazyGames.SDK.game.gameplayStart();}catch(err){}},
+  stop(){try{if(this.kind==='poki')PokiSDK.gameplayStop();if(this.kind==='cg')CrazyGames.SDK.game.gameplayStop();}catch(err){}},
+  rewarded(){return new Promise(res=>{const was=muted;muted=true;const done=ok=>{muted=was;res(!!ok);};try{
+    if(this.kind==='poki'){PokiSDK.rewardedBreak().then(done).catch(()=>done(false));return;}
+    if(this.kind==='cg'){CrazyGames.SDK.ad.requestAd('rewarded',{adFinished:()=>done(true),adError:()=>done(false),adStarted:()=>{}});return;}}catch(err){}
+    demoAd().then(done);});}};
+Portal.init();
+function demoAd(){return new Promise(res=>{const o=$('#adov');let t=0;const T=5;
+  o.innerHTML=`<div class="adbox"><h2>Publicité (démo)</h2><p class="sum">Ici s'affichera une vraie publicité récompensée sur CrazyGames, Poki ou dans l'application mobile.</p><div class="bar"><i style="width:0%"></i></div><p class="sum" id="adt">${T} s</p></div>`;
+  o.classList.remove('hide');const iv=setInterval(()=>{t+=.2;o.querySelector('.bar i').style.width=Math.min(100,t/T*100)+'%';$('#adt').textContent=Math.max(0,Math.ceil(T-t))+' s';
+    if(t>=T){clearInterval(iv);o.classList.add('hide');res(true);}},200);});}
+
+/* ---------- niveaux et spécialisations ---------- */
+const MAXL=50,SPEC_L=30,RESPEC=500,need=l=>Math.round(100+l*l*2.5);
+const MILE={5:{g:200,r:1},10:{g:300,r:2},15:{g:400,r:2},20:{g:600,r:3},25:{g:800,r:3}};
+const nextMile=l=>Object.keys(MILE).map(Number).find(L=>L>l)||null;
+const SPECS={
+  guerrier:[
+    {id:'paladin',ic:ICO.pala,n:'Paladin',d:['+30 % de vie','−10 % de dégâts subis','Tourbillon te soigne de 15 % de ta vie'],m:{hpM:1.3,defM:.9,whirlHeal:.15}},
+    {id:'berserker',ic:ICO.axe,n:'Berserker',d:['+25 % de dégâts','Vol de vie : 12 % des dégâts infligés','Tourbillon : +40 % de dégâts'],m:{atkM:1.25,life:.12,s1Dmg:1.4}},
+    {id:'lame',ic:ICO.blades,n:'Maître lame',d:['+10 % de vitesse','Charge du bouclier : +60 % de dégâts et −40 % de recharge','Attaque normale 20 % plus rapide'],m:{spdM:1.1,s2Dmg:1.6,cd:{s2:.6,atk:.8}}}],
+  mage:[
+    {id:'pyro',ic:ICO.flame,n:'Pyromancien',d:['Météore : +40 % de dégâts et +30 % de zone','Météore se recharge en 5 s au lieu de 7','+10 % de dégâts'],m:{s1Dmg:1.4,s1R:1.3,atkM:1.1,cd:{s1:5/7}}},
+    {id:'cryo',ic:ICO.snow,n:'Cryomancien',d:['Nova de givre gèle les ennemis 1 s','Nova de givre : +25 % de zone','+20 % de vie'],m:{freeze:1,s2R:1.25,hpM:1.2}},
+    {id:'arcane',ic:ICO.star,n:'Arcaniste',d:['Orbe arcanique : +30 % de dégâts','Attaque normale 25 % plus rapide','Mana : +60 % de régénération'],m:{atkDmg:1.3,enRegM:1.6,cd:{atk:.75}}}],
+  archer:[
+    {id:'elite',ic:ICO.target,n:"Tireur d'élite",d:['Flèches : +30 % de dégâts','+30 % de portée, flèches plus rapides','Flèche entravante : +50 % de dégâts'],m:{atkDmg:1.3,range:1.3,prjSp:1.25,s2Dmg:1.5}},
+    {id:'rodeur',ic:ICO.leaf,n:'Rôdeur',d:['+15 % de vitesse','Esquive : −40 % de recharge','Ralentissements deux fois plus longs'],m:{spdM:1.15,slowM:2,cd:{dodge:.6}}},
+    {id:'volee',ic:ICO.volley,n:'Maître des volées',d:['Volée de flèches : 7 flèches au lieu de 5','Volée : recharge en 4 s au lieu de 6','Volée : +20 % de dégâts par flèche'],m:{volley:7,s1Dmg:1.2,cd:{s1:4/6}}}]};
+const specOf=(c,id)=>(SPECS[c]||[]).find(x=>x.id===id)||null;
+function makeMod(cls,spec){const m={hpM:1,defM:1,atkM:1,spdM:1,life:0,whirlHeal:0,s1Dmg:1,s2Dmg:1,atkDmg:1,s1R:1,s2R:1,freeze:0,range:1,prjSp:1,slowM:1,volley:5,enRegM:1,cd:{atk:1,s1:1,s2:1,dodge:1}};
+  const sp=specOf(cls,spec);if(sp)for(const k in sp.m){if(k==='cd')Object.assign(m.cd,sp.m.cd);else m[k]=sp.m[k];}return m;}
+function applyStats(e,lvl,spec,gear){e.lvl=lvl;e.spec=spec;const m=e.mod=makeMod(e.cls,spec),lv=lvl-1,g=gear||{hp:0,atk:0,def:0,spd:0};
+  e.maxHp=Math.round(e.C.hp*(1+lv*.02)*m.hpM)+g.hp;e.atkM=(1+lv*.01)*m.atkM*(1+g.atk/100);e.defM=m.defM*(1-g.def/100);e.spdM=m.spdM*(1+g.spd/100);
+  if(spec&&!e.aura){e.aura=add(footGeo,addMat(0xf2c14e),0,.05,0,e.h.root);e.aura.scale.setScalar(1.3);e.aura.rotation.x=-Math.PI/2;e.aura.material.opacity=.75;}}
+save.prog=save.prog||{};for(const c in CLASSES){const p=save.prog[c];if(!p||typeof p.lvl!=='number')save.prog[c]={lvl:1,xp:0,spec:null};}persist();
+function addXp(pr,x){if(pr.lvl>=MAXL)return;pr.xp+=x;while(pr.lvl<MAXL&&pr.xp>=need(pr.lvl)){pr.xp-=need(pr.lvl);pr.lvl++;}if(pr.lvl>=MAXL)pr.xp=0;}
+const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
+const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
+const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5]};let portraits={};
+let PR=null;const PCACHE={};
+function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'');if(PCACHE[key]!=null)return PCACHE[key];
+  try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
+      const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
+    const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b}[c],h=makeHero(c,col,0x4fd1ff,null,look);
+    for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
+    h.root.rotation.y=.5;if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
+    if(h.spin)h.spin.rotation.y=.6;PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);}
+  catch(err){PCACHE[key]='';}return PCACHE[key];}
+function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
+function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,skinId:save.cos.cls[c]||null};}
+function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
+function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
+  return `<div class="branch${c===chosen?' on':''}"><button class="cnode" data-c="${c}" style="--p:${xpPct(pr)}" aria-label="${CLASSES[c].name}, niveau ${pr.lvl}">${portraits[c]?`<img src="${portraits[c]}" alt="">`:`<span class="ph">${svg(ICON[CLASSES[c].atk.icon])}</span>`}<span class="lvb">${pr.lvl}</span></button>
+    <b class="cname">${CLASSES[c].name}</b><span class="rank">${RANKS[tierOf(pr.lvl,pr.spec)]}</span><div class="pips">${[ICO.heart,ICO.target,ICO.boot].map((ic,i)=>`<span class="pip">${svg(ic)}${[0,1,2,3,4].map(k=>`<i class="${k<PIPS[c][i]?'f':''}"></i>`).join('')}</span>`).join('')}</div>
+    <svg class="links${open?' open':''}" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M50 0V9M17 9H83M17 9V24M50 9V24M83 9V24"/></svg>
+    <div class="specs">${SPECS[c].map(x=>`<button class="snode ${pr.spec===x.id?'chosen':open?(pr.spec?'alt':'ready'):'locked'}" data-c="${c}" data-s="${x.id}" aria-label="${x.n}">${svg(x.ic)}${open?'':`<span class="lk">${svg(ICO.lock)}</span>`}</button>`).join('')}</div>
+    <span class="req${open?' ok':''}">${open?(sp?sp.n:'À choisir !'):`${svg(ICO.lock,'mini')} Niv. ${SPEC_L}`}</span></div>`;}).join('');}
+function renderCards(){$('#tree').innerHTML=treeHTML();}
+let viewCls=null;
+function renderClassTab(){const c=chosen,pr=save.prog[c],nm=nextMile(pr.lvl);
+  const evo=[0,1,2,3,4].map(t=>{const lk=pr.lvl<TIER_L[t],need=t>=3&&!pr.spec,img=need?'':portraitOf(c,{tier:t,spec:t>=3?pr.spec:null});
+    return `<div class="evo${lk?' lk':''}${tierOf(pr.lvl,pr.spec)===t?' cur':''}">${img?`<img src="${img}" alt="">`:`<span class="q">${need?'?':svg(ICON[CLASSES[c].atk.icon])}</span>`}<b>${RANKS[t]}</b><span>Niv. ${TIER_L[t]}</span><small>${need&&!lk?'Choisis ta spécialisation':UNLOCK[t]}</small></div>`;}).join('');
+  return `<div class="tree">${treeHTML()}</div><div class="xpline"><b>${CLASSES[c].name} · niv. ${pr.lvl}</b>${xpBar(pr)}</div><h3>Évolution de l'apparence</h3><div class="evos">${evo}</div>`
+    +(nm?`<div class="mile">${svg(ICO.gift)}<span>Niv. ${nm}</span><span>${svg(ICO.coin,'mini')} ${MILE[nm].g}</span><span class="rchip" style="--rc:${RAR[MILE[nm].r].c}">+ ${RAR[MILE[nm].r].n}</span></div>`:'')
+    +(DEV?`<div class="row"><button class="go sm alt2" data-a="cheat">+5 niv. (test)</button></div>`:'');}
