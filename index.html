@@ -15,6 +15,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 h1,h2,h3{font-family:"Shippori Mincho B1",Georgia,serif;margin:0;line-height:1.05}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.mini{width:15px;height:15px;vertical-align:-2px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -71,6 +73,7 @@ button:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
 <div id="hud" class="hide">
   <div id="top"><span id="timer">3:00</span><span id="score"></span></div>
   <div id="me">
+    <img id="meimg" alt="">
     <h3 id="mename">Guerrier</h3>
     <div class="bar" id="hpb"><i></i></div>
     <div class="bar" id="enb"><i></i></div>
@@ -194,7 +197,8 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .it button.buy{background:#2f7d4f}.it button.pbuy{background:#1c6fb0}
 .it button:disabled,.pk button:disabled{opacity:.4;cursor:not-allowed}
 .empty{border-radius:12px;padding:12px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);color:var(--mut);font-size:14px;display:grid;place-items:center;min-height:120px;text-align:center}
-#panel{align-items:flex-start;background:rgba(5,8,20,.9)}
+#panel{align-items:flex-start;background:rgba(5,8,20,.97)}
+#sheet{z-index:30;background:rgba(5,8,20,.8)}#daily{z-index:31}
 .pbox{width:min(1000px,100%);margin:0 auto auto}
 .phead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .tabs{display:flex;gap:4px;background:rgba(255,255,255,.06);padding:4px;border-radius:12px;flex-wrap:wrap}
@@ -217,38 +221,101 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .ctabs button.on{background:#26355f;color:#fff}
 .it.sp ul{font-size:14px}
 .notice .go{margin:8px 0 0}
+.modes{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:4px 0 0}
+.mode{border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;min-height:78px;color:#fff;transition:transform .12s}
+.mode:active{transform:scale(.97)}
+.mode.pvp{background:linear-gradient(135deg,#ec5a3f,#a3261d);box-shadow:0 8px 24px rgba(224,72,58,.4)}
+.mode.coopm{background:linear-gradient(135deg,#34a866,#1b6239);box-shadow:0 8px 24px rgba(47,125,79,.3)}
+.mode svg{width:42px;height:42px;flex:none}
+.mode b{display:block;font:800 26px/1 "Shippori Mincho B1",serif}
+.mode small{opacity:.85;font-size:13px}
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;background:rgba(10,16,36,.62);border-radius:18px;padding:16px 6px 12px}
+.branch{display:flex;flex-direction:column;align-items:center;text-align:center}
+.cnode{width:min(112px,25vw);aspect-ratio:1;border-radius:50%;padding:5px;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.14) 0);position:relative;transition:transform .15s,filter .2s}
+.cnode img,.cnode .ph{width:100%;height:100%;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#33467a,#0c1330);display:grid;place-items:center}
+.cnode .ph svg{width:50%;height:50%;color:#e9f0ff}
+.lvb{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1a1200;font-weight:800;font-size:13px;padding:1px 9px;border-radius:999px}
+.branch.on .cnode{box-shadow:0 0 0 3px var(--red),0 0 26px rgba(224,72,58,.55);transform:scale(1.04)}
+.branch:not(.on) .cnode{filter:saturate(.55) brightness(.75)}
+.cname{font:800 18px "Shippori Mincho B1",serif;margin-top:10px}
+.pips{display:flex;gap:6px;justify-content:center;margin:4px 0 0;flex-wrap:wrap}
+.pip{display:flex;align-items:center;gap:2px}.pip svg{width:13px;height:13px;color:var(--mut);margin-right:1px}
+.pip i{width:4px;height:9px;border-radius:2px;background:rgba(255,255,255,.18)}.pip i.f{background:var(--gold)}
+.links{width:84%;height:24px;display:block;margin-top:6px}
+.links path{stroke:rgba(255,255,255,.22);stroke-width:2;vector-effect:non-scaling-stroke}
+.links.open path{stroke:var(--gold)}
+.specs{display:flex;gap:4px;justify-content:center}
+.snode{width:min(46px,9vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#1a2448;box-shadow:inset 0 0 0 2px #6a78a8;position:relative;color:#e9f0ff}
+.snode svg{width:58%;height:58%}
+.snode.locked{filter:grayscale(1);opacity:.42}
+.snode .lk{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#0b1228;display:grid;place-items:center;color:#c7cee6}
+.snode .lk svg{width:11px;height:11px}
+.snode.ready{box-shadow:inset 0 0 0 2px var(--gold);animation:pls 1.2s infinite}
+.snode.chosen{background:var(--gold);color:#1a1200;box-shadow:0 0 18px rgba(242,193,78,.75)}
+.snode.alt{opacity:.7}
+.req{font-size:12px;color:var(--mut);margin-top:6px;font-weight:700}
+.req.ok{color:var(--gold)}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}
+.tile{background:rgba(20,28,58,.9);border-radius:12px;padding:10px 4px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;min-height:66px;color:var(--ink)}
+.tile svg{width:26px;height:26px;color:var(--gold)}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.modes{grid-template-columns:1fr 1fr}.mode{padding:12px;gap:8px}.mode svg{width:32px;height:32px}.mode b{font-size:22px}}
+#info{background:rgba(20,28,58,.9);border-radius:12px;padding:10px 14px;margin-top:10px}
+#info p{margin:4px 0}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}
+.qhead b{font:800 20px "Shippori Mincho B1",serif}.qhead span{font-size:13px;color:var(--gold);font-weight:700}
+.qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qt{background:rgba(20,28,58,.88);border-radius:12px;padding:10px 6px;display:grid;justify-items:center;gap:4px;text-align:center;align-content:start}
+.qi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#5fe08a calc(var(--p)*1%),rgba(255,255,255,.12) 0);position:relative}
+.qi::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#121a36}
+.qi svg{position:relative;width:22px;height:22px;color:var(--gold)}
+.qn{font-size:12.5px;line-height:1.2;font-weight:600}.qp{font-size:11px;color:var(--mut)}
+.qt button{background:#2f7d4f;padding:6px 10px;border-radius:8px;font-weight:700;min-height:36px;display:flex;align-items:center;gap:4px}
+.qt button:disabled{opacity:.35}.qt .done{color:#5fe08a}.qt .done svg{width:24px;height:24px}.qt.ok{opacity:.6}
+.it .ih{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.si{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--rc) 22%,#0c1330);box-shadow:inset 0 0 0 2px var(--rc);flex:none;color:var(--rc)}
+.si svg{width:26px;height:26px}
+.ist{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;flex:1;align-content:flex-start}
+.ist span{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);padding:3px 8px;border-radius:999px;font-size:13px;font-weight:700}
+.ist svg{width:14px;height:14px;color:var(--gold)}
+.ist.big{margin:0 0 12px}.ist.big span{font-size:15px;padding:6px 12px}.ist.big svg{width:18px;height:18px}
+.empty{flex-direction:column;gap:6px}.empty svg{width:40px;height:40px;opacity:.35}
+.it button{display:inline-flex;align-items:center;gap:4px}
+.tabs button{display:inline-flex;align-items:center;gap:6px}.tabs svg{width:18px;height:18px}
+.pk{justify-items:center;text-align:center}.pk svg{width:36px;height:36px;color:#7fd8ff}
+.mile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(242,193,78,.12);padding:10px 12px;border-radius:10px;margin-top:10px;font-weight:700}
+.mile svg{width:22px;height:22px;color:var(--gold)}
+.rchip{padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rc);color:var(--rc);font-size:12px;font-weight:700}
+.xpline{margin-top:14px}
+.sbig{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1200}
+.sbig svg{width:54px;height:54px}.sbig.locked{background:#26304f;color:#8a93b0}
+.bon{list-style:none;padding:0;text-align:left;display:grid;gap:8px;margin:14px 0}
+.bon li{display:flex;gap:8px;align-items:center}.bon svg{width:18px;height:18px;color:#5fe08a;flex:none}
+#me{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+#meimg{width:46px;height:46px;border-radius:50%;grid-row:span 4;background:#1a2448;box-shadow:0 0 0 2px var(--jade)}
+#me>:not(#meimg){grid-column:2}
 </style>
 <section id="menu" class="ov">
   <div class="box">
     <div class="mtop"><h1>Fantasy Arena<span>.io</span></h1><div class="wallet"><span class="cur gold" id="mgold">0</span><span class="cur cry" id="mcry">0</span></div></div>
-    <div class="row first"><button class="go big" id="play">Jouer</button><button class="go coopb" id="coop">Survie en coopération</button></div>
-    <p class="sub" id="modehint">Arène : chacun pour soi, 2 minutes, le premier à 5 éliminations gagne. Coopération : toi et 2 alliés contre 10 vagues de monstres.</p>
-    <div id="quests"></div>
-    <h3 class="sec">Ta classe</h3>
-    <div class="classes">
-      <button class="cls" data-c="guerrier">
-        <h3>Guerrier</h3>
-        <p>Épée et bouclier, combat rapproché, très résistant.</p>
-        <ul><li><b>Tourbillon</b> : frappe tout autour de toi et repousse</li><li><b>Charge du bouclier</b> : fonce et étourdit</li></ul>
-        <div class="st">Vie<i style="width:95%"></i></div><div class="st">Portée<i style="width:25%"></i></div><div class="st">Mobilité<i style="width:65%"></i></div>
-      </button>
-      <button class="cls" data-c="mage">
-        <h3>Mage</h3>
-        <p>Magie à distance, dégâts de zone, contrôle des adversaires.</p>
-        <ul><li><b>Pluie de météore</b> : impact de feu à l'endroit visé</li><li><b>Nova de givre</b> : gèle et ralentit autour de toi</li></ul>
-        <div class="st">Vie<i style="width:55%"></i></div><div class="st">Portée<i style="width:85%"></i></div><div class="st">Mobilité<i style="width:55%"></i></div>
-      </button>
-      <button class="cls" data-c="archer">
-        <h3>Archer</h3>
-        <p>Tirs précis à longue portée, très mobile, ralentit ses cibles.</p>
-        <ul><li><b>Volée de flèches</b> : cinq flèches en éventail</li><li><b>Flèche entravante</b> : transperce et ralentit</li></ul>
-        <div class="st">Vie<i style="width:65%"></i></div><div class="st">Portée<i style="width:100%"></i></div><div class="st">Mobilité<i style="width:90%"></i></div>
-      </button>
+    <div class="modes">
+      <button class="mode pvp" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span><b>Jouer</b><small>Arène · 2 min</small></span></button>
+      <button class="mode coopm" id="coop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/></svg><span><b>Coop</b><small>10 vagues</small></span></button>
     </div>
-    <div class="row"><button class="go sm" data-open="cls">Classes</button><button class="go sm" data-open="eq">Équipement</button><button class="go sm" data-open="market">Marché</button><button class="go sm" data-open="prem">Boutique premium</button><button class="go sm alt2" id="snd">Son</button><button class="go sm alt2" id="retuto">Revoir le tutoriel</button></div>
-    <p class="note" id="ctl"></p>
-    <p class="note">Prototype web : personnages provisoires en formes simples, adversaires et alliés contrôlés par l'ordinateur à la place des joueurs en ligne. La progression est gardée dans ce navigateur uniquement.</p>
-    <p class="note">Version 4 : tutoriel, sons, coopération, quêtes du jour, coffres et récompenses de palier.</p>
+    <div id="tree" class="tree" aria-label="Arbre des classes"></div>
+    <div id="quests"></div>
+    <nav class="tiles">
+      <button class="tile" data-open="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/></svg>Équipement</button>
+      <button class="tile" data-open="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Marché</button>
+      <button class="tile" data-open="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg>Boutique</button>
+      <button class="tile" id="snd"></button>
+      <button class="tile" id="retuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/></svg>Tutoriel</button>
+      <button class="tile" id="infob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Infos</button>
+    </nav>
+    <div id="info" class="hide">
+      <p class="note" id="ctl"></p>
+      <p class="note">Prototype web : personnages provisoires, adversaires et alliés contrôlés par l'ordinateur. Progression gardée dans ce navigateur.</p>
+      <p class="note">Version 5 : arbre des classes et interface en images.</p>
+    </div>
   </div>
 </section>
 <section id="daily" class="ov hide"></section>
@@ -260,10 +327,11 @@ h3.sec{font-size:22px;margin:18px 0 10px}
     <div class="row"><button class="go" id="again">Rejouer</button><button class="go sm" data-open="eq">Équipement</button><button class="go alt" id="back">Menu</button></div>
   </div>
 </section>
+<section id="sheet" class="ov hide"></section>
 <section id="panel" class="ov hide">
   <div class="pbox">
     <div class="phead">
-      <div class="tabs"><button data-t="cls">Classes</button><button data-t="eq">Équipement</button><button data-t="market">Marché</button><button data-t="prem">Boutique premium</button></div>
+      <div class="tabs"><button data-t="cls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span>Classes</span></button><button data-t="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/></svg><span>Équipement</span></button><button data-t="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span>Marché</span></button><button data-t="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg><span>Boutique</span></button></div>
       <div class="wallet"><span class="cur gold" id="pgold">0</span><span class="cur cry" id="pcry">0</span></div>
       <button id="pclose">Fermer</button>
     </div>
@@ -472,6 +540,8 @@ const ICON={
   arrow:'<path d="M4 20L18 6M13 6h5v5M4 20l1-4M4 20l4-1"/>',
   volley:'<path d="M4 20L20 10M4 20L14 4M4 20L19 4"/><path d="M17 4h2v2"/>',
   snare:'<path d="M3 21L14 10M10 10h4v4"/><path d="M18 2v8M14 6h8M15.2 3.2l5.6 5.6M20.8 3.2l-5.6 5.6"/>'};
+const ICO={heart:'<path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/>',sword:'<path d="M5 19L18 6M14 5h5v5M7 12l5 5M4 20l2.5-2.5"/>',shield:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',boot:'<path d="M8 3h5v8l6 3a2 2 0 0 1 1 2v3H6V3z"/><path d="M6 15h14"/>',helm:'<path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/>',armor:'<path d="M8 3l4 2 4-2 4 3-2 4v10H6V10L4 6z"/><path d="M12 5v15"/>',target:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',coin:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/>',bag:'<path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/>',spk:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',mute:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/>',duo:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',swords:'<path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',gift:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',skull:'<circle cx="12" cy="10" r="7"/><path d="M9 17v4h6v-4M9.5 10h.01M14.5 10h.01"/>',dodge:'<path d="M5 12h12M13 6l6 6-6 6M3 7h5M3 17h5"/>',spark:'<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',wave:'<path d="M2 10c3-4 5-4 8 0s5 4 8 0 3-2 4-2"/><path d="M2 17c3-4 5-4 8 0s5 4 8 0 3-2 4-2"/>',monster:'<path d="M6 3l2 5M18 3l-2 5"/><circle cx="12" cy="13" r="7"/><path d="M9.5 12h.01M14.5 12h.01M9 16h6"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',check:'<path d="M4 12l5 5L20 6"/>',renew:'<path d="M20 11a8 8 0 1 0-2 5.3M20 4v7h-7"/>',flame:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 7-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>',snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2"/>',star:'<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/><circle cx="12" cy="12" r="1.5"/>',axe:'<path d="M14 3c4 1 6 4 7 7l-6 1-3-3z"/><path d="M13 9L3 19l2 2 10-10"/>',blades:'<path d="M4 20L16 8M13 4h7v7M20 20L8 8M11 4H4v7"/>',pala:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M12 8v8M8 12h8"/>',leaf:'<path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16z"/><path d="M4 20L14 10"/>',volley:'<path d="M4 20L20 10M4 20L14 4M4 20L19 4"/><path d="M17 4h2v2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'};
+const svg=(p,c='')=>`<svg viewBox="0 0 24 24"${c?` class="${c}"`:''} aria-hidden="true">${p}</svg>`;
 const CLASSES={
   guerrier:{name:'Guerrier',hp:260,en:100,enName:'Énergie',speed:7.2,dodge:3.5,
     atk:{cd:.55,icon:'slash'},s1:{cd:6,cost:30,icon:'whirl',name:'Tourbillon'},s2:{cd:8,cost:35,icon:'shield',name:'Charge du bouclier'}},
@@ -779,27 +849,26 @@ chosen=save.cls;persist();
 function bonus(){const b={atk:0,hp:0,def:0,spd:0};for(const k in save.eq){const it=save.eq[k];if(it)for(const s in it.st)b[s]+=it.st[s];}b.def=Math.min(b.def,40);b.spd=Math.min(b.spd,35);return b;}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function statTxt(st){const o=[];if(st.atk)o.push(`+${st.atk} % dégâts`);if(st.hp)o.push(`+${st.hp} vie`);if(st.def)o.push(`−${st.def} % dégâts subis`);if(st.spd)o.push(`+${st.spd} % vitesse`);return o;}
-function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="in">${esc(it.name)}</div><div class="ir">${r.n} · ${SLOTS[it.slot].n}</div><ul>${statTxt(it.st).map(x=>`<li>${x}</li>`).join('')}</ul><div class="ib">${btns}</div></div>`;}
+const SLOTI={arme:ICO.sword,casque:ICO.helm,armure:ICO.armor,bottes:ICO.boot};
+function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<span>${svg(ic)}${t}</span>`);};
+  f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
+function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="ih"><span class="si">${svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 function wallet(){for(const k of['m','p']){$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
 function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
+  const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
   if(tab==='cls')h=renderClassTab();
-  else if(tab==='eq'){const b=bonus();
-    h+=`<p class="sum">Bonus actuels : <b>+${b.hp} vie</b> · <b>+${b.atk} % dégâts</b> · <b>−${b.def} % dégâts subis</b> · <b>+${b.spd} % vitesse</b>. L'équipement sert pour toutes les classes.</p><h3>Équipé</h3><div class="grid">`;
-    for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${SLOTS[k].n} : vide</div>`;}
-    h+=`</div><h3>Sac (${save.bag.length})</h3>`;
-    const bag=[...save.bag].sort((x,y)=>y.r-x.r);
-    h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button><button data-a="sell" data-id="${it.id}">Vendre ${sellP(it)} or</button>`)).join('')}</div>`:'<p class="sum">Ton sac est vide. Gagne des combats ou passe au marché.</p>';
+  else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div><div class="grid">`;
+    for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
+    h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
+    h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button data-a="sell" data-id="${it.id}">${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
     h+=`<div class="rar">${RAR.map(r=>`<span style="color:${r.c}">${r.n}</span>`).join('')}</div>`;}
-  else if(tab==='market'){
-    h+=`<p class="sum">Équipements commun, rare et épique contre de l'or. Le stock change après chaque combat. Les objets mythiques ne s'obtiennent qu'en butin de combat.</p><h3>En vente</h3><div class="grid">`;
-    h+=save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>Acheter ${it.price} or</button>`)).join('')+'</div>';
-    h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>Renouveler le stock (30 or)</button></div>`;}
-  else{
-    h+=`<div class="notice"><b>Démo :</b> aucun paiement n'est demandé ni encaissé, les cristaux sont ajoutés gratuitement pour tester. Dans la version finale, l'achat passera par l'App Store, Google Play ou un prestataire de paiement.</div>`;
-    h+=`<h3>Cristaux</h3><div class="grid">${PACKS.map((k,i)=>`<div class="pk"><b>${k.c} cristaux</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}">Obtenir (démo)</button></div>`).join('')}</div>`;
-    h+=`<h3>Équipements légendaires</h3><div class="grid">${save.prem.map(it=>card(it,`<button class="pbuy" data-a="pbuy" data-id="${it.id}" ${save.cry<PREM?'disabled':''}>Acheter ${PREM} cristaux</button>`)).join('')}</div>`;}
+  else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
+    h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
+  else{h+=`<div class="notice"><b>Démo :</b> aucun paiement réel, les cristaux sont offerts.</div>`;
+    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}">Obtenir (démo)</button></div>`).join('')}</div><h3>${svg(ICO.star,'mini')} Légendaires</h3>`;
+    h+=`<div class="grid">${save.prem.map(it=>card(it,`<button class="pbuy" data-a="pbuy" data-id="${it.id}" ${save.cry<PREM?'disabled':''}>${svg(ICO.gem,'mini')} ${PREM}</button>`)).join('')}</div>`;}
   $('#pbody').innerHTML=h;}
 function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');}
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));
@@ -827,17 +896,17 @@ const MILE={5:{g:200,r:1},10:{g:300,r:2},15:{g:400,r:2},20:{g:600,r:3},25:{g:800
 const nextMile=l=>Object.keys(MILE).map(Number).find(L=>L>l)||null;
 const SPECS={
   guerrier:[
-    {id:'paladin',n:'Paladin',d:['+30 % de vie','−10 % de dégâts subis','Tourbillon te soigne de 15 % de ta vie'],m:{hpM:1.3,defM:.9,whirlHeal:.15}},
-    {id:'berserker',n:'Berserker',d:['+25 % de dégâts','Vol de vie : 12 % des dégâts infligés','Tourbillon : +40 % de dégâts'],m:{atkM:1.25,life:.12,s1Dmg:1.4}},
-    {id:'lame',n:'Maître lame',d:['+10 % de vitesse','Charge du bouclier : +60 % de dégâts et −40 % de recharge','Attaque normale 20 % plus rapide'],m:{spdM:1.1,s2Dmg:1.6,cd:{s2:.6,atk:.8}}}],
+    {id:'paladin',ic:ICO.pala,n:'Paladin',d:['+30 % de vie','−10 % de dégâts subis','Tourbillon te soigne de 15 % de ta vie'],m:{hpM:1.3,defM:.9,whirlHeal:.15}},
+    {id:'berserker',ic:ICO.axe,n:'Berserker',d:['+25 % de dégâts','Vol de vie : 12 % des dégâts infligés','Tourbillon : +40 % de dégâts'],m:{atkM:1.25,life:.12,s1Dmg:1.4}},
+    {id:'lame',ic:ICO.blades,n:'Maître lame',d:['+10 % de vitesse','Charge du bouclier : +60 % de dégâts et −40 % de recharge','Attaque normale 20 % plus rapide'],m:{spdM:1.1,s2Dmg:1.6,cd:{s2:.6,atk:.8}}}],
   mage:[
-    {id:'pyro',n:'Pyromancien',d:['Météore : +40 % de dégâts et +30 % de zone','Météore se recharge en 5 s au lieu de 7','+10 % de dégâts'],m:{s1Dmg:1.4,s1R:1.3,atkM:1.1,cd:{s1:5/7}}},
-    {id:'cryo',n:'Cryomancien',d:['Nova de givre gèle les ennemis 1 s','Nova de givre : +25 % de zone','+20 % de vie'],m:{freeze:1,s2R:1.25,hpM:1.2}},
-    {id:'arcane',n:'Arcaniste',d:['Orbe arcanique : +30 % de dégâts','Attaque normale 25 % plus rapide','Mana : +60 % de régénération'],m:{atkDmg:1.3,enRegM:1.6,cd:{atk:.75}}}],
+    {id:'pyro',ic:ICO.flame,n:'Pyromancien',d:['Météore : +40 % de dégâts et +30 % de zone','Météore se recharge en 5 s au lieu de 7','+10 % de dégâts'],m:{s1Dmg:1.4,s1R:1.3,atkM:1.1,cd:{s1:5/7}}},
+    {id:'cryo',ic:ICO.snow,n:'Cryomancien',d:['Nova de givre gèle les ennemis 1 s','Nova de givre : +25 % de zone','+20 % de vie'],m:{freeze:1,s2R:1.25,hpM:1.2}},
+    {id:'arcane',ic:ICO.star,n:'Arcaniste',d:['Orbe arcanique : +30 % de dégâts','Attaque normale 25 % plus rapide','Mana : +60 % de régénération'],m:{atkDmg:1.3,enRegM:1.6,cd:{atk:.75}}}],
   archer:[
-    {id:'elite',n:"Tireur d'élite",d:['Flèches : +30 % de dégâts','+30 % de portée, flèches plus rapides','Flèche entravante : +50 % de dégâts'],m:{atkDmg:1.3,range:1.3,prjSp:1.25,s2Dmg:1.5}},
-    {id:'rodeur',n:'Rôdeur',d:['+15 % de vitesse','Esquive : −40 % de recharge','Ralentissements deux fois plus longs'],m:{spdM:1.15,slowM:2,cd:{dodge:.6}}},
-    {id:'volee',n:'Maître des volées',d:['Volée de flèches : 7 flèches au lieu de 5','Volée : recharge en 4 s au lieu de 6','Volée : +20 % de dégâts par flèche'],m:{volley:7,s1Dmg:1.2,cd:{s1:4/6}}}]};
+    {id:'elite',ic:ICO.target,n:"Tireur d'élite",d:['Flèches : +30 % de dégâts','+30 % de portée, flèches plus rapides','Flèche entravante : +50 % de dégâts'],m:{atkDmg:1.3,range:1.3,prjSp:1.25,s2Dmg:1.5}},
+    {id:'rodeur',ic:ICO.leaf,n:'Rôdeur',d:['+15 % de vitesse','Esquive : −40 % de recharge','Ralentissements deux fois plus longs'],m:{spdM:1.15,slowM:2,cd:{dodge:.6}}},
+    {id:'volee',ic:ICO.volley,n:'Maître des volées',d:['Volée de flèches : 7 flèches au lieu de 5','Volée : recharge en 4 s au lieu de 6','Volée : +20 % de dégâts par flèche'],m:{volley:7,s1Dmg:1.2,cd:{s1:4/6}}}]};
 const specOf=(c,id)=>(SPECS[c]||[]).find(x=>x.id===id)||null;
 function makeMod(cls,spec){const m={hpM:1,defM:1,atkM:1,spdM:1,life:0,whirlHeal:0,s1Dmg:1,s2Dmg:1,atkDmg:1,s1R:1,s2R:1,freeze:0,range:1,prjSp:1,slowM:1,volley:5,enRegM:1,cd:{atk:1,s1:1,s2:1,dodge:1}};
   const sp=specOf(cls,spec);if(sp)for(const k in sp.m){if(k==='cd')Object.assign(m.cd,sp.m.cd);else m[k]=sp.m[k];}return m;}
@@ -848,32 +917,42 @@ save.prog=save.prog||{};for(const c in CLASSES){const p=save.prog[c];if(!p||type
 function addXp(pr,x){if(pr.lvl>=MAXL)return;pr.xp+=x;while(pr.lvl<MAXL&&pr.xp>=need(pr.lvl)){pr.xp-=need(pr.lvl);pr.lvl++;}if(pr.lvl>=MAXL)pr.xp=0;}
 const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
 const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
-function renderCards(){document.querySelectorAll('.cls').forEach(b=>{const c=b.dataset.c,pr=save.prog[c],sp=specOf(c,pr.spec);let d=b.querySelector('.lv');
-  if(!d){d=document.createElement('div');d.className='lv';b.appendChild(d);}
-  const nm=nextMile(pr.lvl);
-  d.innerHTML=`<span>Niv. ${pr.lvl}${sp?' · '+sp.n:pr.lvl>=SPEC_L?' · spécialisation à choisir':nm?` · récompense au niv. ${nm}`:''}</span><div class="xpb"><i style="width:${xpPct(pr)}%"></i></div>`;});}
+const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5]};let portraits={};
+function renderPortraits(){try{const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
+  const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);
+  const c=new THREE.PerspectiveCamera(28,1,.1,50);c.position.set(0,1.75,4.6);c.lookAt(0,1.3,0);
+  for(const [k,col] of [['guerrier',0x2f6fd0],['mage',0x7a3d9a],['archer',0x2e7d5b]]){const h=makeHero(k,col,0x4fd1ff);
+    for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
+    h.root.rotation.y=.5;if(k==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=-.9;}else if(k==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
+    sc.add(h.root);r.render(sc,c);portraits[k]=r.domElement.toDataURL('image/png');sc.remove(h.root);}
+  r.dispose();if(r.forceContextLoss)r.forceContextLoss();}catch(err){portraits={};}}
+function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
+  return `<div class="branch${c===chosen?' on':''}"><button class="cnode" data-c="${c}" style="--p:${xpPct(pr)}" aria-label="${CLASSES[c].name}, niveau ${pr.lvl}">${portraits[c]?`<img src="${portraits[c]}" alt="">`:`<span class="ph">${svg(ICON[CLASSES[c].atk.icon])}</span>`}<span class="lvb">${pr.lvl}</span></button>
+    <b class="cname">${CLASSES[c].name}</b><div class="pips">${[ICO.heart,ICO.target,ICO.boot].map((ic,i)=>`<span class="pip">${svg(ic)}${[0,1,2,3,4].map(k=>`<i class="${k<PIPS[c][i]?'f':''}"></i>`).join('')}</span>`).join('')}</div>
+    <svg class="links${open?' open':''}" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M50 0V9M17 9H83M17 9V24M50 9V24M83 9V24"/></svg>
+    <div class="specs">${SPECS[c].map(x=>`<button class="snode ${pr.spec===x.id?'chosen':open?(pr.spec?'alt':'ready'):'locked'}" data-c="${c}" data-s="${x.id}" aria-label="${x.n}">${svg(x.ic)}${open?'':`<span class="lk">${svg(ICO.lock)}</span>`}</button>`).join('')}</div>
+    <span class="req${open?' ok':''}">${open?(sp?sp.n:'À choisir !'):`${svg(ICO.lock,'mini')} Niv. ${SPEC_L}`}</span></div>`;}).join('');}
+function renderCards(){$('#tree').innerHTML=treeHTML();}
 let viewCls=null;
-function renderClassTab(){const c=viewCls||chosen,pr=save.prog[c],lock=pr.lvl<SPEC_L;
-  let h=`<div class="ctabs">${Object.keys(CLASSES).map(k=>`<button data-a="vcls" data-id="${k}" class="${k===c?'on':''}">${CLASSES[k].name} · niv. ${save.prog[k].lvl}</button>`).join('')}</div>`;
-  h+=`<p class="sum"><b>${CLASSES[c].name}</b> niveau <b>${pr.lvl}</b> sur ${MAXL}. Chaque classe progresse séparément. Chaque niveau donne +2 % de vie et +1 % de dégâts. Au niveau ${SPEC_L}, tu choisis une spécialisation parmi trois.</p>${xpBar(pr)}`;
-  const nm=nextMile(pr.lvl);if(nm)h+=`<div class="notice" style="margin-top:10px">Prochaine récompense au <b>niveau ${nm}</b> : +${MILE[nm].g} or et un objet ${RAR[MILE[nm].r].n.toLowerCase()} garanti.</div>`;
-  h+=`<h3>Spécialisations${lock?` (niveau ${SPEC_L})`:''}</h3><div class="grid">`+SPECS[c].map(sp=>{const on=pr.spec===sp.id;
-    const btn=lock?`<button disabled>Niveau ${SPEC_L} requis</button>`:on?`<button disabled>Choisie</button>`:pr.spec?`<button data-a="spec" data-id="${sp.id}" ${save.gold<RESPEC?'disabled':''}>Changer (${RESPEC} or)</button>`:`<button class="buy" data-a="spec" data-id="${sp.id}">Choisir</button>`;
-    return `<div class="it sp" style="--rc:${on?'#f2c14e':lock?'#4a5578':'#8fa7ff'}"><div class="in">${sp.n}</div><div class="ir">${CLASSES[c].name}</div><ul>${sp.d.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ib">${btn}</div></div>`;}).join('')+'</div>';
-  h+=`<div class="row"><button class="go sm" data-a="cheat">+5 niveaux (outil de test, sans récompenses)</button></div>`;return h;}
+function renderClassTab(){const c=chosen,pr=save.prog[c],nm=nextMile(pr.lvl);
+  return `<div class="tree">${treeHTML()}</div><div class="xpline"><b>${CLASSES[c].name} · niv. ${pr.lvl}</b>${xpBar(pr)}</div>`
+    +(nm?`<div class="mile">${svg(ICO.gift)}<span>Niv. ${nm}</span><span>${svg(ICO.coin,'mini')} ${MILE[nm].g}</span><span class="rchip" style="--rc:${RAR[MILE[nm].r].c}">+ ${RAR[MILE[nm].r].n}</span></div>`:'')
+    +`<div class="row"><button class="go sm alt2" data-a="cheat">+5 niv. (test)</button></div>`;}
 
 /* ---------- quêtes et récompense du jour ---------- */
-const QPOOL=[{ev:'win',t:"Gagne une partie d'arène",goal:1},{ev:'kill',t:'Élimine 8 adversaires en arène',goal:8},{ev:'dodge',t:"Utilise 15 fois l'esquive",goal:15},
-  {ev:'skill',t:'Utilise 25 compétences',goal:25},{ev:'match',t:'Joue 3 parties',goal:3},{ev:'wave',t:'Atteins la vague 5 en coopération',goal:5},
-  {ev:'mkill',t:'Élimine 30 monstres',goal:30},{ev:'cls',t:'Joue une partie en {cls}',goal:1}];
+const QPOOL=[{ev:'win',t:'Gagne en arène',goal:1},{ev:'kill',t:'Éliminations en arène',goal:8},{ev:'dodge',t:'Esquives',goal:15},
+  {ev:'skill',t:'Compétences',goal:25},{ev:'match',t:'Parties jouées',goal:3},{ev:'wave',t:'Vague 5 en coop',goal:5},
+  {ev:'mkill',t:'Monstres vaincus',goal:30},{ev:'cls',t:'Partie en {cls}',goal:1}];
+const QIC={win:ICO.trophy,kill:ICO.skull,dodge:ICO.dodge,skill:ICO.spark,match:ICO.swords,wave:ICO.wave,mkill:ICO.monster,cls:ICO.swords};
 function toast(t){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3000);}
 function genQuests(){const pool=[...QPOOL].sort(()=>Math.random()-.5).slice(0,3);
   save.quests=pool.map((q,i)=>{const c=q.ev==='cls'?pick(Object.keys(CLASSES)):null;return {ev:q.ev,goal:q.goal,c,t:q.t.replace('{cls}',c?CLASSES[c].name:''),p:0,g:[100,120,150][i],claimed:false};});save.qbonus=false;}
 function qEv(ev,n=1,c){if(!save.quests||mode==='tuto')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;
   q.p=ev==='wave'?Math.max(q.p,n):q.p+n;if(q.p>=q.goal){toast(`Quête terminée : ${q.t}`);sfx('coin');}}}
-function renderQuests(){const el=$('#quests');if(!save.quests){el.innerHTML='';return;}
-  el.innerHTML='<h3>Quêtes du jour</h3>'+save.quests.map((q,i)=>`<div class="q${q.claimed?' ok':''}"><div><b>${esc(q.t)}</b><div class="xpb"><i style="width:${Math.min(100,q.p/q.goal*100)}%"></i></div><span>${Math.min(q.p,q.goal)} / ${q.goal}</span></div>${q.claimed?'<em>Récupérée</em>':`<button data-q="${i}" ${q.p>=q.goal?'':'disabled'}>+${q.g} or</button>`}</div>`).join('')
-    +`<p class="qb">${save.qbonus?'Bonus des 3 quêtes récupéré. Nouvelles quêtes demain.':'Termine les 3 quêtes pour gagner en bonus un objet épique.'}</p>`;}
+function renderQuests(){const el=$('#quests');if(!save.quests){el.innerHTML='';return;}const done=save.quests.filter(q=>q.claimed).length;
+  el.innerHTML=`<div class="qhead"><b>Quêtes du jour</b><span>${svg(ICO.gift,'mini')} ${save.qbonus?'Bonus reçu':`${done}/3 → objet épique`}</span></div><div class="qgrid">`
+    +save.quests.map((q,i)=>`<div class="qt${q.claimed?' ok':''}"><span class="qi" style="--p:${Math.min(100,Math.round(q.p/q.goal*100))}">${svg(QIC[q.ev]||ICO.spark)}</span><span class="qn">${esc(q.t)}</span><span class="qp">${Math.min(q.p,q.goal)} / ${q.goal}</span>${q.claimed?`<span class="done">${svg(ICO.check)}</span>`:`<button data-q="${i}" ${q.p>=q.goal?'':'disabled'}>${svg(ICO.coin,'mini')}${q.g}</button>`}</div>`).join('')+'</div>';}
 $('#quests').addEventListener('click',ev=>{const b=ev.target.closest('button[data-q]');if(!b||b.disabled)return;const q=save.quests[+b.dataset.q];if(!q||q.claimed||q.p<q.goal)return;
   audioOn();q.claimed=true;save.gold+=q.g;sfx('coin');
   if(!save.qbonus&&save.quests.every(x=>x.claimed)){save.qbonus=true;const it=genItem(2);save.bag.push(it);toast(`Bonus des quêtes : ${it.name} (épique) ajouté à ton sac !`);}
@@ -882,7 +961,7 @@ const dstr=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 function checkDaily(){const now=new Date(),today=dstr(now),y=new Date(now);y.setDate(y.getDate()-1);if(save.day===today)return;
   save.streak=save.day===dstr(y)?(save.streak||0)+1:1;save.day=today;genQuests();
   const d=((save.streak-1)%7)+1,g=50+d*25,cr=d===7?20:0;save.gold+=g;save.cry+=cr;persist();
-  $('#daily').innerHTML=`<div class="dbox"><h2>Récompense du jour</h2><p class="sum">Jour ${d} sur 7. Reviens chaque jour : la récompense augmente.</p><div class="days">${[1,2,3,4,5,6,7].map(i=>`<div class="${i<d?'past':i===d?'now':''}"><span>J${i}</span><b>${50+i*25}</b>${i===7?'<em>+20 cristaux</em>':''}</div>`).join('')}</div><p class="bigtxt">+${g} or${cr?` et +${cr} cristaux`:''}</p><p class="sum">3 nouvelles quêtes du jour t'attendent.</p><button class="go" id="dok">Récupérer</button></div>`;
+  $('#daily').innerHTML=`<div class="dbox"><h2>Récompense du jour</h2><p class="sum">Jour ${d} / 7</p><div class="days">${[1,2,3,4,5,6,7].map(i=>`<div class="${i<d?'past':i===d?'now':''}"><span>J${i}</span><b>${50+i*25}</b>${i===7?'<em>+20 cristaux</em>':''}</div>`).join('')}</div><p class="bigtxt">+${g} or${cr?` et +${cr} cristaux`:''}</p><button class="go" id="dok">Récupérer</button></div>`;
   $('#daily').classList.remove('hide');$('#dok').addEventListener('click',()=>{audioOn();sfx('coin');$('#daily').classList.add('hide');wallet();renderQuests();});}
 
 /* ---------- tutoriel ---------- */
@@ -914,8 +993,20 @@ function coopTick(dt){const c=coop;
     c.pause=3;banner(`Vague ${c.wave} repoussée !`,2);sfx('kill');for(const e of ents)if(!e.dead)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3);}}
 
 /* ---------- partie ---------- */
-const selCls=c=>{chosen=c;save.cls=c;persist();document.querySelectorAll('.cls').forEach(x=>x.classList.toggle('on',x.dataset.c===c));};
-document.querySelectorAll('.cls').forEach(b=>b.addEventListener('click',()=>selCls(b.dataset.c)));selCls(chosen);wallet();
+const selCls=c=>{chosen=c;save.cls=c;viewCls=null;persist();};
+renderPortraits();
+document.addEventListener('click',ev=>{const cn=ev.target.closest('.cnode');if(cn){audioOn();selCls(cn.dataset.c);sfx('click');renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();return;}
+  const sn=ev.target.closest('.snode');if(sn){audioOn();openSheet(sn.dataset.c,sn.dataset.s);}});
+function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
+  const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>`
+    :pr.spec?`<button class="go" data-sp="${id}" data-c="${c}" ${save.gold<RESPEC?'disabled':''}>Changer · ${svg(ICO.coin,'mini')} ${RESPEC}</button>`:`<button class="go" data-sp="${id}" data-c="${c}">Choisir</button>`;
+  $('#sheet').innerHTML=`<div class="dbox"><div class="sbig${open?'':' locked'}">${svg(x.ic)}</div><h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');}
+$('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
+  const b=ev.target.closest('[data-sp]');if(!b||b.disabled)return;const pr=save.prog[b.dataset.c];if(pr.lvl<SPEC_L)return;
+  if(pr.spec){if(save.gold<RESPEC)return;save.gold-=RESPEC;}pr.spec=b.dataset.sp;persist();sfx('lvl');wallet();renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();openSheet(b.dataset.c,b.dataset.sp);});
+$('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
+selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;
 function clearEnts(){for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
   document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
@@ -932,7 +1023,7 @@ function start(m){audioOn();mode=m;clearEnts();['#panel','#daily'].forEach(x=>$(
   else{const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=600;ents.push(d);place(player,new V3(0,0,6));place(d,new V3(0,0,-3));tuto={i:0,c:0,dist:0,done:false};}
   for(const e of ents)e.lbl.querySelector('b').textContent=e.dummy?'Mannequin':`${e.name} · niv. ${e.lvl}`;
   ents.forEach(e=>e.ghost=0);
-  const C=player.C,psp=specOf(chosen,pr.spec);$('#mename').textContent=`${psp?psp.n:C.name} · niv. ${pr.lvl}`;
+  const C=player.C,psp=specOf(chosen,pr.spec);if(portraits[chosen])$('#meimg').src=portraits[chosen];$('#meimg').style.display=portraits[chosen]?'':'none';$('#mename').textContent=`${psp?psp.n:C.name} · niv. ${pr.lvl}`;
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
   $('#b-atk .k').textContent=touch?'':'Clic';
   for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
@@ -973,7 +1064,7 @@ $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop'
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>start(mode));
 $('#tskip').addEventListener('click',()=>{save.tuto=true;persist();start('pvp');});
 $('#back').addEventListener('click',()=>{clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
-const sndTxt=()=>{$('#snd').textContent=muted?'Son : coupé':'Son : activé';};sndTxt();
+const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();
 requestAnimationFrame(loop);
