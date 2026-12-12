@@ -16,7 +16,18 @@ Deux conditions :
 - **Le service doit rester allumé en permanence.** Les offres gratuites qui « s'endorment » coupent les parties en cours.
 - **Les données doivent survivre aux redémarrages.** Il faut un disque persistant monté sur le dossier `DATA_DIR`, sinon comptes et sauvegardes sont perdus à chaque mise à jour.
 
-### Exemple avec Render
+### Méthode la plus simple : Render en un clic
+
+Le dépôt contient `render.yaml`, qui décrit tout le serveur (région Francfort, disque persistant, clé admin générée automatiquement).
+
+1. Sur **render.com**, créer un compte avec **« Sign in with GitHub »**.
+2. Ajouter un moyen de paiement (**Billing**) : l'offre Starter est payante, environ 7 $ par mois plus le disque.
+3. **New + → Blueprint**, choisir le dépôt `fantasy-arena.io`, puis **Apply**.
+4. Attendre la fin du déploiement (quelques minutes), puis copier l'adresse du service, du type `https://fantasy-arena-server.onrender.com`.
+5. Vérifier en ouvrant `https://ADRESSE/health` : la page doit afficher `{"ok":true,...}`.
+6. La clé admin se trouve dans l'onglet **Environment** du service (`ADMIN_KEY`). Ne jamais la partager.
+
+### Exemple avec Render, réglage à la main
 
 1. Créer un compte sur render.com et le relier au compte GitHub.
 2. **New → Web Service**, choisir le dépôt `fantasy-arena.io`.

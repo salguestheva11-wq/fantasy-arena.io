@@ -1,0 +1,23 @@
+# Configuration Render (« Blueprint ») du serveur de Fantasy Arena.io
+# Sur render.com : New + → Blueprint → choisir ce dépôt → Apply.
+services:
+  - type: web
+    name: fantasy-arena-server
+    runtime: node
+    region: frankfurt          # proche de la France : moins de latence en jeu
+    plan: starter              # toujours allumé (l'offre gratuite s'endort et ne garde pas les données)
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    disk:
+      name: data
+      mountPath: /var/data     # comptes, sauvegardes et statistiques conservés ici
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_KEY
+        generateValue: true    # clé secrète créée automatiquement (onglet Environment pour la lire)
+      - key: ALLOWED_ORIGIN
+        value: https://salguestheva11-wq.github.io
