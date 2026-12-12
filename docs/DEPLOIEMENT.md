@@ -88,6 +88,9 @@ Le joueur doit être connecté à son compte pour acheter : les cristaux sont cr
 | `POST /api/account/delete` | Suppression du compte et des données liées (RGPD), mot de passe requis |
 | `POST /api/checkout` | Crée un paiement Stripe pour un pack de cristaux (compte requis) |
 | `POST /api/stripe/webhook` | Reçoit la confirmation de paiement de Stripe et crédite les cristaux |
+| `GET /api/guild` · `GET /api/guilds` · `GET /api/guilds/top` | Ma guilde et mes invitations · recherche · classements (semaine et puissance) |
+| `POST /api/guild/create`, `join`, `decline`, `leave`, `invite`, `kick`, `rank`, `edit`, `disband` | Gestion des guildes (grades : chef, officier, membre) |
+| `GET` et `POST /api/guild/chat` | Chat de guilde (100 derniers messages, insultes masquées) |
 | `POST /api/purchase/verify` | **À brancher** : vérification des achats réels |
 | `WS /ws` | Parties en ligne |
 
@@ -116,7 +119,17 @@ Ces portails apportent des joueurs gratuitement et partagent les revenus publici
 
 ---
 
+## Guildes et guerre de guildes
+
+- Données dans `guilds.json` (dossier `DATA_DIR`), code dans `server/guilds.js`.
+- Chaque partie **en ligne** rapporte des points à la guilde du joueur : 1 point de participation, 1 par élimination (20 au maximum) et 5, 3 ou 1 selon la place.
+- Chaque lundi à 0 h (heure UTC), les membres des 3 meilleures guildes de la semaine reçoivent de l'or et des cristaux (`WEEK_REWARDS` dans `guilds.js`). Le jeu les reçoit à sa prochaine sauvegarde, avec un message.
+- La liste d'insultes masquées (`BAD` dans `guilds.js`) est volontairement courte : à compléter. Prévoir une vraie modération (signalement, bannissement) avant un grand lancement.
+
 ## 3. Sortir une application mobile
+
+Le dossier `mobile` contient tout le nécessaire, avec son propre mode d'emploi : `mobile/README.md`.
+
 
 Le jeu étant une page web, le moyen le plus simple est de l'emballer avec **Capacitor** :
 

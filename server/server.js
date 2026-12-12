@@ -15,6 +15,9 @@ const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+// Le site web + l'application mobile (Capacitor : https://localhost sur Android, capacitor://localhost sur iOS).
+const ORIGINS = ORIGIN === '*' ? null : [...new Set([...ORIGIN.split(',').map((o) => o.trim()).filter(Boolean), 'https://localhost', 'capacitor://localhost'])];
+const WEB_ORIGIN = ORIGIN === '*' ? '*' : ORIGINS[0];
 // Cristaux gratuits de démonstration : refusés sauf si DEMO_PURCHASES=1 (tests uniquement).
 const DEMO_PURCHASES = process.env.DEMO_PURCHASES === '1';
 // Paiements Stripe : actifs dès que les deux clés sont renseignées sur l'hébergeur.
@@ -49,7 +52,8 @@ const hashPass = (p, salt) => crypto.scryptSync(p, salt, 32).toString('hex');
 function send(res, code, obj) {
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': ORIGIN,
+    'Access-Control-Allow-Origin': !ORIGINS ? '*' : (ORIGINS.includes(res.req && res.req.headers.origin) ? res.req.headers.origin : ORIGINS[0]),
+    Vary: 'Origin',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   });
@@ -76,6 +80,8 @@ function limited(ip, max) {
   h.c++; hits.set(ip, h); return h.c > max;
 }
 
+const guilds = require('./guilds')({ DATA, users, saveUsers: () => saveUsers(), send, readBody: (r, m) => readBody(r, m), authUser, limited });
+
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   const url = new URL(req.url, 'http://local');
@@ -85,6 +91,8 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
 
+    if (url.pathname.startsWith('/api/guild') && await guilds.handle(url, req, res, ip)) return;
+
     if (url.pathname === '/api/checkout' && req.method === 'POST') {
       if (!PAY_ON) return send(res, 503, { error: 'Paiements pas encore ouverts' });
       if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
@@ -93,7 +101,7 @@ const server = http.createServer(async (req, res) => {
       const { pack, back } = await readBody(req);
       const P = PACKS[pack];
       if (!P) return send(res, 400, { error: 'Pack inconnu' });
-      const ret = typeof back === 'string' && (ORIGIN === '*' || back.startsWith(ORIGIN + '/')) ? back.split('?')[0].split('#')[0] : null;
+      const ret = typeof back === 'string' && (WEB_ORIGIN === '*' || back.startsWith(WEB_ORIGIN + '/')) ? back.split('?')[0].split('#')[0] : null;
       if (!ret) return send(res, 400, { error: 'Adresse de retour invalide' });
       const form = new URLSearchParams({
         mode: 'payment',
@@ -166,13 +174,15 @@ const server = http.createServer(async (req, res) => {
         if (!u.cryDay || u.cryDay.d !== day) u.cryDay = { d: day, n: 0 };
         const minutes = u.syncAt ? (now - u.syncAt) / 60000 : 0;
         // Cristaux achetés (Stripe) en attente : ajoutés une seule fois, avant le contrôle.
-        const extraCry = u.pendingCry || 0;
+        // Récompenses de guilde en attente (or) : même principe.
+        const extraCry = u.pendingCry || 0, extraGold = u.pendingGold || 0;
         if (extraCry) save.cry = (+save.cry || 0) + extraCry;
-        const r = checkSave(save, u.save, minutes, { demoPurchases: DEMO_PURCHASES, cryLeft: CRY_PER_DAY - u.cryDay.n, extraCry });
-        u.pendingCry = 0;
-        const credited = extraCry > 0;
+        if (extraGold) save.gold = (+save.gold || 0) + extraGold;
+        const r = checkSave(save, u.save, minutes, { demoPurchases: DEMO_PURCHASES, cryLeft: CRY_PER_DAY - u.cryDay.n, extraCry, extraGold });
+        u.pendingCry = 0; u.pendingGold = 0;
+        const credited = extraCry > 0 || extraGold > 0;
         u.cryDay.n += DEMO_PURCHASES ? 0 : r.cryGained;
-        if (credited && !r.fixes.length) { u.save = r.save; u.syncAt = now; u.saveTs = now; saveUsers(); return send(res, 200, { ok: true, corrected: true, fixes: [], save: r.save, saveTs: now }); }
+        if (credited && !r.fixes.length) { u.save = r.save; u.syncAt = now; u.saveTs = now; saveUsers(); return send(res, 200, { ok: true, corrected: true, fixes: [], gold: extraGold, cry: extraCry, save: r.save, saveTs: now }); }
         u.save = r.save; u.syncAt = now;
         if (r.fixes.length) {
           u.flags = (u.flags || 0) + 1;
@@ -199,7 +209,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/leaderboard')
-      return send(res, 200, { top: Object.values(users).sort((a, b) => b.rating - a.rating).slice(0, 20).map((u) => ({ name: u.name, rating: u.rating })) });
+      return send(res, 200, { top: Object.values(users).sort((a, b) => b.rating - a.rating).slice(0, 20).map((u) => ({ name: u.name, rating: u.rating, tag: guilds.tagOf(u.name.toLowerCase()) })) });
 
     if (url.pathname === '/api/events' && req.method === 'POST') {
       if (limited(ip, 120)) return send(res, 429, { error: 'Trop de requêtes' });
@@ -277,6 +287,7 @@ async function stripeWebhook(req, res) {
 /* Suppression de compte (RGPD) : compte, sauvegarde, classement et statistiques liées à l'appareil. */
 function deleteAccount(u) {
   const k = u.name.toLowerCase(), uid = u.save && u.save.uid;
+  guilds.forget(u);
   if (u.token) tokens.delete(u.token);
   delete users[k];
   saveUsers();
@@ -608,7 +619,7 @@ class Room {
     this.over = true; clearInterval(this.iv);
     const rank = [...this.ents].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
     const delta = [20, 8, -5, -12];
-    rank.forEach((e, i) => { if (e.c && e.c.user && users[e.c.user]) { users[e.c.user].rating = Math.max(0, users[e.c.user].rating + delta[i]); e.rd = delta[i]; } });
+    rank.forEach((e, i) => { if (e.c && e.c.user && users[e.c.user]) { users[e.c.user].rating = Math.max(0, users[e.c.user].rating + delta[i]); e.rd = delta[i]; guilds.matchPoints(e.c.user, e.kills, i); } });
     saveUsers();
     const res = rank.map((e) => ({ id: e.id, name: e.name, cls: e.cls, kills: e.kills, deaths: e.deaths, bot: !e.c && !e.left, rd: e.rd || 0 }));
     for (const e of this.ents) if (e.c) { e.c.send({ t: 'end', rank: res }); e.c.room = null; }

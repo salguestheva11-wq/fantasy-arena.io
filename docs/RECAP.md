@@ -73,9 +73,13 @@ Classé par ordre de priorité. Ces étapes demandent un compte à ton nom, un p
 - Serveur Discord, réseaux sociaux (TikTok et YouTube Shorts fonctionnent bien pour les jeux d'action), modération du chat et des pseudos.
 - Prévoir un budget d'acquisition de joueurs uniquement quand les chiffres de rétention sont bons.
 
+## Fait récemment
+
+- Guildes : création, invitations, grades (chef, officier, membre), chat, classements, guerre de guildes hebdomadaire avec récompenses.
+- Application mobile prête à construire : dossier `mobile` (voir `mobile/README.md`). Paiement Stripe désactivé dans l'application, comme l'exigent Apple et Google.
+
 ## Ce que je peux faire ensuite, à ta demande
 
 - Brancher l'adresse de ton serveur une fois hébergé.
 - Brancher les achats intégrés Android et iOS une fois les comptes créés.
-- Ajouter les guildes, le chat de guilde et les guerres de guildes du cahier des charges.
-- Préparer le projet Capacitor pour Android et iOS.
+- Brancher les achats intégrés Android et iOS (RevenueCat) dans l'application.

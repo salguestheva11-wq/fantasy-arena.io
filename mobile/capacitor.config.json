@@ -1,0 +1,24 @@
+{
+  "appId": "com.fantasyarena.app",
+  "appName": "Fantasy Arena",
+  "webDir": "www",
+  "backgroundColor": "#070b18",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#070b18"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#070b18",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK"
+    }
+  }
+}

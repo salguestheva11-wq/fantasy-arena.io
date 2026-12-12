@@ -1,0 +1,25 @@
+{
+  "name": "fantasy-arena-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application Android et iOS de Fantasy Arena.io (Capacitor)",
+  "scripts": {
+    "web": "node scripts/prepare-web.mjs",
+    "android": "npm run web && npx cap sync android && npx cap open android",
+    "ios": "npm run web && npx cap sync ios && npx cap open ios",
+    "sync": "npm run web && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/screen-orientation": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.0",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

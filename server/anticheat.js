@@ -191,7 +191,7 @@ function checkSave(next, prev, minutes, opts = {}) {
     for (const c of Object.keys(s.cos.cls)) if (s.cos.cls[c] != null && !s.cos.owned.includes(s.cos.cls[c])) s.cos.cls[c] = null;
 
   /* 7. Or : vente d'objets comprise dans le plafond */
-  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0);
+  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0) + Math.max(0, opts.extraGold || 0); // extraGold : récompenses du serveur
   if (s.gold > goldMax) { s.gold = Math.floor(goldMax); fixes.push('or corrigé'); }
 
   return { save: s, fixes, cryGained };

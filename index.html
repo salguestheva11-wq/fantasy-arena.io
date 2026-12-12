@@ -241,6 +241,14 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .acc input{font-size:16px;padding:10px 12px;border-radius:9px;border:0;min-height:44px;background:#eef2ff;color:#111;width:100%}
 .acc form{display:grid;gap:8px;max-width:420px}
 .acc .row{margin-top:8px}
+.gd .ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}.gd .gtag{background:var(--red);color:#fff;font-weight:800;border-radius:6px;padding:2px 8px;font-size:13px}
+.gd .glist{display:grid;gap:6px;margin:6px 0 12px;max-width:560px}.gd .gitem{display:flex;align-items:center;gap:10px;background:#121a36;padding:10px 12px;border-radius:10px;flex-wrap:wrap}.gd .gitem .grow{flex:1;min-width:140px}
+.gd .gitem small{display:block;color:var(--mut)}.gd .gitem button{padding:8px 12px;border-radius:8px;background:#1f6fb8;font-weight:700;min-height:40px}.gd .gitem button.alt{background:rgba(255,255,255,.12)}
+.gd input,.gd textarea{font-size:16px;padding:10px 12px;border-radius:9px;border:0;min-height:44px;background:#eef2ff;color:#111;width:100%;max-width:560px;margin:4px 0;font-family:inherit}
+.gd .chat{height:min(46vh,380px);overflow-y:auto;background:#0b1228;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;max-width:560px}
+.gd .chat p{margin:0;line-height:1.35;word-wrap:break-word}.gd .chat p b{color:#9fe6ff}.gd .chat p.sys{color:var(--mut);font-style:italic;font-size:13px}.gd .chat p .rk{font-size:11px;color:#ffd27a;margin-left:4px}
+.gd .crow{display:flex;gap:6px;max-width:560px}.gd .crow input{flex:1}.gd .crow button{padding:0 16px;border-radius:9px;background:#1f6fb8;font-weight:700;min-height:44px}
+.gd label.chk{display:flex;align-items:center;gap:8px;min-height:44px}.gd label.chk input{width:22px;min-height:22px;margin:0}
 .lb{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;max-width:420px}.lb li{display:flex;justify-content:space-between;background:#121a36;padding:8px 12px;border-radius:8px}.lb li.me{box-shadow:inset 0 0 0 2px var(--jade)}
 .mode{border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;min-height:78px;color:#fff;transition:transform .12s}
 .mode:active{transform:scale(.97)}
@@ -294,10 +302,10 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .skcard>button.on{background:#2f7d4f}.skcard>button:disabled{opacity:.45}
 .sprev.big{width:200px;height:200px}.sprev.big img{box-shadow:0 0 0 3px var(--rc),0 0 30px color-mix(in srgb,var(--rc) 55%,transparent)}
 .req.ok{color:var(--gold)}
-.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-top:14px}
 .tile{background:rgba(20,28,58,.9);border-radius:12px;padding:10px 4px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;min-height:66px;color:var(--ink)}
 .tile svg{width:26px;height:26px;color:var(--gold)}
-@media (max-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.modes{grid-template-columns:1fr 1fr}.mode{padding:12px;gap:8px}.mode svg{width:32px;height:32px}.mode b{font-size:22px}}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.modes{grid-template-columns:1fr 1fr}.mode{padding:12px;gap:8px}.mode svg{width:32px;height:32px}.mode b{font-size:22px}}
 #info{background:rgba(20,28,58,.9);border-radius:12px;padding:10px 14px;margin-top:10px}
 #info p{margin:4px 0}
 .qhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}
@@ -376,13 +384,14 @@ h3.sec{font-size:22px;margin:18px 0 10px}
       <button class="tile" data-open="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg>Boutique</button>
       <button class="tile" id="snd"></button>
       <button class="tile" id="retuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/></svg>Tutoriel</button>
+      <button class="tile" data-open="guild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 11l2 2 4-4"/></svg>Guilde</button>
       <button class="tile" data-open="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Compte</button>
       <button class="tile" id="infob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Infos</button>
     </nav>
     <div id="info" class="hide">
       <p class="note" id="ctl"></p>
       <p class="note">Prototype web : personnages provisoires, adversaires et alliés contrôlés par l'ordinateur. Progression gardée dans ce navigateur.</p>
-      <p class="note">Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe, butin selon le niveau.</p>
+      <p class="note">Version 6.2 : guildes, chat et guerre de guildes. Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe, butin selon le niveau.</p>
     </div>
   </div>
 </section>
@@ -401,7 +410,7 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 <section id="panel" class="ov hide">
   <div class="pbox">
     <div class="phead">
-      <div class="tabs"><button data-t="cls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span>Classes</span></button><button data-t="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/></svg><span>Équipement</span></button><button data-t="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span>Marché</span></button><button data-t="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg><span>Boutique</span></button><button data-t="pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg><span>Passe</span></button><button data-t="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Stats</span></button><button data-t="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Compte</span></button></div>
+      <div class="tabs"><button data-t="cls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span>Classes</span></button><button data-t="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/></svg><span>Équipement</span></button><button data-t="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span>Marché</span></button><button data-t="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg><span>Boutique</span></button><button data-t="pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg><span>Passe</span></button><button data-t="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Stats</span></button><button data-t="guild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 11l2 2 4-4"/></svg><span>Guilde</span></button><button data-t="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Compte</span></button></div>
       <div class="wallet"><span class="cur gold" id="pgold">0</span><span class="cur cry" id="pcry">0</span></div>
       <button id="pclose">Fermer</button>
     </div>
@@ -1036,9 +1045,9 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
-  else if(tab==='prem'){const canPay=PAY&&save.acc;
-    h+=`<div class="notice">Uniquement des apparences : aucun avantage en combat. ${PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
-    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAY?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
+  else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
+    h+=`<div class="notice">Uniquement des apparences : aucun avantage en combat. ${APP?'<b>Achats dans l\'application bientôt disponibles.</b> Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
+    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAYW?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
     const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
         const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
@@ -1055,6 +1064,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
         +`<button class="cell p${gp?' got':reach&&save.pass.prem?' can':' lockd'}" data-a="pclaim" data-id="p${i}" ${reach&&save.pass.prem&&!gp?'':'disabled'}>${rwCell(pr)}</button></div>`;}
     h+=`</div><p class="sum">Chaque combat fait avancer le passe. Les apparences des paliers 10, 20 et 30 sont exclusives à la ligne premium.</p>`;}
   else if(tab==='acc'){$('#pbody').innerHTML='';renderAcc();return;}
+  else if(tab==='guild'){$('#pbody').innerHTML='';renderGuild();return;}
   else if(tab==='stats'){const a=save.an,m=Object.values(a.cls).reduce((x,c)=>x+c.m,0);
     h+=`<p class="sum">Statistiques de cet appareil, pour régler le jeu. Avec un serveur branché, les statistiques de tous les joueurs s'affichent en dessous.</p><div class="kpis">`
       +[['Jours joués',a.days.length],['Parties',m],['Pubs regardées',a.ads],['Achats',a.buys.length],['Tutoriels finis',a.n.tuto_done||0],['Tutoriels passés',a.n.tuto_skip||0]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')+'</div>';
@@ -1322,7 +1332,7 @@ function cloudPush(){if(!API||!save.acc)return;const cp=Object.assign({},save);d
   fetch(apiU('/api/save'),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({save:cp,ts:save.ts})}).then(r=>r.json()).then(d=>{if(!d||!d.corrected||!d.save)return;
     const keep={uid:save.uid,acc:save.acc};save=Object.assign(save,d.save,keep);save.ts=d.saveTs||Date.now();
     try{localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}if(!save.stock.length)refillMarket();
-    wallet();renderCards();renderQuests();if(!$('#panel').classList.contains('hide')&&tab!=='acc')renderPanel();toast(d.fixes&&d.fixes.length?'Sauvegarde corrigée par le serveur':'Cristaux reçus, merci !');}).catch(()=>{});}
+    wallet();renderCards();renderQuests();if(!$('#panel').classList.contains('hide')&&tab!=='acc')renderPanel();toast(d.fixes&&d.fixes.length?'Sauvegarde corrigée par le serveur':d.gold?`Récompense reçue : +${d.gold} or${d.cry?` et +${d.cry} cristaux`:''} !`:'Cristaux reçus, merci !');}).catch(()=>{});}
 async function accAction(kind){const name=$('#accn').value.trim(),pass=$('#accp').value;const msg=$('#accmsg');msg.textContent='…';
   try{const r=await fetch(apiU('/api/'+kind),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pass})});const d=await r.json();
     if(!r.ok){msg.textContent=d.error||'Erreur';return;}
@@ -1339,7 +1349,7 @@ async function renderAcc(){let h=`<div class="acc"><h3>${svg(ICO.globe,'mini')} 
   $('#srvf').addEventListener('submit',ev=>{ev.preventDefault();let u=$('#srvu').value.trim().replace(/\/$/,'');if(u&&!/^https?:\/\//.test(u))u='https://'+u;API=u;try{localStorage.setItem('fa-server',u);}catch(err){}modesUI();renderAcc();});
   const f=$('#accf');if(f)f.addEventListener('submit',ev=>{ev.preventDefault();accAction('login');});
   if(API){fetch(apiU('/health')).then(r=>r.json()).then(d=>{const el=$('#srvst');if(el)el.textContent=`En ligne · ${d.rooms} partie(s)`;}).catch(()=>{const el=$('#srvst');if(el)el.textContent='Injoignable';});
-    fetch(apiU('/api/leaderboard')).then(r=>r.json()).then(d=>{const el=$('#lb');if(!el)return;el.innerHTML=(d.top||[]).map((u,i)=>`<li class="${save.acc&&u.name===save.acc.name?'me':''}"><span>${i+1}. ${esc(u.name)}</span><b>${+u.rating}</b></li>`).join('')||'<li>Aucun joueur classé</li>';}).catch(()=>{});}}
+    fetch(apiU('/api/leaderboard')).then(r=>r.json()).then(d=>{const el=$('#lb');if(!el)return;el.innerHTML=(d.top||[]).map((u,i)=>`<li class="${save.acc&&u.name===save.acc.name?'me':''}"><span>${i+1}. ${u.tag?`[${esc(u.tag)}] `:''}${esc(u.name)}</span><b>${+u.rating}</b></li>`).join('')||'<li>Aucun joueur classé</li>';}).catch(()=>{});}}
 $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b||tab!=='acc')return;
   if(b.dataset.a==='register')accAction('register');else if(b.dataset.a==='logout'){delete save.acc;persist();renderAcc();}else if(b.dataset.a==='push'){cloudPush();toast('Progression envoyée');}else if(b.dataset.a==='delacc')deleteAcc();});
 async function deleteAcc(){const msg=$('#delmsg'),pass=$('#delp').value;if(!pass){msg.textContent='Entre ton mot de passe.';return;}msg.textContent='…';
@@ -1347,8 +1357,67 @@ async function deleteAcc(){const msg=$('#delmsg'),pass=$('#delp').value;if(!pass
     if(!r.ok){msg.textContent=d.error||'Erreur';return;}
     delete save.acc;persist();renderAcc();toast('Compte supprimé');}
   catch(err){msg.textContent='Serveur injoignable';}}
+/* ---------- guildes ---------- */
+let gView='chat',gData=null,gChatT=0,gLast=0,gDisband=false;
+const RANKN={chef:'Chef',officier:'Officier',membre:'Membre'};
+async function gApi(path,body){const r=await fetch(apiU(path),{method:body?'POST':'GET',headers:Object.assign({Authorization:'Bearer '+save.acc.token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Erreur');return d;}
+function gNotes(n){(n||[]).forEach((t,i)=>setTimeout(()=>toast(t),i*3200));}
+function guildCheck(){if(!API||!save.acc)return;gApi('/api/guild').then(d=>gNotes(d.notes)).catch(()=>{});}
+const gOpen=()=>!$('#panel').classList.contains('hide')&&tab==='guild';
+function gItem(g,btns){return `<div class="gitem"><span class="gtag">${esc(g.tag)}</span><span class="grow"><b>${esc(g.name)}</b><small>${g.members} membre${g.members>1?'s':''} · puissance ${g.power} · ${g.open?'ouverte':'sur invitation'}${g.week?` · ${g.week} pts cette semaine`:''}</small>${g.desc?`<small>${esc(g.desc)}</small>`:''}</span>${btns||''}</div>`;}
+async function renderGuild(){clearTimeout(gChatT);const el=$('#pbody');
+  if(!API){el.innerHTML='<p class="sum">Aucun serveur branché.</p>';return;}
+  if(!save.acc){el.innerHTML=`<div class="gd"><h3>${svg(ICO.shield,'mini')} Guildes</h3><p class="sum">Rejoins une guilde pour discuter avec ton équipe, grimper au classement et gagner des récompenses chaque semaine.</p><p class="sum"><b>Connecte-toi d'abord</b> dans l'onglet Compte.</p><div class="row"><button class="go sm" data-g="toacc">Aller au compte</button></div></div>`;return;}
+  if(!el.innerHTML)el.innerHTML='<p class="sum">Chargement…</p>';
+  let d,top;try{[d,top]=await Promise.all([gApi('/api/guild'),fetch(apiU('/api/guilds/top')).then(r=>r.json())]);}catch(err){el.innerHTML=`<p class="sum">${esc(err.message||'Serveur injoignable')}</p>`;return;}
+  if(!gOpen())return;gData=d;gNotes(d.notes);let h='<div class="gd">';
+  const days=Math.max(0,Math.ceil((top.endsAt-Date.now())/864e5));
+  const ranking=()=>`<h3>${svg(ICO.trophy,'mini')} Guerre de guildes · cette semaine</h3><p class="sum">Chaque partie <b>en ligne</b> rapporte des points à ta guilde (éliminations et place). Fin dans ${days} jour${days>1?'s':''}. Récompense pour chaque membre : 1re ${top.rewards[0].gold} or + ${top.rewards[0].cry} 💎 · 2e ${top.rewards[1].gold} or + ${top.rewards[1].cry} 💎 · 3e ${top.rewards[2].gold} or + ${top.rewards[2].cry} 💎.</p>`
+    +`<ol class="lb">${top.week.map((g,i)=>`<li class="${d.guild&&g.id===d.guild.id?'me':''}"><span>${i+1}. [${esc(g.tag)}] ${esc(g.name)}</span><b>${g.week} pts</b></li>`).join('')||'<li>Aucun point cette semaine : à vous de jouer !</li>'}</ol>`
+    +(top.last&&top.last.top.length?`<p class="sum">Semaine dernière : ${top.last.top.map((g,i)=>`${i+1}. [${esc(g.tag)}] ${esc(g.name)}`).join(' · ')}</p>`:'')
+    +`<h3>${svg(ICO.crown,'mini')} Classement par puissance</h3><p class="sum">Somme du classement en ligne des membres.</p><ol class="lb">${top.power.map((g,i)=>`<li class="${d.guild&&g.id===d.guild.id?'me':''}"><span>${i+1}. [${esc(g.tag)}] ${esc(g.name)}</span><b>${g.power}</b></li>`).join('')||'<li>Aucune guilde</li>'}</ol>`;
+  if(!d.guild){
+    if(d.invites.length)h+=`<h3>${svg(ICO.gift,'mini')} Invitations</h3><div class="glist">${d.invites.map(g=>gItem(g,`<button data-g="join" data-id="${g.id}">Rejoindre</button><button class="alt" data-g="decline" data-id="${g.id}">Refuser</button>`)).join('')}</div>`;
+    h+=`<h3>${svg(ICO.shield,'mini')} Trouver une guilde</h3><div class="crow"><input id="gq" placeholder="Nom ou tag" maxlength="24"><button data-g="search">Chercher</button></div><div class="glist" id="glist"><p class="sum">…</p></div>`;
+    h+=`<details><summary class="sum" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Créer ma guilde</summary><input id="gn" placeholder="Nom (3 à 24 caractères)" maxlength="24"><input id="gt" placeholder="Tag (2 à 4 lettres, ex. LTN)" maxlength="4" style="text-transform:uppercase"><textarea id="gdsc" placeholder="Description (facultatif)" maxlength="160" rows="2"></textarea><label class="chk"><input type="checkbox" id="gop" checked> Ouverte à tous (sinon sur invitation)</label><div class="row"><button class="go sm" data-g="create">Créer la guilde</button></div><p class="sum" id="gmsg"></p></details>`;
+    h+=ranking()+'</div>';el.innerHTML=h;gSearch('');return;}
+  const g=d.guild,me=g.me,isOff=me==='chef'||me==='officier';
+  h+=`<div class="ghead"><span class="gtag">${esc(g.tag)}</span><h3 style="margin:0">${esc(g.name)}</h3><span class="sum">${g.members.length} membre${g.members.length>1?'s':''} · ${g.week} pts cette semaine · tu es ${RANKN[me]}</span></div>${g.desc?`<p class="sum">${esc(g.desc)}</p>`:''}`;
+  h+=`<div class="chips">${[['chat','Chat'],['members','Membres'],['rank','Classement'],['manage','Gérer']].map(([k,n])=>`<button data-g="view" data-id="${k}" class="${gView===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(gView==='chat'){h+=`<div class="chat" id="gchat"></div><div class="crow"><input id="gm" placeholder="Message à ta guilde" maxlength="200" autocomplete="off"><button data-g="send">Envoyer</button></div><p class="sum">Reste respectueux : les insultes sont masquées.</p>`;}
+  else if(gView==='members'){
+    h+=`<div class="glist">${g.members.map(m=>{const self=m.name===save.acc.name;let b='';
+      if(!self&&me==='chef')b=(m.rank==='membre'?`<button data-g="rank" data-id="${esc(m.name)}" data-r="officier">Officier</button>`:`<button class="alt" data-g="rank" data-id="${esc(m.name)}" data-r="membre">Membre</button>`)+`<button class="alt" data-g="rank" data-id="${esc(m.name)}" data-r="chef">Nommer chef</button>`;
+      if(!self&&(me==='chef'||(me==='officier'&&m.rank==='membre')))b+=`<button class="alt" data-g="kick" data-id="${esc(m.name)}">Exclure</button>`;
+      return `<div class="gitem"><span class="grow"><b>${esc(m.name)}${self?' (toi)':''}</b><small>${RANKN[m.rank]} · classement ${m.rating}</small></span>${b}</div>`;}).join('')}</div>`;
+    if(isOff)h+=`<h3>Inviter un joueur</h3><div class="crow"><input id="gi" placeholder="Pseudo exact" maxlength="16"><button data-g="invite">Inviter</button></div>${g.pending.length?`<p class="sum">Invitations en attente : ${g.pending.map(esc).join(', ')}</p>`:''}`;}
+  else if(gView==='rank')h+=ranking();
+  else{if(isOff)h+=`<h3>Réglages</h3><textarea id="gdsc" maxlength="160" rows="2" placeholder="Description">${esc(g.desc||'')}</textarea><label class="chk"><input type="checkbox" id="gop" ${g.open?'checked':''}> Ouverte à tous (sinon sur invitation)</label><div class="row"><button class="go sm" data-g="edit">Enregistrer</button></div>`;
+    h+=`<h3>Grades</h3><p class="sum"><b>Chef</b> : tout, y compris nommer les officiers et dissoudre la guilde. <b>Officier</b> : inviter, exclure les membres, modifier la guilde. <b>Membre</b> : discuter et rapporter des points.</p>`;
+    h+=`<div class="row"><button class="go sm alt2" data-g="leave">Quitter la guilde</button>${me==='chef'?`<button class="go sm alt2" data-g="disband">${gDisband?'Confirmer la dissolution':'Dissoudre la guilde'}</button>`:''}</div>`;}
+  h+='<p class="sum" id="gmsg"></p></div>';el.innerHTML=h;
+  if(gView==='chat'){gLast=0;$('#gchat').innerHTML='';gPoll();const i=$('#gm');i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();gSend();}});}}
+async function gSearch(q){try{const d=await gApi('/api/guilds?q='+encodeURIComponent(q));const el=$('#glist');if(!el)return;
+  el.innerHTML=d.guilds.map(g=>gItem(g,g.open?`<button data-g="join" data-id="${g.id}">Rejoindre</button>`:'')).join('')||'<p class="sum">Aucune guilde trouvée. Crée la tienne !</p>';}catch(err){}}
+function gPoll(){clearTimeout(gChatT);if(!gOpen()||gView!=='chat'||!$('#gchat'))return;
+  gApi('/api/guild/chat?since='+gLast).then(d=>{const box=$('#gchat');if(!box)return;const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+    for(const m of d.msgs){gLast=Math.max(gLast,m.t);const p=document.createElement('p');if(m.sys){p.className='sys';p.textContent=m.m;}else{const b=document.createElement('b');b.textContent=m.u;const r=document.createElement('span');r.className='rk';r.textContent=m.r&&m.r!=='membre'?RANKN[m.r]:'';p.append(b,r,document.createTextNode(' : '+m.m));}box.appendChild(p);}
+    if(d.msgs.length&&atEnd)box.scrollTop=box.scrollHeight;}).catch(()=>{}).finally(()=>{gChatT=setTimeout(gPoll,4000);});}
+async function gSend(){const i=$('#gm');const m=i.value.trim();if(!m)return;i.value='';try{await gApi('/api/guild/chat',{m});gPoll();}catch(err){toast(err.message);i.value=m;}}
+$('#pbody').addEventListener('click',async ev=>{const b=ev.target.closest('[data-g]');if(!b||tab!=='guild')return;const a=b.dataset.g,id=b.dataset.id,msg=t=>{const e=$('#gmsg');if(e)e.textContent=t;else toast(t);};
+  if(a==='toacc'){tab='acc';renderPanel();return;}if(a==='view'){gView=id;gDisband=false;renderGuild();return;}if(a==='search'){gSearch($('#gq').value.trim());return;}if(a==='send'){gSend();return;}
+  if(a==='disband'&&!gDisband){gDisband=true;renderGuild();return;}
+  const body={create:()=>({name:$('#gn').value,tag:$('#gt').value,desc:$('#gdsc').value,open:$('#gop').checked}),join:()=>({id}),decline:()=>({id}),leave:()=>({}),disband:()=>({}),
+    invite:()=>({name:$('#gi').value}),kick:()=>({name:id}),rank:()=>({name:id,rank:b.dataset.r}),edit:()=>({desc:$('#gdsc').value,open:$('#gop').checked})}[a];
+  if(!body)return;b.disabled=true;
+  try{await gApi('/api/guild/'+a,body());sfx('click');
+    const ok={create:'Guilde créée !',join:'Bienvenue dans la guilde !',leave:'Tu as quitté la guilde',disband:'Guilde dissoute',invite:'Invitation envoyée',kick:'Joueur exclu',rank:'Grade modifié',edit:'Guilde mise à jour'}[a];if(ok)toast(ok);
+    if(a==='create'||a==='join')gView='chat';gDisband=false;renderGuild();}
+  catch(err){b.disabled=false;msg(err.message);}});
+$('#pbody').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='gq'){ev.preventDefault();gSearch(ev.target.value.trim());}});
 function modesUI(){$('#online').classList.toggle('hide',!API);$('.modes').classList.toggle('three',!!API);}
-modesUI();checkPay();afterPay();
+modesUI();checkPay();afterPay();setTimeout(guildCheck,4000);
 
 /* ---------- partie ---------- */
 const selCls=c=>{chosen=c;save.cls=c;viewCls=null;persist();};
