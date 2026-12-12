@@ -15,9 +15,14 @@ const PORT = +process.env.PORT || 8787;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const ORIGIN = process.env.ALLOWED_ORIGIN || '*';
-// Packs de cristaux de démonstration (gratuits) acceptés tant que les vrais paiements ne sont pas branchés.
-// Mettre DEMO_PURCHASES=0 avant d'introduire de l'argent réel.
-const DEMO_PURCHASES = process.env.DEMO_PURCHASES !== '0';
+// Cristaux gratuits de démonstration : refusés sauf si DEMO_PURCHASES=1 (tests uniquement).
+const DEMO_PURCHASES = process.env.DEMO_PURCHASES === '1';
+// Paiements Stripe : actifs dès que les deux clés sont renseignées sur l'hébergeur.
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
+const STRIPE_WHSEC = process.env.STRIPE_WEBHOOK_SECRET || '';
+const PAY_ON = !!(STRIPE_KEY && STRIPE_WHSEC);
+// Packs vendus : prix en centimes d'euro. À garder identiques à PACKS dans index.html.
+const PACKS = [{ c: 100, eur: 99 }, { c: 550, eur: 499 }, { c: 1200, eur: 999 }, { c: 2500, eur: 1999 }];
 const { checkSave, CRY_PER_DAY } = require('./anticheat');
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -74,7 +79,43 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
   const ip = req.socket.remoteAddress || '?';
   try {
-    if (url.pathname === '/health') return send(res, 200, { ok: true, rooms: rooms.size, queue: queue.length });
+    if (url.pathname === '/health') return send(res, 200, { ok: true, rooms: rooms.size, queue: queue.length, pay: PAY_ON });
+
+    if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') return stripeWebhook(req, res);
+
+    if (url.pathname === '/api/checkout' && req.method === 'POST') {
+      if (!PAY_ON) return send(res, 503, { error: 'Paiements pas encore ouverts' });
+      if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
+      const u = authUser(req);
+      if (!u) return send(res, 401, { error: 'Connecte-toi à ton compte pour acheter' });
+      const { pack, back } = await readBody(req);
+      const P = PACKS[pack];
+      if (!P) return send(res, 400, { error: 'Pack inconnu' });
+      const ret = typeof back === 'string' && (ORIGIN === '*' || back.startsWith(ORIGIN + '/')) ? back.split('?')[0].split('#')[0] : null;
+      if (!ret) return send(res, 400, { error: 'Adresse de retour invalide' });
+      const form = new URLSearchParams({
+        mode: 'payment',
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': String(P.eur),
+        'line_items[0][price_data][product_data][name]': `${P.c} cristaux · Fantasy Arena`,
+        client_reference_id: u.name.toLowerCase(),
+        'metadata[user]': u.name.toLowerCase(),
+        'metadata[pack]': String(pack),
+        success_url: ret + '?paid=1',
+        cancel_url: ret + '?paid=0',
+      });
+      try {
+        const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + STRIPE_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: form,
+        });
+        const d = await r.json();
+        if (!r.ok || !d.url) return send(res, 502, { error: 'Paiement indisponible, réessaie plus tard' });
+        return send(res, 200, { url: d.url });
+      } catch { return send(res, 502, { error: 'Paiement indisponible, réessaie plus tard' }); }
+    }
 
     if (url.pathname === '/api/register' && req.method === 'POST') {
       if (limited(ip, 20)) return send(res, 429, { error: 'Trop de tentatives, réessaie dans une minute' });
@@ -112,8 +153,14 @@ const server = http.createServer(async (req, res) => {
         const now = Date.now(), day = Math.floor(now / 864e5);
         if (!u.cryDay || u.cryDay.d !== day) u.cryDay = { d: day, n: 0 };
         const minutes = u.syncAt ? (now - u.syncAt) / 60000 : 0;
-        const r = checkSave(save, u.save, minutes, { demoPurchases: DEMO_PURCHASES, cryLeft: CRY_PER_DAY - u.cryDay.n });
+        // Cristaux achetés (Stripe) en attente : ajoutés une seule fois, avant le contrôle.
+        const extraCry = u.pendingCry || 0;
+        if (extraCry) save.cry = (+save.cry || 0) + extraCry;
+        const r = checkSave(save, u.save, minutes, { demoPurchases: DEMO_PURCHASES, cryLeft: CRY_PER_DAY - u.cryDay.n, extraCry });
+        u.pendingCry = 0;
+        const credited = extraCry > 0;
         u.cryDay.n += DEMO_PURCHASES ? 0 : r.cryGained;
+        if (credited && !r.fixes.length) { u.save = r.save; u.syncAt = now; u.saveTs = now; saveUsers(); return send(res, 200, { ok: true, corrected: true, fixes: [], save: r.save, saveTs: now }); }
         u.save = r.save; u.syncAt = now;
         if (r.fixes.length) {
           u.flags = (u.flags || 0) + 1;
@@ -159,13 +206,53 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/purchase/verify')
-      return send(res, 501, { error: 'À brancher : vérification des reçus App Store, Google Play ou Stripe' });
+      return send(res, 501, { error: 'À brancher pour les applications mobiles : vérification des reçus App Store et Google Play' });
 
     return send(res, 404, { error: 'Introuvable' });
   } catch (e) {
     return send(res, 400, { error: 'Requête invalide' });
   }
 });
+
+/* ---------------- Stripe ---------------- */
+function readRaw(req, max = 200000) {
+  return new Promise((ok, ko) => {
+    const parts = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => ok(Buffer.concat(parts).toString('utf8')));
+    req.on('error', ko);
+  });
+}
+function stripeSigOk(raw, header) {
+  const parts = Object.fromEntries(String(header || '').split(',').map((kv) => kv.split('=')).filter((a) => a.length === 2 && a[0] !== 'v1'));
+  const sigs = String(header || '').split(',').filter((kv) => kv.startsWith('v1=')).map((kv) => kv.slice(3));
+  const t = +parts.t;
+  if (!t || !sigs.length || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const expected = crypto.createHmac('sha256', STRIPE_WHSEC).update(`${t}.${raw}`).digest('hex');
+  return sigs.some((s) => s.length === expected.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
+}
+async function stripeWebhook(req, res) {
+  if (!PAY_ON) return send(res, 503, { error: 'Paiements pas encore ouverts' });
+  let raw; try { raw = await readRaw(req); } catch { return send(res, 400, { error: 'Requête invalide' }); }
+  if (!stripeSigOk(raw, req.headers['stripe-signature'])) return send(res, 400, { error: 'Signature invalide' });
+  let ev; try { ev = JSON.parse(raw); } catch { return send(res, 400, { error: 'Requête invalide' }); }
+  if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+    const s = ev.data && ev.data.object;
+    if (s && s.payment_status === 'paid') {
+      const u = users[(s.metadata && s.metadata.user) || s.client_reference_id];
+      const P = PACKS[+(s.metadata && s.metadata.pack)];
+      if (u && P && s.amount_total === P.eur && !(u.credits || []).some((c) => c.id === s.id)) {
+        u.credits = u.credits || [];
+        u.credits.push({ id: s.id, c: P.c, eur: P.eur, t: Date.now() });
+        u.pendingCry = (u.pendingCry || 0) + P.c;
+        saveUsers();
+        const uid = u.save && u.save.uid;
+        fs.appendFile(EVENTS_F, JSON.stringify({ uid: String(uid || u.name), ev: 'purchase', d: { type: 'stripe', pack: +s.metadata.pack, eur: P.eur }, t: Date.now() }) + '\n', () => {});
+      }
+    }
+  }
+  return send(res, 200, { received: true });
+}
 
 /* Suppression de compte (RGPD) : compte, sauvegarde, classement et statistiques liées à l'appareil. */
 function deleteAccount(u) {
@@ -187,7 +274,7 @@ function computeStats() {
   let lines = [];
   try { lines = fs.readFileSync(EVENTS_F, 'utf8').split('\n').filter(Boolean); } catch { lines = []; }
   const days = new Map(), cls = {}, uids = new Set(), tStart = new Set(), tDone = new Set();
-  let matches = 0, ads = 0, purchases = 0;
+  let matches = 0, ads = 0, purchases = 0, revenue = 0;
   for (const l of lines) {
     let e; try { e = JSON.parse(l); } catch { continue; }
     uids.add(e.uid);
@@ -196,7 +283,7 @@ function computeStats() {
     days.get(e.uid).add(day);
     if (e.ev === 'match_end') { matches++; const c = e.d.cls || '?'; cls[c] = cls[c] || { m: 0, w: 0 }; cls[c].m++; if (e.d.win) cls[c].w++; }
     if (e.ev === 'ad' && e.d.ok) ads++;
-    if (e.ev === 'purchase') purchases++;
+    if (e.ev === 'purchase') { purchases++; if (e.d && e.d.type === 'stripe') revenue += +e.d.eur || 0; }
     if (e.ev === 'tuto_start') tStart.add(e.uid);
     if (e.ev === 'tuto_done') tDone.add(e.uid);
   }
@@ -210,7 +297,7 @@ function computeStats() {
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   return {
     users: uids.size, d1: pct(r1, e1), d7: pct(r7, e7), matches, ads, purchases,
-    accounts: Object.keys(users).length, flagged: Object.values(users).filter((u) => u.flags).length,
+    revenue: Math.round(revenue) / 100, accounts: Object.keys(users).length, flagged: Object.values(users).filter((u) => u.flags).length,
     tutoDone: pct(tDone.size, tStart.size),
     classWin: Object.fromEntries(Object.entries(cls).map(([c, v]) => [c, pct(v.w, v.m)])),
   };

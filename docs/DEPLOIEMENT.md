@@ -59,6 +59,22 @@ par :
 let API=(()=>{try{return localStorage.getItem('fa-server')||'https://ADRESSE-DE-TON-SERVEUR';}catch(err){return 'https://ADRESSE-DE-TON-SERVEUR';}})();
 ```
 
+### Activer les paiements Stripe
+
+Le code est prêt. Les boutons de la boutique affichent « Bientôt » tant que les deux clés ne sont pas renseignées.
+
+1. Créer un compte sur **stripe.com** et l'activer (identité, IBAN). Commencer en **mode test**.
+2. **Développeurs → Clés API** : copier la **clé secrète** (`sk_test_...`, puis `sk_live_...` en production).
+3. **Développeurs → Webhooks → Ajouter une destination** :
+   - adresse : `https://fantasy-arena-server-fcgs.onrender.com/api/stripe/webhook` ;
+   - événements : `checkout.session.completed` et `checkout.session.async_payment_succeeded` ;
+   - copier le **secret de signature** (`whsec_...`).
+4. Sur Render, service **fantasy-arena-server**, onglet **Environment** : ajouter `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, puis **Save changes**. Le serveur redémarre.
+5. Tester un achat avec la carte de test `4242 4242 4242 4242` (date future, n'importe quel code). Les cristaux arrivent en quelques secondes et le chiffre d'affaires s'affiche dans les statistiques.
+6. Pour encaisser pour de vrai : refaire les étapes 2 à 4 avec les clés du **mode production** (`sk_live_...` et le `whsec_...` du webhook de production).
+
+Le joueur doit être connecté à son compte pour acheter : les cristaux sont crédités sur le compte, pas sur l'appareil. Les prix sont dans `PACKS`, à la fois dans `server/server.js` (en centimes) et dans `index.html` (affichage) : les modifier aux deux endroits.
+
 ### Points d'accès du serveur
 
 | Adresse | Rôle |
@@ -70,6 +86,8 @@ let API=(()=>{try{return localStorage.getItem('fa-server')||'https://ADRESSE-DE-
 | `POST /api/events` | Statistiques de jeu |
 | `GET /api/stats?key=ADMIN_KEY` | Tableau de bord : joueurs, retour à J+1 et J+7, tutoriel, victoires par classe |
 | `POST /api/account/delete` | Suppression du compte et des données liées (RGPD), mot de passe requis |
+| `POST /api/checkout` | Crée un paiement Stripe pour un pack de cristaux (compte requis) |
+| `POST /api/stripe/webhook` | Reçoit la confirmation de paiement de Stripe et crédite les cristaux |
 | `POST /api/purchase/verify` | **À brancher** : vérification des achats réels |
 | `WS /ws` | Parties en ligne |
 
@@ -77,7 +95,7 @@ let API=(()=>{try{return localStorage.getItem('fa-server')||'https://ADRESSE-DE-
 
 - Les données sont dans des fichiers JSON : passer à une vraie base de données (PostgreSQL, par exemple) au-delà de quelques milliers de joueurs.
 - **Anti-triche (`server/anticheat.js`)** : le serveur contrôle chaque sauvegarde envoyée. Il refuse les valeurs impossibles, les objets aux statistiques truquées, les gains d'or, d'expérience et d'objets trop rapides, et les skins ou le passe débloqués sans cristaux. La sauvegarde corrigée est renvoyée au jeu et l'incident est noté dans `anticheat.log` (nombre de « Comptes signalés » dans les statistiques). Les parties solo tournent toujours dans le navigateur : un tricheur peut encore gagner un peu plus vite que la normale, dans la limite des plafonds.
-- **Avant l'argent réel** : mettre la variable `DEMO_PURCHASES=0` sur Render (onglet Environment). Les packs de cristaux de démonstration seront alors refusés, et seuls les achats vérifiés par `/api/purchase/verify` pourront créditer des cristaux.
+- **Cristaux** : les packs gratuits de démonstration sont supprimés. Les cristaux ne viennent que du jeu (plafond quotidien) ou d'un achat Stripe confirmé par le serveur. Pour un test interne seulement, `DEMO_PURCHASES=1` réautorise les cristaux sans paiement.
 - Un seul serveur gère toutes les parties. Au-delà de quelques centaines de joueurs simultanés, il faudra plusieurs serveurs et un répartiteur.
 - En ligne, tous les joueurs ont les mêmes statistiques (sans niveaux, équipement ni spécialisations), pour rester équitables et éviter la triche.
 

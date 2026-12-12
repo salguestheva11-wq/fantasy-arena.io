@@ -44,7 +44,8 @@ Classé par ordre de priorité. Ces étapes demandent un compte à ton nom, un p
 
 - Ouvrir les comptes **Google Play Console** (environ 25 $, paiement unique) et **Apple Developer** (environ 99 $ par an), ou **Stripe** pour le web.
 - Brancher la vérification des reçus sur `/api/purchase/verify`. Je peux écrire ce code une fois les comptes créés.
-- **Anti-triche** : fait. Le serveur contrôle chaque sauvegarde (`server/anticheat.js`). Avant l'argent réel, mettre `DEMO_PURCHASES=0` sur Render pour que seuls les achats vérifiés créditent des cristaux.
+- **Anti-triche** : fait. Le serveur contrôle chaque sauvegarde (`server/anticheat.js`). Les cristaux gratuits de démonstration sont supprimés.
+- **Paiements Stripe (web)** : le code est prêt. Il reste à créer le compte Stripe et à coller les deux clés sur Render (voir `DEPLOIEMENT.md`).
 
 ### 5. Publicités · revenus rapides
 
@@ -75,6 +76,6 @@ Classé par ordre de priorité. Ces étapes demandent un compte à ton nom, un p
 ## Ce que je peux faire ensuite, à ta demande
 
 - Brancher l'adresse de ton serveur une fois hébergé.
-- Brancher Stripe ou les achats intégrés une fois les comptes créés.
+- Brancher les achats intégrés Android et iOS une fois les comptes créés.
 - Ajouter les guildes, le chat de guilde et les guerres de guildes du cahier des charges.
 - Préparer le projet Capacitor pour Android et iOS.

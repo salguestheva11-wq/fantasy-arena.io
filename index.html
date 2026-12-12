@@ -1036,8 +1036,9 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
-  else if(tab==='prem'){h+=`<div class="notice"><b>Démo :</b> aucun paiement réel, les cristaux sont offerts. Uniquement des apparences : aucun avantage en combat.</div>`;
-    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}">Obtenir (démo)</button></div>`).join('')}</div>`;
+  else if(tab==='prem'){const canPay=PAY&&save.acc;
+    h+=`<div class="notice">Uniquement des apparences : aucun avantage en combat. ${PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'<b>Achat de cristaux bientôt disponible.</b> En attendant, gagne-en avec la série de connexion et le passe de saison.'}</div>`;
+    h+=`<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${PAY?'Acheter':'Bientôt'}</button></div>`).join('')}</div>`;
     const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
         const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
@@ -1078,7 +1079,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
-    case 'pack':save.cry+=PACKS[+id].c;track('purchase',{type:'pack_demo',id:+id,amount:PACKS[+id].p});sfx('coin');break;
+    case 'pack':buyPack(+id);return;
     case 'skcls':skinTab=id;break;
     case 'skview':openSkin(id);return;
     case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
@@ -1304,13 +1305,22 @@ function netEv(ev){const E=id=>net.ents.get(id);
     else if(ev.k==='mage_s2'){anim(e,'nova',.4);ringFx(e.pos,.4,5.4,c!=null?c:0x7fe0ff,.5);burst(e.pos,0x9fe8ff,30,8,.6);}
     else if(cls==='mage')anim(e,'cast',.22);else if(cls==='archer')anim(e,'shoot',.3);}}
 /* ---------- compte, sauvegarde en ligne, classement ---------- */
-let syncT=0;
+let syncT=0,PAY=false;
+function checkPay(){if(!API)return;fetch(apiU('/health')).then(r=>r.json()).then(d=>{PAY=!!d.pay;if(!$('#panel').classList.contains('hide')&&tab==='prem')renderPanel();}).catch(()=>{});}
+async function buyPack(i){if(!PAY||!save.acc){toast('Connecte-toi à ton compte pour acheter');return;}
+  track('checkout_start',{pack:i});
+  try{const r=await fetch(apiU('/api/checkout'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({pack:i,back:location.href})});const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.url){toast(d.error||'Paiement indisponible');return;}persist();cloudPush();setTimeout(()=>{location.href=d.url;},300);}
+  catch(err){toast('Serveur injoignable');}}
+function afterPay(){const m=/[?&]paid=([01])/.exec(location.search);if(!m)return;history.replaceState(null,'',location.pathname+location.hash);
+  if(m[1]==='0'){toast('Paiement annulé');return;}toast('Merci ! Tes cristaux arrivent…');track('checkout_done');
+  [2500,7000,15000,30000].forEach(t=>setTimeout(cloudPush,t));}
 function syncSoon(){if(!API||!save.acc)return;clearTimeout(syncT);syncT=setTimeout(cloudPush,2500);}
 function cloudPush(){if(!API||!save.acc)return;const cp=Object.assign({},save);delete cp.acc;
   fetch(apiU('/api/save'),{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+save.acc.token},body:JSON.stringify({save:cp,ts:save.ts})}).then(r=>r.json()).then(d=>{if(!d||!d.corrected||!d.save)return;
     const keep={uid:save.uid,acc:save.acc};save=Object.assign(save,d.save,keep);save.ts=d.saveTs||Date.now();
     try{localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}if(!save.stock.length)refillMarket();
-    wallet();renderCards();renderQuests();if(!$('#panel').classList.contains('hide')&&tab!=='acc')renderPanel();toast('Sauvegarde corrigée par le serveur');}).catch(()=>{});}
+    wallet();renderCards();renderQuests();if(!$('#panel').classList.contains('hide')&&tab!=='acc')renderPanel();toast(d.fixes&&d.fixes.length?'Sauvegarde corrigée par le serveur':'Cristaux reçus, merci !');}).catch(()=>{});}
 async function accAction(kind){const name=$('#accn').value.trim(),pass=$('#accp').value;const msg=$('#accmsg');msg.textContent='…';
   try{const r=await fetch(apiU('/api/'+kind),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pass})});const d=await r.json();
     if(!r.ok){msg.textContent=d.error||'Erreur';return;}
@@ -1336,7 +1346,7 @@ async function deleteAcc(){const msg=$('#delmsg'),pass=$('#delp').value;if(!pass
     delete save.acc;persist();renderAcc();toast('Compte supprimé');}
   catch(err){msg.textContent='Serveur injoignable';}}
 function modesUI(){$('#online').classList.toggle('hide',!API);$('.modes').classList.toggle('three',!!API);}
-modesUI();
+modesUI();checkPay();afterPay();
 
 /* ---------- partie ---------- */
 const selCls=c=>{chosen=c;save.cls=c;viewCls=null;persist();};

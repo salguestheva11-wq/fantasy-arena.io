@@ -10,6 +10,7 @@
  *   - or, expérience et objets gagnés plus vite que le jeu ne le permet ;
  *   - skins, cosmétiques et passe premium débloqués sans avoir payé les cristaux ;
  *   - cristaux apparus sans source légitime (achats démo autorisés seulement si DEMO_PURCHASES=1).
+ * Les cristaux achetés (Stripe) sont ajoutés par le serveur avant ce contrôle.
  * Ce qui est refusé est remis à la valeur précédente, et la sauvegarde corrigée est renvoyée au jeu.
  *
  * Les valeurs ci-dessous recopient celles de index.html : à garder synchronisées si l'équilibrage change.
@@ -33,14 +34,14 @@ const PASS_COS = { skin_lanterne: 10, fx_lanterne: 20, aura_lanterne: 30 };
 const PASS = { tiers: 30, per: 350, price: 950 };
 
 /* Plafonds de gain, volontairement larges pour ne jamais pénaliser un joueur honnête. */
-const GOLD_PER_MIN = 800;       // une partie de 3 min rapporte au plus environ 850 or (pub comprise)
-const XP_PER_MIN = 600;         // une partie de 3 min rapporte au plus environ 1 000 XP
-const CRY_PER_DAY = 200;        // série de 7 jours et paliers du passe (hors achats)
-const ITEMS_PER_MIN = 4;
-const RARE_ITEM_EVERY_MIN = 5;  // légendaires et mythiques : rares par nature
-const BURST_MIN = 3;            // marge accordée à chaque envoi
-const WINDOW_MAX_MIN = 30;      // le jeu envoie la sauvegarde après chaque partie : au-delà, le temps ne compte plus
-const FIRST_UPLOAD_MIN = 180;   // première sauvegarde : progression faite sur l'appareil avant le compte
+const GOLD_PER_MIN = 400;       // une partie de 3 min rapporte au plus environ 850 or (pub comprise)
+const XP_PER_MIN = 400;         // une partie de 3 min rapporte au plus environ 1 000 XP
+const CRY_PER_DAY = 120;        // série de 7 jours et paliers du passe (hors achats)
+const ITEMS_PER_MIN = 2;
+const RARE_ITEM_EVERY_MIN = 10;  // légendaires et mythiques : rares par nature
+const BURST_MIN = 2;            // marge accordée à chaque envoi
+const WINDOW_MAX_MIN = 20;      // le jeu envoie la sauvegarde après chaque partie : au-delà, le temps ne compte plus
+const FIRST_UPLOAD_MIN = 120;   // première sauvegarde : progression faite sur l'appareil avant le compte
 
 const DEFAULT = { gold: 200, cry: 0, bag: [], eq: {}, prog: {}, cos: { owned: [] }, pass: { xp: 0, prem: false, cf: [], cp: [] } };
 
@@ -169,27 +170,28 @@ function checkSave(next, prev, minutes, opts = {}) {
   if (s.pass.prem && !pp.prem) spent += PASS.price;
 
   // Cristaux gagnés sans achat : plafond quotidien suivi par le serveur (opts.cryLeft).
-  const cryLeft = opts.demoPurchases ? Infinity : Math.max(0, opts.cryLeft ?? CRY_PER_DAY) + (first ? 150 : 0);
+  const extra = Math.max(0, opts.extraCry || 0); // cristaux achetés pas encore présents dans prev
+  const cryLeft = opts.demoPurchases ? Infinity : Math.max(0, opts.cryLeft ?? CRY_PER_DAY) + (first ? 150 : 0) + extra;
   const prevCry = p.cry || 0;
   if (spent > prevCry + cryLeft) {
     s.pass.prem = !!pp.prem;
     if (!s.pass.prem) s.pass.cp = [];
     s.cos.owned = s.cos.owned.filter((id) => before.has(id) || (id in PASS_COS && s.pass.prem && tier >= PASS_COS[id]));
     spent = 0;
-    s.cry = Math.min(s.cry, prevCry);
+    s.cry = Math.min(s.cry, prevCry + extra);
     fixes.push('achats sans cristaux suffisants annulés');
   }
   if (s.cry > prevCry + cryLeft - spent) {
     s.cry = Math.max(0, Math.floor(prevCry + cryLeft - spent));
     fixes.push('cristaux corrigés');
   }
-  const cryGained = Math.max(0, s.cry + spent - prevCry);
+  const cryGained = Math.max(0, s.cry + spent - prevCry - extra);
   for (const k of ['skin', 'fx', 'aura']) if (s.cos[k] != null && !s.cos.owned.includes(s.cos[k])) s.cos[k] = null;
   if (s.cos.cls && typeof s.cos.cls === 'object')
     for (const c of Object.keys(s.cos.cls)) if (s.cos.cls[c] != null && !s.cos.owned.includes(s.cos.cls[c])) s.cos.cls[c] = null;
 
   /* 7. Or : vente d'objets comprise dans le plafond */
-  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 2000 : 0);
+  const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0);
   if (s.gold > goldMax) { s.gold = Math.floor(goldMax); fixes.push('or corrigé'); }
 
   return { save: s, fixes, cryGained };
