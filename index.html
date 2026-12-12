@@ -224,6 +224,8 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .pk b{font-size:20px}
 .rar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px}
 .rar span{padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor}
+.odds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 4px}.odds span{padding:3px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;font-size:12px;font-weight:700;background:rgba(0,0,0,.25)}
+.otab{display:grid;gap:4px;background:#121a36;border-radius:12px;padding:10px 12px}.otab b{font-size:13px;color:var(--mut);margin-top:4px}.otab .odds{justify-content:flex-start}
 .lv{margin-top:10px;font-size:13px;font-weight:700;color:var(--gold)}
 .xpb{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:5px}
 .xpb i{display:block;height:100%;background:linear-gradient(90deg,#7a5cff,#4fd1ff)}
@@ -379,7 +381,7 @@ h3.sec{font-size:22px;margin:18px 0 10px}
     <div id="info" class="hide">
       <p class="note" id="ctl"></p>
       <p class="note">Prototype web : personnages provisoires, adversaires et alliés contrôlés par l'ordinateur. Progression gardée dans ce navigateur.</p>
-      <p class="note">Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe.</p>
+      <p class="note">Version 6.1 : boutique cosmétique, passe de saison, pubs, statistiques, mode en ligne. Zoom bloqué, ciblage visible, apparence qui évolue, 9 skins de classe, butin selon le niveau.</p>
     </div>
   </div>
 </section>
@@ -995,7 +997,12 @@ const pick=a=>a[Math.floor(Math.random()*a.length)],uid=()=>Math.random().toStri
 function genItem(r,slot){slot=slot||pick(Object.keys(SLOTS));const S=SLOTS[slot],q=.9+Math.random()*.2,st={};
   for(const k in S.st)st[k]=Math.max(1,Math.round(S.st[k]*RAR[r].m*q));
   return {id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)};}
-function rollR(l){const w=[60,28*l,9*l*l,2.2*l**3,.6*l**3],t=w.reduce((a,b)=>a+b);let x=Math.random()*t;for(let i=0;i<5;i++){x-=w[i];if(x<0)return i;}return 0;}
+/* chances de butin : la chance du combat (l) et le niveau de la classe (lvl) augmentent surtout Légendaire et Mythique */
+function lootW(l,lvl=1){const f=Math.max(0,Math.min(1,(lvl-1)/49));return [60*(1-.4*f),28*l,9*l*l*(1+.8*f),2.2*l**2.5*(1+2.2*f),.6*l**2.5*(1+4.5*f)];}
+function lootOdds(l,lvl){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);return w.map(x=>x/t*100);}
+const pctTxt=v=>v<10?v.toFixed(1).replace('.',','):Math.round(v)+'';
+function oddsRow(l,lvl){return `<div class="odds">${lootOdds(l,lvl).map((v,i)=>`<span style="color:${RAR[i].c}">${RAR[i].n} ${pctTxt(v)} %</span>`).join('')}</div>`;}
+function rollR(l,lvl=1){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);let x=Math.random()*t;for(let i=0;i<5;i++){x-=w[i];if(x<0)return i;}return 0;}
 const KEY='fantasy-arena-save-v1';
 let save={gold:200,cry:0,bag:[],eq:{},cls:'guerrier',stock:[],prem:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')save=Object.assign(save,v);}catch(err){}
@@ -1023,7 +1030,9 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
     h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button data-a="sell" data-id="${it.id}">${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
-    h+=`<div class="rar">${RAR.map(r=>`<span style="color:${r.c}">${r.n}</span>`).join('')}</div>`;}
+    const lv=save.prog[chosen].lvl;
+    h+=`<h3>${svg(ICO.gift,'mini')} Chances de butin · ${CLASSES[chosen].name} niv. ${lv}</h3><p class="sum">Plus ta classe monte en niveau, plus les objets légendaires et mythiques tombent souvent. Gagner et éliminer des adversaires les augmente aussi.</p>
+      <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
   else if(tab==='prem'){h+=`<div class="notice"><b>Démo :</b> aucun paiement réel, les cristaux sont offerts. Uniquement des apparences : aucun avantage en combat.</div>`;
@@ -1387,7 +1396,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
     ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));
     gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
-  const items=Array.from({length:n},()=>genItem(rollR(luck)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
   save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
@@ -1399,7 +1408,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice">Niveau ${SPEC_L} atteint : choisis ta spécialisation !<br><button class="go sm" data-open2="cls">Choisir ma spécialisation</button></div>`;
   const best=Math.max(...items.map(i=>i.r));
   h+=`<div class="chest" id="chest" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
-    <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p>
+    <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum ctr">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}
     <div id="citems" class="hide"><h3>Butin : <span class="cur gold">+${gold}</span></h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button><div class="grid" style="margin-top:12px">${items.map((it,i)=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`).replace('class="it" style="',`class="it pop" style="animation-delay:${.15+i*.25}s;`)).join('')}</div></div>`;
   $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#end').classList.remove('hide');}
 function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;audioOn();c.classList.add('shake');sfx('click');
