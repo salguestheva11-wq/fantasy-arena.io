@@ -421,7 +421,7 @@ if(touch)document.body.classList.add('touch');
   document.addEventListener('touchmove',ev=>{if(ev.touches.length>1)ev.preventDefault();},{passive:false});
   for(const g of['gesturestart','gesturechange','gestureend'])document.addEventListener(g,ev=>ev.preventDefault(),{passive:false});
   document.addEventListener('dblclick',ev=>{if(!field(ev.target))ev.preventDefault();},{passive:false});}
-let API=(()=>{try{return localStorage.getItem('fa-server')||'';}catch(err){return '';}})();
+let API=(()=>{try{return localStorage.getItem('fa-server')||'https://fantasy-arena-server-fcgs.onrender.com';}catch(err){return 'https://fantasy-arena-server-fcgs.onrender.com';}})();
 $('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, boutons d\'action à droite. La visée se fait automatiquement sur l\'ennemi le plus proche ou sur la cible verrouillée. Le jeu est plus confortable en mode paysage.':'Commandes : ZQSD / WASD ou flèches pour bouger, souris pour viser, clic gauche pour attaquer, clic droit ou 1 et 2 pour les compétences, Espace pour esquiver, Tab pour verrouiller une cible.';
 
 /* ---------- rendu ---------- */
