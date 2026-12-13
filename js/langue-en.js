@@ -9,7 +9,7 @@ window.FA_EN=(()=>{const d={
 'Trophées':'Trophies','Classes':'Classes','Stats':'Stats','Fermer':'Close','Annuler':'Cancel','Choisir':'Choose','Choisie':'Selected','Continuer':'Continue','Retirer':'Remove','Équiper':'Equip','Récupérer':'Claim','Bloqué':'Locked','Découvrir':'Discover',
 'Langue : Français · English':'Language: Français · English','Son':'Sound','Son coupé':'Sound off',
 'Ta progression (niveaux, objets, or) est enregistrée sur cet appareil.':'Your progress (levels, items, gold) is saved on this device.',
-'Crédits : modèles #D KayKit par Kay Lousberg (CC#) · police Lilita One (SIL Open Font License) · moteur Three.js.':'Credits: KayKit #D models by Kay Lousberg (CC#) · Lilita One font (SIL Open Font License) · Three.js engine.',
+'Crédits : modèles #D KayKit par Kay Lousberg (CC#) · polices Lilita One, Shippori Mincho B# et Noto Sans (SIL Open Font License) · moteur Three.js.':'Credits: KayKit #D models by Kay Lousberg (CC#) · Lilita One, Shippori Mincho B# and Noto Sans fonts (SIL Open Font License) · Three.js engine.',
 'Commandes : ZQSD / WASD ou flèches pour bouger, souris pour viser, clic gauche pour attaquer, clic droit ou # et # pour les compétences, Espace pour esquiver, Tab pour verrouiller une cible.':'Controls: WASD / ZQSD or arrow keys to move, mouse to aim, left click to attack, right click or # and # for skills, Space to dodge, Tab to lock a target.',
 'Commandes : joystick à gauche de l\'écran, boutons d\'action à droite. Un appui bref vise automatiquement l\'ennemi le plus proche ou la cible verrouillée. Glisse depuis le bouton d\'attaque ou de compétence pour viser à la main : un tracé montre la direction.':'Controls: joystick on the left of the screen, action buttons on the right. A short tap automatically aims at the nearest enemy or the locked target. Drag from the attack or skill button to aim by hand: a line shows the direction.',
 'Visée par glissement : activée':'Drag to aim: on','Visée par glissement : désactivée':'Drag to aim: off','activée':'on','désactivée':'off',
@@ -27,7 +27,7 @@ window.FA_EN=(()=>{const d={
 // ---------- tutoriel ----------
 'Étape # sur #':'Step # of #','Pose ton pouce sur la moitié gauche de l\'écran et glisse pour te déplacer':'Put your thumb on the left half of the screen and slide to move',
 'Déplace-toi avec ZQSD, WASD ou les flèches':'Move with WASD, ZQSD or the arrow keys','Appuie sur le gros bouton pour frapper le mannequin':'Tap the big button to hit the dummy',
-'Vise le mannequin avec la souris et clique pour le frapper':'Aim at the dummy with the mouse and click to hit it','Bravo ! Ton premier vrai combat commence…':'Well done! Your first real battle begins…',
+'Vise le mannequin avec la souris et clique pour le frapper':'Aim at the dummy with the mouse and click to hit it','Esquive en te déplaçant (Espace)':'Dodge while moving (Space)','Esquive en te déplaçant (bouton flèche)':'Dodge while moving (arrow button)','Bravo ! Ton premier vrai combat commence…':'Well done! Your first real battle begins…',
 // ---------- fin de partie ----------
 'Victoire':'Victory','Victoire !':'Victory!','Défaite':'Defeat','Classement':'Ranking','Revanche':'Rematch','Repartir':'Play again','Retour au camp':'Back to camp','Récompenses':'Rewards','XP':'XP',
 'Tu domines l\'arène':'You rule the arena','Dernier survivant de l\'arène':'Last survivor of the arena','Personne ne l\'emporte':'Nobody wins','Match nul au sommet':'A draw at the top','Champion de la partie en ligne':'Champion of the online match',
@@ -120,6 +120,7 @@ window.FA_EN=(()=>{const d={
 };
 const C=s=>d[s]||s;   // traduit un nom (classe, voie…) s'il est connu
 const pats=[
+ [/^Utilise ta compétence (\d) : (.+?)( \(clic droit ou touche 1\)| \(touche 2\))?$/,m=>`Use skill ${m[1]}: ${C(m[2])}${m[3]?(m[1]==='1'?' (right click or key 1)':' (key 2)'):''}`],
  [/^(.+) a vaincu le (.+) !$/,m=>`${C(m[1])} defeated the ${C(m[2])}!`],
  [/^(.+) l'emporte$/,m=>`${C(m[1])} wins`],
  [/^Niv\. (\d+) : (.+)$/,(m,tr)=>`Lvl ${m[1]}: ${tr(m[2])}`],
