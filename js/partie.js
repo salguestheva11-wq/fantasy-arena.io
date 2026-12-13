@@ -53,7 +53,15 @@ function setupHud(m){const C=player.C;
   ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
   $('#top').classList.toggle('hide',m==='tuto');$('#tuto').classList.toggle('hide',m!=='tuto');$('#tskip').classList.toggle('hide',m!=='tuto');
   if(touch)$('#joy').classList.remove('hide');}
-function start(m){audioOn();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+/* Téléphone (version web) : le combat se joue à l'horizontale. Plein écran + verrouillage en paysage quand le navigateur
+   l'accepte (Android) ; sinon un écran « Tourne ton téléphone » couvre le jeu et le met en pause (voir loop). */
+function goLandscape(){if(!touch||window.Capacitor)return;const d=document.documentElement;
+  try{const f=document.fullscreenElement||document.webkitFullscreenElement?null:(d.requestFullscreen||d.webkitRequestFullscreen);
+    Promise.resolve(f?f.call(d,{navigationUI:'hide'}):0).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(err){}}
+let rotOn=false;
+function rotCheck(){const on=touch&&state==='play'&&innerHeight>innerWidth*1.05;if(on===rotOn)return;rotOn=on;$('#rot').classList.toggle('hide',!on);if(on)atkHeld=false;}
+addEventListener('resize',rotCheck);addEventListener('orientationchange',()=>setTimeout(rotCheck,250));
+function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   const pr=save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
   const sk=cosOf(save.cos.skin);player=makeEnt(chosen,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,myLook(chosen));applyStats(player,pr.lvl,pr.spec,bonus());applyCos(player);ents=[player];
   if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
@@ -129,7 +137,7 @@ $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&
 $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
+$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();

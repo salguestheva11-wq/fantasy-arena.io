@@ -4,7 +4,7 @@
 /* ---------- mode en ligne (serveur autoritaire) ---------- */
 let net=null;const apiU=p=>API.replace(/\/$/,'')+p,wsU=()=>API.replace(/^http/,'ws').replace(/\/$/,'')+'/ws';
 function netStop(){if(!net)return;clearInterval(net.iv);try{net.ws.onclose=null;net.ws.close();}catch(err){}for(const p of net.proj.values())scene.remove(p.m);net=null;}
-function startOnline(){if(!API)return;audioOn();clearEnts();mode='online';['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+function startOnline(){if(!API)return;audioOn();goLandscape();clearEnts();mode='online';['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   let ws;try{ws=new WebSocket(wsU());}catch(err){toast('Adresse du serveur invalide');return;}
   net={ws,ents:new Map(),proj:new Map(),me:null,keys:[],iv:0,rank:null};$('#waitn').textContent='…';$('#wait').classList.remove('hide');
   ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,tro:save.tro||0,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId}}));};

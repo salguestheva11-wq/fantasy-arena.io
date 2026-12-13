@@ -574,6 +574,7 @@ function healsTick(dt){if(!healsOn)return;
       const n=Math.round(Math.min(e.maxHp-e.hp,e.maxHp*HEAL_PCT));e.hp+=n;healFx(e,n);h.t=HEAL_REGEN;healSet(h,false);break;}}}
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
+  if(typeof rotCheck==='function'){rotCheck();if(rotOn&&mode!=='online')dt=0;}   // téléphone à la verticale : jeu en pause
   if(hitstop>0){hitstop-=dt;dt*=.45;} // léger « impact » : un ralenti trop fort ressemble à une saccade
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;

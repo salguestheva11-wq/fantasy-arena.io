@@ -476,3 +476,8 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 .it .pw.on{background:rgba(95,224,138,.12);color:#e8fff0;box-shadow:inset 3px 0 0 #5fe08a}.it .pw.on b{color:#5fe08a}
 .pwl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(95,224,138,.08);box-shadow:inset 0 0 0 1px rgba(95,224,138,.35)}
 .pwl b{width:100%;font:400 15px var(--disp);color:#5fe08a;letter-spacing:.3px}.pwl span{background:rgba(95,224,138,.16);padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700}.pwl small{color:var(--mut)}
+/* écran « Tourne ton téléphone » (combat à la verticale) */
+#rot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;background:radial-gradient(circle at 50% 40%,#2a2a6a,#070b18 75%)}
+#rot b{font:400 28px var(--disp);letter-spacing:.5px;color:#ffd75a}#rot span{max-width:300px;color:#dfe6ff;font-weight:700}
+.rphone svg{width:90px;height:90px;stroke:#fff;stroke-width:1.6;animation:rphone 2s ease-in-out infinite}
+@keyframes rphone{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
