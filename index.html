@@ -10,6 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script src="js/langue-en.js"></script>
+<script src="js/langue.js"></script>
 </head>
 <body>
 
@@ -63,6 +65,7 @@
     <div id="info" class="hide">
       <p class="note" id="ctl"></p>
       <p><button class="go sm alt2" id="aimopt"></button></p>
+      <p><button class="go sm alt2" id="langopt" onclick="setLang(LANG==='fr'?'en':'fr')">Langue : Français · English</button></p>
       <p class="note">Ta progression (niveaux, objets, or) est enregistrée sur cet appareil.</p>
       <p class="note">Crédits : modèles 3D KayKit par Kay Lousberg (CC0) · police Lilita One (SIL Open Font License) · moteur Three.js.</p>
     </div>

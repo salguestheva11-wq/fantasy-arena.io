@@ -481,3 +481,5 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 #rot b{font:400 28px var(--disp);letter-spacing:.5px;color:#ffd75a}#rot span{max-width:300px;color:#dfe6ff;font-weight:700}
 .rphone svg{width:90px;height:90px;stroke:#fff;stroke-width:1.6;animation:rphone 2s ease-in-out infinite}
 @keyframes rphone{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+/* version CrazyGames : pas de comptes, de guilde ni de statistiques serveur */
+body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],body.cg .tabs [data-t=acc],body.cg .tabs [data-t=stats]{display:none!important}

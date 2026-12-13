@@ -41,7 +41,8 @@ function rollR(l,lvl=1){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);let x=Math.r
 const KEY='fantasy-arena-save-v1',DEV=/[?&]dev\b/.test(location.search);
 let save={gold:200,cry:0,bag:[],eq:{},cls:'guerrier',stock:[],prem:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')save=Object.assign(save,v);}catch(err){}
-const persist=()=>{try{save.ts=Date.now();localStorage.setItem(KEY,JSON.stringify(save));}catch(err){}if(typeof syncSoon==='function')syncSoon();};
+const persist=()=>{try{save.ts=Date.now();const j=JSON.stringify(save);localStorage.setItem(KEY,j);if(window.FA_SAVE_HOOK)FA_SAVE_HOOK(KEY,j);}catch(err){}   // FA_SAVE_HOOK : sauvegarde en ligne CrazyGames
+  if(typeof syncSoon==='function')syncSoon();};
 function refillMarket(){save.stock=Array.from({length:6},()=>genItem(rollR(.8)>2?2:Math.min(2,rollR(1.3))));}
 function refillPrem(){const ks=Object.keys(SLOTS);while(save.prem.length<3)save.prem.push(genItem(3,ks[save.prem.length%4]));}
 if(!save.stock.length)refillMarket();refillPrem();
@@ -210,13 +211,15 @@ function track(ev,d={}){try{const a=save.an,dd=new Date(),today=`${dd.getFullYea
   if(API){NETQ.push({uid:save.uid,ev,d,t:Date.now()});clearTimeout(flushT);flushT=setTimeout(flushEv,1500);}}catch(err){}}
 function flushEv(){if(!API||!NETQ.length)return;const batch=NETQ.splice(0,NETQ.length);try{fetch(API.replace(/\/$/,'')+'/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch),keepalive:true}).catch(()=>{});}catch(err){}}
 /* ---------- portails web (CrazyGames, Poki) et pubs récompensées ---------- */
-const Portal={kind:(window.CrazyGames&&window.CrazyGames.SDK)?'cg':window.PokiSDK?'poki':null,
-  init(){try{if(this.kind==='poki')PokiSDK.init().catch(()=>{});if(this.kind==='cg'&&CrazyGames.SDK.init)Promise.resolve(CrazyGames.SDK.init()).catch(()=>{});}catch(err){}},
+const Portal={kind:(window.FA_CG_ON&&window.CrazyGames&&window.CrazyGames.SDK)?'cg':window.PokiSDK?'poki':null,   // FA_CG_ON : vrai seulement sur le site CrazyGames (SDK déjà prêt)
+  init(){try{if(this.kind==='poki')PokiSDK.init().catch(()=>{});
+    if(this.kind==='cg'){const G=CrazyGames.SDK.game,mu=s=>{if(s&&typeof s.muteAudio==='boolean'){muted=s.muteAudio;if(typeof sndTxt==='function')sndTxt();}};   // réglage « son coupé » du site
+      mu(G.settings);if(G.addSettingsChangeListener)G.addSettingsChangeListener(mu);}}catch(err){}},
   start(){try{if(this.kind==='poki')PokiSDK.gameplayStart();if(this.kind==='cg')CrazyGames.SDK.game.gameplayStart();}catch(err){}},
   stop(){try{if(this.kind==='poki')PokiSDK.gameplayStop();if(this.kind==='cg')CrazyGames.SDK.game.gameplayStop();}catch(err){}},
-  rewarded(){return new Promise(res=>{const was=muted;muted=true;const done=ok=>{muted=was;res(!!ok);};try{
+  rewarded(){return new Promise(res=>{const was=muted;if(this.kind!=='cg')muted=true;const done=ok=>{muted=was;res(!!ok);};try{
     if(this.kind==='poki'){PokiSDK.rewardedBreak().then(done).catch(()=>done(false));return;}
-    if(this.kind==='cg'){CrazyGames.SDK.ad.requestAd('rewarded',{adFinished:()=>done(true),adError:()=>done(false),adStarted:()=>{}});return;}}catch(err){}
+    if(this.kind==='cg'){CrazyGames.SDK.ad.requestAd('rewarded',{adFinished:()=>done(true),adError:()=>done(false),adStarted:()=>{muted=true;}});return;}}catch(err){}
     demoAd().then(done);});}};
 Portal.init();
 function demoAd(){return new Promise(res=>{const o=$('#adov');let t=0;const T=5;

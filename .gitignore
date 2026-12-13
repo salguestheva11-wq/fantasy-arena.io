@@ -3,3 +3,4 @@ mobile/node_modules/
 mobile/www/
 node_modules/
 server/data/
+dist/

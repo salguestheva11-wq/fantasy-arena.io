@@ -3,15 +3,16 @@
 
 const $=s=>document.querySelector(s);
 const V3=THREE.Vector3, TAU=Math.PI*2, R=22, KILLS=5, MATCH=120, WAVES=10;
-const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+const touch=window.FA_TOUCH!=null?!!window.FA_TOUCH:(matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0));   // FA_TOUCH : donné par CrazyGames (type d'appareil)
 if(touch)document.body.classList.add('touch');
+if(window.FA_CG)document.body.classList.add('cg');   // version CrazyGames : pas de comptes, guilde ni mode en ligne
 /* bloque le zoom par double-tap et par pincement (Safari iOS ignore user-scalable=no) */
 {let lastT=0;const field=t=>t&&t.closest&&t.closest('input,textarea,select');
   document.addEventListener('touchend',ev=>{const now=Date.now();if(now-lastT<350&&!field(ev.target))ev.preventDefault();lastT=now;},{passive:false});
   document.addEventListener('touchmove',ev=>{if(ev.touches.length>1)ev.preventDefault();},{passive:false});
   for(const g of['gesturestart','gesturechange','gestureend'])document.addEventListener(g,ev=>ev.preventDefault(),{passive:false});
   document.addEventListener('dblclick',ev=>{if(!field(ev.target))ev.preventDefault();},{passive:false});}
-let API=(()=>{try{return localStorage.getItem('fa-server')||'https://fantasy-arena-server-fcgs.onrender.com';}catch(err){return 'https://fantasy-arena-server-fcgs.onrender.com';}})();
+let API=window.FA_CG?'':(()=>{try{return localStorage.getItem('fa-server')||'https://fantasy-arena-server-fcgs.onrender.com';}catch(err){return 'https://fantasy-arena-server-fcgs.onrender.com';}})();
 $('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, boutons d\'action à droite. Un appui bref vise automatiquement l\'ennemi le plus proche ou la cible verrouillée. Glisse depuis le bouton d\'attaque ou de compétence pour viser à la main : un tracé montre la direction, l\'action part quand tu relâches (ramène le doigt au centre pour annuler). Le jeu est plus confortable en mode paysage.':'Commandes : ZQSD / WASD ou flèches pour bouger, souris pour viser, clic gauche pour attaquer, clic droit ou 1 et 2 pour les compétences, Espace pour esquiver, Tab pour verrouiller une cible.';
 
 /* ---------- rendu ---------- */

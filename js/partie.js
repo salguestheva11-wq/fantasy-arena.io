@@ -55,7 +55,8 @@ function setupHud(m){const C=player.C;
   if(touch)$('#joy').classList.remove('hide');}
 /* Téléphone (version web) : le combat se joue à l'horizontale. Plein écran + verrouillage en paysage quand le navigateur
    l'accepte (Android) ; sinon un écran « Tourne ton téléphone » couvre le jeu et le met en pause (voir loop). */
-function goLandscape(){if(!touch||window.Capacitor)return;const d=document.documentElement;
+function goLandscape(){if(!touch||window.Capacitor||window.FA_CG)return;   // CrazyGames gère lui-même le plein écran et l'orientation
+  const d=document.documentElement;
   try{const f=document.fullscreenElement||document.webkitFullscreenElement?null:(d.requestFullscreen||d.webkitRequestFullscreen);
     Promise.resolve(f?f.call(d,{navigationUI:'hide'}):0).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(err){}}
 let rotOn=false;
@@ -132,7 +133,7 @@ function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1
   setTimeout(()=>{c.classList.remove('shake');c.classList.add('open');sfx('chest');vib(30);$('#chint').textContent='';$('#citems').classList.remove('hide');},520);}
 $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();
   const ad=ev.target.closest('[data-a=ad]');if(ad&&!ad.disabled){ad.disabled=true;Portal.rewarded().then(ok=>{track('ad',{placement:'double_gold',ok});
-    if(ok){save.gold+=lastGold;persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or doublé !';sfx('coin');}else{ad.disabled=false;}});}});
+    if(ok){save.gold+=lastGold;persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or doublé !';sfx('coin');}else if(Portal.kind){ad.remove();toast('Publicité indisponible pour le moment');}else{ad.disabled=false;}});}});
 $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
 $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
