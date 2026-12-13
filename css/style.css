@@ -458,3 +458,10 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 #top{top:6px;max-width:min(78vw,760px)}
 #zone{top:42px}
 #feed{top:max(46px,env(safe-area-inset-top))}
+/* alerte de zone et bandeau des vies plus discrets : on voit le jeu à travers */
+#zwarn{top:18%;padding:8px 16px 8px 10px;gap:10px;background:rgba(90,15,25,.38);box-shadow:0 0 0 1px rgba(255,195,90,.55);backdrop-filter:none;pointer-events:none}
+#zwarn svg{width:32px;height:32px;opacity:.85}#zwarn b{font-size:20px;color:rgba(255,215,90,.95);text-shadow:0 2px 4px rgba(0,0,0,.7)}#zwarn span{font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#top .chip{background:rgba(9,14,32,.38);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#top .chip.me{background:rgba(20,60,100,.42)}
+#timer{background:rgba(224,72,58,.6)}
+#zone{background:rgba(60,20,110,.45)}#zone.soon{background:rgba(150,70,10,.55)}#zone.act,#zone.fin{background:rgba(140,25,40,.55)}
