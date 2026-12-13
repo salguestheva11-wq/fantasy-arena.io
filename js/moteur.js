@@ -35,7 +35,7 @@ wrap.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x070b18);
 scene.fog=new THREE.Fog(0x070b18,40,85);
-const cam=new THREE.PerspectiveCamera(46,1,.5,220);
+const cam=new THREE.PerspectiveCamera(46,1,4,220);   // plan proche à 4 : la caméra est toujours à plus de 13 du décor, et la profondeur est bien plus précise sur téléphone (évite le scintillement du sol)
 let W=1,H=1,camDist=1;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H);cam.aspect=W/H;camDist=W<H?1.55:1;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -74,17 +74,17 @@ glowRing(2.5,2.75,0x4fd1ff,.7);glowRing(4.3,4.45,0x4fd1ff,.55);glowRing(R-.55,R-
 for(let k=0;k<6;k++){const a=k/6*TAU+.4;const r=add(new THREE.RingGeometry(.25,.42,24),runeMats[0][0],Math.cos(a)*4.37,.035,Math.sin(a)*4.37);r.rotation.x=-Math.PI/2;}
 const stone=std(0x3a4154,{roughness:.9}),stoneD=std(0x262b3a,{roughness:.9});
 const wall=add(new THREE.CylinderGeometry(R+.6,R+.6,1.3,96,1,true),std(0x30364a,{side:THREE.DoubleSide,roughness:.9}),0,.65,0);
-add(new THREE.TorusGeometry(R+.6,.22,8,96),stoneD,0,1.3,0).rotation.x=-Math.PI/2;
+const rimTop=add(new THREE.TorusGeometry(R+.6,.22,8,96),stoneD,0,1.3,0);rimTop.rotation.x=-Math.PI/2;
 const lacquer=std(0xb3261e,{roughness:.45}),gold=std(0xd9a93c,{metalness:.8,roughness:.35}),lanternM=std(0xff6a2a,{emissive:0xff4a14,emissiveIntensity:1.3});
 /* Obstacles (piliers et murs) et buissons de la carte en cours : voir js/cartes.js et buildMap plus bas. */
 const OBST=[],BUSHES=[];let mapId='temple';
-const lanternN=touch?2:4;
+const lanternN=touch?2:4,baseDeco=new THREE.Group();scene.add(baseDeco);   // décor en formes simples, remplacé par les modèles 3D sur les cartes qui en ont
 for(let k=0;k<8;k++){const a=k/8*TAU,x=Math.cos(a)*(R+1.6),z=Math.sin(a)*(R+1.6);
-  add(new THREE.CylinderGeometry(.14,.18,3.2,8),stoneD,x,1.6,z);
-  add(new THREE.CylinderGeometry(.42,.42,.7,10),lanternM,x,3.4,z);
-  add(new THREE.ConeGeometry(.6,.35,10),lacquer,x,3.95,z);
+  add(new THREE.CylinderGeometry(.14,.18,3.2,8),stoneD,x,1.6,z,baseDeco);
+  add(new THREE.CylinderGeometry(.42,.42,.7,10),lanternM,x,3.4,z,baseDeco);
+  add(new THREE.ConeGeometry(.6,.35,10),lacquer,x,3.95,z,baseDeco);
   if(k%(8/lanternN)===1){const l=new THREE.PointLight(0xff7a3a,1.4,15);l.position.set(Math.cos(a)*(R-1),3.2,Math.sin(a)*(R-1));scene.add(l);}}
-function torii(x,z,ry,s){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(s);scene.add(g);
+function torii(x,z,ry,s){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(s);baseDeco.add(g);
   add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,-3,3.5,0,g);add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,3,3.5,0,g);
   add(new THREE.BoxGeometry(9,.55,.7),std(0x1b1a22),0,7.3,0,g);add(new THREE.BoxGeometry(7.6,.4,.5),lacquer,0,6,0,g);}
 torii(0,-R-9,0,1.4);torii(-R-7,-12,Math.PI/2.6,1.1);torii(R+7,-12,-Math.PI/2.6,1.1);
@@ -119,8 +119,90 @@ const G2={ico:s=>new THREE.IcosahedronGeometry(s,0)};
 function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MAPS[id],th=M.theme;
   while(mapG.children.length)mapG.remove(mapG.children[0]);
   OBST.length=0;OBST.push(...CARTES.obstaclesOf(id));BUSHES.length=0;BUSHES.push(...CARTES.bushesOf(id));
-  for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
+  const K=KIT.ready&&KIT_MAPS[id];baseDeco.visible=wall.visible=rimTop.visible=!K;floorMesh.visible=!K||!!K.floor;   // vrai booléen : three.js ne cache un objet que si visible vaut exactement false
+  buildKit(K?id:null);
+  if(!K||!K.obst)for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
   for(const b of BUSHES)bushMesh(th,b);
   scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor);
   for(const [m] of runeMats)m.color.set(th.glow);motes.material.color.set(th.mote);coreL.color.set(th.glow);}
+/* ---------- décor en modèles 3D (packs KayKit Dungeon et Medieval Hexagon, même style que les personnages) ----------
+   Les obstacles gardent exactement leur place et leur taille : seul l'habillage change
+   (le serveur et les collisions ne sont pas touchés). Une pièce « nom@variante » utilise une teinte (neige, roche sombre). */
+const KIT={ready:false,n:0,g:{},v:{}},kitG=new THREE.Group(),kitFlames=[];scene.add(kitG);
+const KIT_MAPS={temple:{fn:kitTemple,obst:1,floor:0},bambou:{fn:kitBambou,obst:0,floor:1},volcan:{fn:kitVolcan,obst:1,floor:1},neige:{fn:kitNeige,obst:1,floor:1}};
+const KIT_VAR={snow:m=>{m.color.setHex(0xffffff);m.emissive=new THREE.Color(0x8aa4bf);},dark:m=>m.color.setHex(0x5a4642),ash:m=>m.color.setHex(0x3a2e2c)};
+function kitMat(name){const [b,v]=name.split('@'),k=KIT.g[b];if(!k)return null;if(!v)return k.mat;const key=name;if(!KIT.v[key]){const m=k.mat.clone();KIT_VAR[v](m);KIT.v[key]=m;}return KIT.v[key];}
+const flameMat=c=>new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
+function kitInst(name,list){const k=KIT.g[name.split('@')[0]];if(!k||!list.length)return null;const im=new THREE.InstancedMesh(k.geo,kitMat(name),list.length),o=new THREE.Object3D();
+  list.forEach((t,i)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(0,t[3]||0,0);const sc=t[4]||1;o.scale.set(t[5]||sc,t[6]||sc,t[7]||sc);o.updateMatrix();im.setMatrixAt(i,o.matrix);});
+  im.frustumCulled=false;kitG.add(im);return im;}
+function kitFlame(x,y,z,s=1,c=0xff6a1a){const f=new THREE.Sprite(flameMat(c));f.position.set(x,y,z);f.scale.setScalar(1.8*s);kitG.add(f);const k=new THREE.Sprite(flameMat(0xffb050));k.scale.setScalar(.4);f.add(k);kitFlames.push({f,s,ph:Math.random()*9});}
+function kitTick(t){for(const k of kitFlames){const v=1+Math.sin(t*11+k.ph)*.08+Math.sin(t*23+k.ph*2)*.05;k.f.scale.setScalar(1.8*k.s*v);
+    if(Math.random()<.03)spawnP(new THREE.Vector3(k.f.position.x,k.f.position.y+.2,k.f.position.z),0xff8a3a,new THREE.Vector3((Math.random()-.5)*.4,1.2,(Math.random()-.5)*.4),.9,.18);}}   // braises qui s'envolent
+function buildKit(id){while(kitG.children.length){const c=kitG.children.pop();if(c.isSprite||c.userData.own){c.material.dispose();}}kitFlames.length=0;if(!id)return;
+  let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;const L={};const put=(n,...t)=>(L[n]=L[n]||[]).push(t);
+  KIT_MAPS[id].fn(put,rr);for(const n in L)kitInst(n,L[n]);}
+const face=a=>-a-Math.PI/2;   // rotation qui tourne la face avant (+z) d'une pièce vers le centre de l'arène
+const rnd2=f=>f()*2-1;
+function kitGlow(x,z,r,c,op=.5){const m=addMat(c);m.opacity=op;const d=add(new THREE.CircleGeometry(r,24),m,x,.03,z,kitG);d.rotation.x=-Math.PI/2;d.userData.own=1;return d;}   // flaque lumineuse au sol (lave)
+// anneau de rochers autour de l'arène (cartes nature), bas pour ne jamais cacher les joueurs
+function rockRim(put,rr,v){const n=46;for(let k=0;k<n;k++){const a=(k+.5)/n*TAU,r=R+1.1+rr()*.3;put((k%3?'rock_single_E':'rock_single_C')+v,Math.cos(a)*r,-.05,Math.sin(a)*r,rr()*TAU,0,5+rr()*1.5,4+rr()*2.5,5+rr()*1.5);}}
+// murets de pierre à la taille exacte des collisions
+function rockWalls(put,rr,v){for(const o of OBST)if(o.kind!=='pillar'){const len=Math.hypot(o.bx-o.ax,o.bz-o.az),n=Math.max(2,Math.round(len/1.3)+1),w=(o.r*2+.35)/.34;   // rangée de gros rochers le long du muret
+  for(let i=0;i<n;i++){const t=i/(n-1);put((i%2?'rock_single_C':'rock_single_D')+v,o.ax+(o.bx-o.ax)*t,-.05,o.az+(o.bz-o.az)*t,rr()*TAU,0,w*(.9+rr()*.25),6.5+rr()*2,w*(.9+rr()*.25));}}}
+function scatter(put,rr,names,n,r0,r1,s0,s1,v=''){for(let k=0;k<n;k++){const a=rr()*TAU,r=r0+rr()*(r1-r0);put(names[k%names.length]+v,Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,s0+rr()*(s1-s0));}}
+
+function kitTemple(put,rr){
+  // sol en dalles, jusqu'au-delà du mur du fond
+  for(let x=-34;x<=34;x+=4)for(let z=-34;z<=34;z+=4)if(Math.hypot(x,z)<35)put('floor_tile_large',x,-.05,z,((x+z)/4&1)*Math.PI/2);
+  // bordure de l'arène : murets bas
+  const nb=36;for(let k=0;k<nb;k++){const a=(k+.5)/nb*TAU;put('barrier_column',Math.cos(a)*(R+.95),0,Math.sin(a)*(R+.95),face(a),0,(TAU*(R+.95)/nb)/4*1.02,1,1);}
+  // mur du fond avec arches et brèches
+  const nw=30,RW=30;for(let k=0;k<nw;k++){const a=(k+.5)/nw*TAU,n=k%5===2?'wall_broken':k%3===0?'wall_arched':'wall';put(n,Math.cos(a)*RW,0,Math.sin(a)*RW,face(a),0,(TAU*RW/nw)/4*1.01,1.5,1.5);
+    if(k%3===1){const b=Math.cos(a)*(RW-.75*1.5-.05),c=Math.sin(a)*(RW-.75*1.5-.05);put(k%2?'banner_patternA_red':'banner_thin_red',b,.6,c,face(a),1.4);}}
+  // obstacles : piliers sculptés et murets
+  for(const o of OBST){if(o.kind==='pillar'){const a=Math.atan2(o.az,o.ax),s=o.r*2/1.5;put('pillar',o.ax,0,o.az,face(a),0,s,1.3,s);
+      const d=.75*s;put('banner_thin_red',o.ax-Math.cos(a)*(d-.33),.4,o.az-Math.sin(a)*(d-.33),face(a),1);
+      const tx=o.ax+Math.cos(a)*d,tz=o.az+Math.sin(a)*d;put('torch_mounted',tx,2.6,tz,face(a)+Math.PI);kitFlame(tx+Math.cos(a)*.45,3.25,tz+Math.sin(a)*.45,.8);}
+    else{const len=Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,ry=-Math.atan2(o.bz-o.az,o.bx-o.ax),mx=(o.ax+o.bx)/2,mz=(o.az+o.bz)/2;put('barrier_column',mx,0,mz,ry,0,len/4,1,o.r*2/.7);
+      put('candle_triple',mx+Math.cos(-ry)*(len/2-.5),1.4,mz+Math.sin(-ry)*(len/2-.5),ry);kitFlame(mx+Math.cos(-ry)*(len/2-.5),2.1,mz+Math.sin(-ry)*(len/2-.5),.45);}}
+  // colonnes à torche autour de l'arène
+  for(let k=0;k<8;k++){const a=k/8*TAU+TAU/16,r=R+3.2,x=Math.cos(a)*r,z=Math.sin(a)*r;put('pillar_decorated',x,0,z,face(a),.9);
+    const tx=x-Math.cos(a)*.7,tz=z-Math.sin(a)*.7;put('torch_mounted',tx,2.3,tz,face(a));kitFlame(tx-Math.cos(a)*.45,2.95,tz-Math.sin(a)*.45,.9);}
+  // tonneaux, caisses, gravats et trésors
+  const props=['barrel_large','barrel_small_stack','crates_stacked','keg_decorated','rubble_half','coin_stack_large','sword_shield','barrel_large','crates_stacked'];
+  for(let k=0;k<22;k++){const a=k/22*TAU+rr()*.15,r=R+5+rr()*3,n=props[k%props.length];put(n,Math.cos(a)*r,n==='sword_shield'?.8:0,Math.sin(a)*r,face(a)+rnd2(rr)*.8,.8+rr()*.3);}}
+
+function kitBambou(put,rr){   // forêt : grands arbres, rochers, petit campement ; les bambous (obstacles) restent ceux du jeu
+  rockRim(put,rr,'');
+  const big=['trees_A_large','trees_B_large','trees_A_medium','trees_B_medium'];
+  for(let k=0;k<34;k++){const a=(k+rr()*.6)/34*TAU,r=26+rr()*8;put(big[k%4],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,4.2+rr()*1.4);}
+  for(let k=0;k<18;k++){const a=(k+rr()*.5)/18*TAU,r=R+4+rr()*2.5;put(k%2?'tree_single_A':'tree_single_B',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.2);}
+  for(let k=0;k<8;k++){const a=k/8*TAU+.2,r=40+rr()*4;put('hills_A_trees',Math.cos(a)*r,-.2,Math.sin(a)*r,rr()*TAU,9+rr()*3);}
+  scatter(put,rr,['rock_single_A','rock_single_B','rock_single_D'],16,R+2,R+6,4,6);
+  const a=-Math.PI/2-.5,cx=Math.cos(a)*(R+3.6),cz=Math.sin(a)*(R+3.6);put('tent',cx,0,cz,face(a)+.4,4.2);put('flag_red',cx+2.4,0,cz+.8,0,5);
+  put('resource_lumber',cx-2.6,0,cz+.6,.6,4);put('barrel',cx+1.6,0,cz+2.2,0,4.5);put('sack',cx-1.2,0,cz+2.4,1,5);kitFlame(cx+.2,.5,cz+2.6,.7);}
+
+function kitVolcan(put,rr){   // cratère : pics de roche sombre, montagnes, coulées de lave
+  rockRim(put,rr,'@ash');rockWalls(put,rr,'@ash');
+  for(const o of OBST)if(o.kind==='pillar'){const s=o.r*2.25/1.8;put('mountain_C@ash',o.ax,0,o.az,rr()*TAU,0,s,s*1.3,s);
+    const t=add(new THREE.TorusGeometry(o.r*1.08,.09,6,22),std(0xff6a2a,{emissive:0xff4a14,emissiveIntensity:1.4}),o.ax,.1,o.az,kitG);t.rotation.x=Math.PI/2;t.userData.own=1;kitGlow(o.ax,o.az,o.r*1.6,0xff5a1a,.25);}
+  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=33+rr()*6;put(k%2?'mountain_A@dark':'mountain_B@dark',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,8+rr()*4);}
+  scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D','rock_single_B'],22,R+2,R+9,4,7,'@ash');
+  for(let k=0;k<10;k++){const a=(k+.5)/10*TAU+rr()*.3,r=R+3.5+rr()*4,x=Math.cos(a)*r,z=Math.sin(a)*r;kitGlow(x,z,1.4+rr()*1.4,0xff5a1a,.55);kitFlame(x,.4,z,.8);}
+  put('rubble_large@ash',Math.cos(1)*(R+6),0,Math.sin(1)*(R+6),.5,.9);put('rubble_half@ash',Math.cos(3.6)*(R+5),0,Math.sin(3.6)*(R+5),2,1);}
+
+function kitNeige(put,rr){   // sommet : montagnes et sapins enneigés, rochers givrés, campement
+  rockRim(put,rr,'@snow');rockWalls(put,rr,'@snow');
+  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=34+rr()*6;put(['mountain_A@snow','mountain_B@snow','mountain_C@snow'][k%3],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,9+rr()*4);}
+  for(let k=0;k<26;k++){const a=(k+rr()*.6)/26*TAU,r=R+4+rr()*7;put(k%3?'tree_single_B@snow':'trees_B_medium@snow',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.4);}
+  scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D'],16,R+2,R+7,4,6,'@snow');
+  const a=Math.PI/2+.6,cx=Math.cos(a)*(R+4),cz=Math.sin(a)*(R+4);put('tent@snow',cx,0,cz,face(a),4.2);put('flag_red',cx-2.4,0,cz,0,5);put('weaponrack',cx+2.2,0,cz-.6,face(a),5);kitFlame(cx,.5,cz-2.4,.8);}
+
+function kitLoad(url,fix){if(!THREE.GLTFLoader)return;new THREE.GLTFLoader().load(url,gl=>{gl.scene.updateMatrixWorld(true);
+  gl.scene.traverse(o=>{if(!o.isMesh)return;let m=o.material;if(m.map){m.map.anisotropy=4;}if(LOWGFX)m=new THREE.MeshLambertMaterial({map:m.map});
+    const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);KIT.g[o.name]={geo:g,mat:m};if(fix)fix(o.name,KIT.g[o.name]);});
+  if(++KIT.n===2){KIT.ready=true;if(KIT_MAPS[mapId])buildMap(mapId);}},undefined,()=>console.warn('Décor 3D introuvable ('+url+') : décor simple conservé'));}
+kitLoad('assets/models/dungeon.glb',(n,k)=>{if(n==='floor_tile_large'){k.mat=k.mat.clone();k.mat.color.setHex(0x474d63);}});   // dalles plus sombres : les sorts ressortent mieux
+kitLoad('assets/models/nature.glb');
 buildMap('temple');

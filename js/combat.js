@@ -3,18 +3,44 @@
 
 /* ---------- effets ---------- */
 const parts=[],pool=[],fx=[],timers=[],projs=[];
-function spawnP(pos,c,vel,life,size,grav=0){if(parts.length>420)return;
-  const s=pool.pop()||new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
-  s.material.color.setHex(c);s.position.copy(pos);s.scale.setScalar(size);scene.add(s);parts.push({s,v:vel,life,max:life,size,grav});}
 const rnd=(a=1)=>(Math.random()*2-1)*a;
-function burst(pos,c,n,sp,y=1,size=.55,life=.55){for(let i=0;i<n;i++)spawnP(new V3(pos.x,y,pos.z),c,new V3(rnd(sp),Math.random()*sp*.6,rnd(sp)),life*(.6+Math.random()*.6),size*(.6+Math.random()*.8),4);}
-const ringGeo=new THREE.RingGeometry(.86,1,56);
-function ringFx(pos,r0,r1,c,dur,y=.06){const m=add(ringGeo,addMat(c),pos.x,y,pos.z);m.rotation.x=-Math.PI/2;
-  fx.push({m,t:0,dur,upd:k=>{const r=r0+(r1-r0)*(1-(1-k)**3);m.scale.set(r,r,1);m.material.opacity=1-k;}});}
-const slashGeo=new THREE.RingGeometry(1,2.9,28,1,-Math.PI/2-1.15,2.3);
+/* Textures des effets, dessinées une seule fois : étincelle en étoile, onde de choc, cercle magique, traînée de lame, brûlure au sol. */
+const fxTex=(n,draw)=>{const [c,x]=cv(n);draw(x,n);const t=new THREE.CanvasTexture(c);return t;};
+const sparkTex=fxTex(64,(x,n)=>{const m=n/2,g=x.createRadialGradient(m,m,0,m,m,m);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,255,255,.55)');g.addColorStop(.5,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,n,n);for(const r of[0,Math.PI/2]){x.save();x.translate(m,m);x.rotate(r);x.scale(1,.09);const l=x.createRadialGradient(0,0,0,0,0,m);l.addColorStop(0,'rgba(255,255,255,1)');l.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=l;x.beginPath();x.arc(0,0,m,0,TAU);x.fill();x.restore();}});
+const waveTex=fxTex(256,(x,n)=>{const m=n/2,g=x.createRadialGradient(m,m,0,m,m,m);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.55,'rgba(255,255,255,.06)');g.addColorStop(.8,'rgba(255,255,255,.3)');g.addColorStop(.93,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n);});
+const runeTex=fxTex(256,(x,n)=>{const m=n/2;x.strokeStyle='#fff';x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(m,m,m-4,0,TAU);x.fill();
+  x.lineWidth=6;x.beginPath();x.arc(m,m,m-6,0,TAU);x.stroke();x.lineWidth=3;x.beginPath();x.arc(m,m,m-26,0,TAU);x.stroke();x.beginPath();x.arc(m,m,m*.42,0,TAU);x.stroke();
+  x.lineWidth=2.5;for(let k=0;k<2;k++){x.beginPath();for(let i=0;i<=3;i++){const a=k*Math.PI/3+i/3*TAU-Math.PI/2;const px=m+Math.cos(a)*(m-28),py=m+Math.sin(a)*(m-28);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}
+  x.font='bold 18px serif';x.textAlign='center';x.textBaseline='middle';const R='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ';for(let i=0;i<16;i++){const a=i/16*TAU;x.save();x.translate(m+Math.cos(a)*(m-16),m+Math.sin(a)*(m-16));x.rotate(a+Math.PI/2);x.fillStyle='#fff';x.fillText(R[i],0,0);x.restore();}});
+const slashTex=fxTex(128,(x,n)=>{const d=x.createImageData(n,n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=i/(n-1),v=j/(n-1);   // u : le long de l'arc, v : du centre vers le bord
+    const tip=Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),.7)*(.35+.65*u),edge=Math.pow(v,2.4),core=Math.max(0,1-Math.abs(v-.9)*9);const a=Math.min(1,tip*(edge*1.5+core*1.6+.12));const w=Math.min(255,180+core*75)|0,o=(j*n+i)*4;d.data[o]=w;d.data[o+1]=w;d.data[o+2]=w;d.data[o+3]=a*255;}x.putImageData(d,0,0);});
+const scorchTex=fxTex(128,(x,n)=>{const m=n/2,g=x.createRadialGradient(m,m,0,m,m,m);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.6,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+  x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=2;for(let k=0;k<9;k++){const a=k/9*TAU+Math.random()*.4;x.beginPath();x.moveTo(m,m);let px=m,py=m;for(let j=1;j<6;j++){px=m+Math.cos(a+rnd(.25))*j*11;py=m+Math.sin(a+rnd(.25))*j*11;x.lineTo(px,py);}x.stroke();}});
+const fxL=new THREE.PointLight(0xffffff,0,13,1.6);fxL.position.y=1.6;scene.add(fxL);   // une seule lumière d'éclair, toujours présente (en ajouter en cours de partie ferait ramer)
+function flashLight(pos,c,k=1){if(fxL.intensity>k*2.2)return;fxL.color.setHex(c);fxL.position.x=pos.x;fxL.position.z=pos.z;fxL.intensity=k*2.4;}
+function spawnP(pos,c,vel,life,size,grav=0,tex){if(parts.length>420)return;
+  const s=pool.pop()||new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  const t=tex||(Math.random()<.3?sparkTex:glowTex);if(s.material.map!==t)s.material.map=t;s.material.rotation=Math.random()*TAU;
+  s.material.color.setHex(c);s.position.copy(pos);s.scale.setScalar(size);scene.add(s);parts.push({s,v:vel,life,max:life,size,grav,spin:t===sparkTex?rnd(6):0});}
+function burst(pos,c,n,sp,y=1,size=.55,life=.55){for(let i=0;i<n;i++)spawnP(new V3(pos.x,y,pos.z),c,new V3(rnd(sp),Math.random()*sp*.6,rnd(sp)),life*(.6+Math.random()*.6),size*(.6+Math.random()*.8),4);
+  const hot=Math.ceil(n/5);for(let i=0;i<hot;i++)spawnP(new V3(pos.x,y,pos.z),0xffffff,new V3(rnd(sp*1.3),Math.random()*sp*.8,rnd(sp*1.3)),life*.5,size*.45,6,sparkTex);   // éclats blancs
+  spawnP(new V3(pos.x,y,pos.z),c,new V3(0,0,0),Math.min(.25,life*.5),size*(2+n/12),0,glowTex);   // éclair au centre
+  if(n>=24)flashLight({x:pos.x,z:pos.z},c,Math.min(1.4,n/30));}
+function ringFx(pos,r0,r1,c,dur,y=.06){const m=add(waveGeo,new THREE.MeshBasicMaterial({map:waveTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),pos.x,y,pos.z);m.rotation.x=-Math.PI/2;
+  fx.push({m,t:0,dur,upd:k=>{const r=r0+(r1-r0)*(1-(1-k)**3);m.scale.set(r,r,1);m.material.opacity=Math.pow(1-k,1.3)*1.2;}});}
+const waveGeo=new THREE.PlaneGeometry(2,2);
+function arcGeo(r0,r1,a0,a1,n){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++){const t=i/n,a=a0+(a1-a0)*t;p.push(Math.cos(a)*r0,Math.sin(a)*r0,0,Math.cos(a)*r1,Math.sin(a)*r1,0);uv.push(t,0,t,1);}
+  for(let i=0;i<n;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);return g;}
+const slashGeo=arcGeo(.9,2.9,-Math.PI/2-1.15,-Math.PI/2+1.15,28);
 function slashFx(e,dir,c){const g=new THREE.Group();g.position.set(e.pos.x,1.05,e.pos.z);g.rotation.y=Math.atan2(dir.x,dir.z);scene.add(g);
-  const m=add(slashGeo,addMat(c),0,0,0,g);m.rotation.x=-Math.PI/2;
-  fx.push({m:g,mat:m.material,t:0,dur:.22,upd:k=>{m.material.opacity=(1-k)*.9;g.scale.setScalar(.8+k*.35);}});}
+  const mat=new THREE.MeshBasicMaterial({map:slashTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const m=add(slashGeo,mat,0,0,0,g);m.rotation.x=-Math.PI/2;const m2=add(slashGeo,mat,0,.12,0,g);m2.rotation.x=-Math.PI/2;m2.scale.setScalar(.9);   // deux lames décalées : plus d'épaisseur
+  for(let i=0;i<5;i++){const a=rnd(1.1),r=1.8+Math.random()*1.1;spawnP(new V3(e.pos.x+Math.sin(g.rotation.y+a)*r,1.05,e.pos.z+Math.cos(g.rotation.y+a)*r),c,new V3(dir.x*3+rnd(1),Math.random()*1.5,dir.z*3+rnd(1)),.3,.35,3,sparkTex);}
+  fx.push({m:g,mat,t:0,dur:.24,upd:k=>{mat.opacity=Math.min(1,Math.pow(1-k,1.2)*1.4);g.scale.setScalar(.8+k*.4);m.rotation.z=-k*.5;m2.rotation.z=-k*.3;}});}
+function scorch(p,r,dur=2.2){const m=add(waveGeo,new THREE.MeshBasicMaterial({map:scorchTex,transparent:true,depthWrite:false,opacity:.8}),p.x,.025,p.z);m.rotation.set(-Math.PI/2,0,Math.random()*TAU);m.scale.set(r,r,1);
+  fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.8*(1-k*k);}});}
+function runeCircle(m,c){m.material.map=runeTex;m.material.color.setHex(c);m.material.needsUpdate=true;}
 const orbGeo=G.sph(.24,12,10),orbMat=new THREE.MeshBasicMaterial({color:0xe2c4ff});
 let shake=0,hitstop=0;
 /* ---------- sons (synthétisés, aucun fichier) ---------- */
@@ -114,8 +140,8 @@ Object.assign(ACT,{
     s1(e,d){anim(e,'nova',.4);for(let k=0;k<e.mod.souls;k++){const a=Math.atan2(d.x,d.z)+(k-(e.mod.souls-1)/2)*.5,dd=new V3(Math.sin(a),0,Math.cos(a));
       const m=add(G.sph(.22,10,8),soulMat,e.pos.x+dd.x*.8,1.4,e.pos.z+dd.z*.8);projs.push({m,d:dd,sp:11,left:18,owner:e,dmg:13,col:0x9fffc0,trail:1,hitS:new Set(),homing:true});}},
     s2(e,d,aim){anim(e,'cast',.4);const dist=Math.min(11,flat(e.pos,aim)),p=new V3(e.pos.x+d.x*dist,0,e.pos.z+d.z*dist),r=3*e.mod.s2R;
-      const tel=add(new THREE.CircleGeometry(1,40),addMat(0x5dff7a),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;
-      fx.push({m:tel,t:0,dur:.7,upd:k=>{tel.scale.setScalar(r*(.3+.7*k));tel.material.opacity=.12+k*.35;},end:()=>{
+      const tel=add(new THREE.CircleGeometry(1,40),addMat(0x5dff7a),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;runeCircle(tel,0x5dff7a);
+      fx.push({m:tel,t:0,dur:.7,upd:k=>{tel.scale.setScalar(r*(.3+.7*k));tel.rotation.z=-k*2.5;tel.material.opacity=.25+k*.55;if(Math.random()<.5)spawnP(new V3(p.x+rnd(r*.7),.1,p.z+rnd(r*.7)),0x5dff7a,new V3(0,2.2,0),.5,.45);},end:()=>{
         ringFx(p,.4,r,0x5dff7a,.45);burst(p,0x4dff7a,30,6,.6,.7,.6);let got=0;
         for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(o.pos,p)<r){const before=o.hp;hit(e,o,28*e.mod.s2Dmg,{slow:1.8*e.mod.slowM});got+=Math.max(0,before-Math.max(0,o.hp));}
         if(got&&!e.dead){const n=Math.round(got*.5);e.hp=Math.min(e.maxHp,e.hp+n);floatText(e,'+'+n,'#6dff9a');}}});}}});
@@ -129,11 +155,11 @@ const daggerMat=new THREE.MeshBasicMaterial({color:0x9dff8a});
 function away(e,o){const v=new V3(o.pos.x-e.pos.x,0,o.pos.z-e.pos.z);return v.lengthSq()<.001?new V3(1,0,0):v.normalize();}
 function anim(e,type,dur){e.animT=dur;e.animD=dur;e.animType=type;}
 function meteor(e,p){const r=3.2*e.mod.s1R;
-  const tel=add(new THREE.CircleGeometry(3,40),addMat(0xff4a2a),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;
-  const ball=add(G.sph(.6,14,10),new THREE.MeshBasicMaterial({color:0xffb050}),p.x-4,14,p.z+3);
-  fx.push({m:tel,t:0,dur:.8,upd:k=>{tel.scale.setScalar((.25+k*.75)*r/3);tel.material.opacity=.15+k*.3;ball.position.set(p.x-4*(1-k),14*(1-k)+.5,p.z+3*(1-k));
-    if(Math.random()<.8)spawnP(ball.position,0xff8a30,new V3(rnd(.5),1,rnd(.5)),.4,1.1);},
-    end:()=>{scene.remove(ball);ball.geometry.dispose();ball.material.dispose();sfx('boom',e);
+  const tel=add(new THREE.CircleGeometry(3,40),addMat(0xff4a2a),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;runeCircle(tel,fxc(e,0xff5a2a));
+  const ball=add(G.sph(.6,14,10),new THREE.MeshBasicMaterial({color:0xfff0c0}),p.x-4,14,p.z+3);const bg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:fxc(e,0xff7a20),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));bg.scale.setScalar(4);ball.add(bg);
+  fx.push({m:tel,t:0,dur:.8,upd:k=>{tel.scale.setScalar((.25+k*.75)*r/3);tel.rotation.z=k*2;tel.material.opacity=.25+k*.55;ball.position.set(p.x-4*(1-k),14*(1-k)+.5,p.z+3*(1-k));
+    spawnP(ball.position,fxc(e,0xff8a30),new V3(rnd(.5),1,rnd(.5)),.45,1.4);if(Math.random()<.6)spawnP(ball.position,0xffe0a0,new V3(rnd(2),rnd(2),rnd(2)),.3,.4,0,sparkTex);},
+    end:()=>{scene.remove(ball);ball.geometry.dispose();ball.material.dispose();bg.material.dispose();sfx('boom',e);scorch(p,r*1.1);flashLight(p,fxc(e,0xff7a30),1.8);
       ringFx(p,.5,r+.4,fxc(e,0xff7a30),.5);burst(p,fxc(e,0xff6a20),44,9,.8,.9,.7);burst(p,0xffd080,16,5,.5,.6,.5);
       if(player&&flat(player.pos,p)<9)shake=.35;
       for(const o of ents)if(o!==e&&!o.dead&&flat(p,o.pos)<r)hit(e,o,48*e.mod.s1Dmg,{kb:away({pos:p},o),kbF:1.5});}});}
@@ -436,16 +462,20 @@ function separate(){for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j+
 function updProj(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i],m=p.m;
   if(p.homing){let best=null,bd=9;for(const o of ents)if(o.team!==p.owner.team&&!o.dead&&!hiddenFrom(o,p.owner)){const d=flat(m.position,o.pos);if(d<bd){bd=d;best=o;}}
     if(best){const want=new V3(best.pos.x-m.position.x,0,best.pos.z-m.position.z).normalize();p.d.lerp(want,1-Math.exp(-5*dt)).normalize();}}
+  if(!p.gl){p.gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:p.col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));p.gl.scale.setScalar(p.trail<1?1.1:2.2);m.add(p.gl);}   // halo autour du projectile
   m.position.addScaledVector(p.d,p.sp*dt);p.left-=p.sp*dt;
   if(Math.random()<p.trail)spawnP(m.position,p.col,new V3(rnd(.4),rnd(.4),rnd(.4)),.3,.6);
+  if(Math.random()<p.trail*.6)spawnP(m.position.clone().addScaledVector(p.d,-.3),0xffffff,new V3(rnd(.6),rnd(.6),rnd(.6)),.22,.28,0,sparkTex);
   let dead=p.left<=0||Math.hypot(m.position.x,m.position.z)>R;
   if(CARTES.hitsObst(OBST,m.position.x,m.position.z))dead=true;
   if(!dead)for(const o of ents)if(o.team!==p.owner.team&&!o.dead&&!p.hitS.has(o)&&flat(m.position,o.pos)<.35+o.rad){p.hitS.add(o);hit(p.owner,o,p.dmg,{kb:p.d,kbF:.4,slow:p.slow,poison:p.poison,drain:p.drain});
     if(!p.pierce){dead=true;break;}burst(m.position,p.col,8,3,m.position.y,.5,.3);}
-  if(dead){burst(m.position,p.col,10,4,m.position.y,.5,.35);scene.remove(m);projs.splice(i,1);}}}
+  if(dead){burst(m.position,p.col,10,4,m.position.y,.5,.35);ringFx({x:m.position.x,z:m.position.z},.2,1.1,p.col,.22,m.position.y);scene.remove(m);if(p.gl)p.gl.material.dispose();projs.splice(i,1);}}}
 function updFx(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){scene.remove(p.s);pool.push(p.s);parts.splice(i,1);continue;}
-    p.s.position.addScaledVector(p.v,dt);p.v.y-=p.grav*dt;const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.size*(.4+k*.6));}
+    p.s.position.addScaledVector(p.v,dt);p.v.y-=p.grav*dt;if(p.spin)p.s.material.rotation+=p.spin*dt;const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.size*(.4+k*.6));}
+  fxL.intensity=Math.max(0,fxL.intensity-dt*9);
+  if(kitFlames.length)kitTick(performance.now()/1000);
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);
     if(k>=1){scene.remove(f.m);(f.mat||f.m.material).dispose();if(f.end)f.end();fx.splice(i,1);}}}
 function hud(){if(!player)return;const e=player;
