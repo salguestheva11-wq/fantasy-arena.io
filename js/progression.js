@@ -48,7 +48,7 @@ function spawnMon(kind){const M=MON[kind],w=coop.wave,pl=save.prog[chosen].lvl,e
   burst(e.pos,0x9a4aff,24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}
 function coopTick(dt){const c=coop;
   if(ents.filter(e=>e.team==='hero').every(e=>e.dead)){endGame(false);return;}
-  if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : un Seigneur démon arrive !`,2.5);}}return;}
+  if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : le Roi squelette arrive !`,2.5);}}return;}
   if(c.queue.length){c.spawnT-=dt;if(c.spawnT<=0){c.spawnT=.45;spawnMon(c.queue.shift());}}
   else if(!ents.some(e=>e.monster)){c.cleared=c.wave;qEv('wave',c.cleared);if(c.wave>=WAVES){endGame(true);return;}
     c.pause=3;banner(`Vague ${c.wave} repoussée !`,2);sfx('kill');for(const e of ents)if(!e.dead)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3);}}

@@ -102,7 +102,7 @@ function loadModel(key){const M=MODELS[key];if(!M||M.gltf||M.loading||M.failed||
   new THREE.GLTFLoader().load(M.url,g=>{M.gltf=g;M.loading=false;
     const box=new THREE.Box3();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isSkinnedMesh)box.expandByObject(o);});   // taille du corps seul (sans armes ni chapeau)
     M.scale=M.height/Math.max(.01,box.max.y-box.min.y);
-    for(const H of M.waiting)attachModel(H,M);M.waiting=[];modelLoaded(key);},
+    for(const H of M.waiting)H.mon?H.mon():attachModel(H,M);M.waiting=[];modelLoaded(key);},
   undefined,err=>{M.failed=true;M.loading=false;M.waiting=[];console.warn('Modèle 3D introuvable :',M.url,err);});}
 function useModel(H){const V=HERO_MODEL[H.cls],M=V&&MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
   if(M.gltf)attachModel(H,M);else{M.waiting.push(H);loadModel(V.m);}}
@@ -197,6 +197,7 @@ function playClip(A,k,fade,once,dur){const a=A.acts[k];if(!a)return;
   A.cur=a;A.k=k;}
 /* Choisit l'animation d'après l'état du personnage (appelé à chaque image par updEnt). */
 function heroAnimate(e,dt){const A=e.h.anim;
+  if(A.hold>0&&!e.dead){A.hold-=dt;A.mixer.update(dt);return;}   // le squelette sort de terre
   if(e.dead){if(!A.dead){A.dead=true;playClip(A,'death',.1,true,.8);}}
   else{
     if(A.dead){A.dead=false;A.mixer.stopAllAction();A.cur=null;A.k=null;playClip(A,'idle',0);}
@@ -210,7 +211,7 @@ function heroAnimate(e,dt){const A=e.h.anim;
 /* Quand un modèle arrive, on refait les portraits du menu qui l'utilisent. */
 function modelLoaded(key){if(typeof PCACHE!=='undefined'){for(const c in HERO_MODEL)if(HERO_MODEL[c].m===key)for(const k in PCACHE)if(k.startsWith(c+'|'))delete PCACHE[k];
   if(typeof renderPortraits==='function'&&typeof save!=='undefined')try{renderPortraits();if(typeof renderCards==='function'&&$('#tree'))renderCards();}catch(err){}}}
-for(const k in MODELS)loadModel(k);   // on commence les téléchargements dès le démarrage
+for(const k in MODELS)if(!MODELS[k].mon)loadModel(k);   // on commence les téléchargements dès le démarrage
 
 /* Paliers d'apparence. Niv. 15 et 30 demandent d'avoir choisi une voie (sinon on reste au palier précédent). */
 const RANKS=['Novice','Aguerri','Vétéran','Champion','Légende'],TIER_L=[1,10,15,30,40],
@@ -288,9 +289,9 @@ function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicM
     case 'tengu':{wing(P.mk(0x111118),1.15,.75);const no=add(new THREE.ConeGeometry(.045,.3,8),P.mk(0xd9341e),0,2.1,.32,rig);no.rotation.x=Math.PI/2;
       add(new THREE.BoxGeometry(.3,.12,.06),P.mk(0xd9341e),0,2.14,.18,rig);if(P.bw&&P.bw.children[0])P.bw.children[0].material=gold;break;}}
   if(S.fx&&H.specCol==null){H.specCol=S.fx;H.specRate=.12;}}
-const MON={imp:{n:'Diablotin',hp:70,speed:6,dmg:9,range:1.6,cd:1.1,scale:.8,col:0x6a2a8a},
-  brute:{n:'Brute',hp:180,speed:4.3,dmg:17,range:2,cd:1.6,scale:1.25,col:0x8a3a2a},
-  boss:{n:'Seigneur démon',hp:1300,speed:4,dmg:24,range:2.6,cd:1.5,scale:2.1,col:0x3a1a4a}};
+const MON={imp:{n:'Squelette',hp:70,speed:6,dmg:9,range:1.6,cd:1.1,scale:.8,col:0x6a2a8a},
+  brute:{n:'Squelette guerrier',hp:180,speed:4.3,dmg:17,range:2,cd:1.6,scale:1.25,col:0x8a3a2a},
+  boss:{n:'Roi squelette',hp:1300,speed:4,dmg:24,range:2.6,cd:1.5,scale:2.1,col:0x3a1a4a}};
 function makeMonster(kind){const M=MON[kind],root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
   const mk=(c,o)=>{const m=std(c,o);mats.push(m);return m;};
   const body=mk(M.col,{roughness:.55}),belly=mk(0xc98a6a),horn=mk(0xe8dcc0,{roughness:.4}),dark=mk(0x1c1420),eye=new THREE.MeshBasicMaterial({color:kind==='boss'?0xff3a2a:0xffe14a});
@@ -306,4 +307,32 @@ function makeMonster(kind){const M=MON[kind],root=new THREE.Group(),rig=new THRE
   if(kind==='boss'){add(new THREE.TorusGeometry(.32,.06,6,16),mk(0xd9a93c,{metalness:.8,roughness:.3}),0,1.72,0,rig).rotation.x=Math.PI/2;}
   const blob=add(blobGeo,blobMat,0,.02,0,root);blob.rotation.x=-Math.PI/2;
   const fr=add(footGeo,addMat(0xff5a4a),0,.04,0,root);fr.material.opacity=.7;fr.rotation.x=-Math.PI/2;
-  root.scale.setScalar(M.scale);return {root,rig,legs,arms,mats,orb:null};}
+  root.scale.setScalar(M.scale);const H={root,rig,legs,arms,mats,orb:null,kind};if(MON_MODEL[kind])useMonModel(H);return H;}
+
+/* ---------- monstres du mode Coop en squelettes 3D (pack KayKit Skeletons) ----------
+   Ils sortent de terre en apparaissant et tombent en morceaux en mourant. Si un modèle ne charge pas, le monstre simple reste. */
+Object.assign(MODELS,{skel_minion:{url:'assets/models/skel_minion.glb'},skel_warrior:{url:'assets/models/skel_warrior.glb'},skel_mage:{url:'assets/models/skel_mage.glb'}});
+for(const k of['skel_minion','skel_warrior','skel_mage'])Object.assign(MODELS[k],{gltf:null,waiting:[],loading:false,failed:false,height:2.3,mon:true});
+setTimeout(()=>{for(const k of['skel_minion','skel_warrior','skel_mage'])loadModel(k);loadWeapons();},4000);   // téléchargés peu après les héros, avant la première partie en Coop
+const SKEL_CLIPS={idle:'Idle_Combat',run:'Running_A',stun:'Hit_A',death:'Death_C_Skeletons',spawn:'Spawn_Ground_Skeletons'};
+const MON_MODEL={imp:{m:'skel_minion',r:'Skeleton_Blade',clips:{slash:'1H_Melee_Attack_Chop'}},
+  brute:{m:'skel_warrior',r:'Skeleton_Axe',l:'Skeleton_Shield_Small_A',clips:{slash:'1H_Melee_Attack_Slice_Horizontal'}},
+  boss:{m:'skel_mage',r:'Skeleton_Staff',clips:{slash:'2H_Melee_Attack_Chop',nova:'Spellcast_Summon'},eyes:0xff3a2a,aura:0xb050ff}};
+const WEAP={g:null,wait:[],loading:false};
+function loadWeapons(){if(WEAP.g||WEAP.loading||!THREE.GLTFLoader)return;WEAP.loading=true;
+  new THREE.GLTFLoader().load('assets/models/skel_weapons.glb',g=>{WEAP.g={};g.scene.traverse(o=>{if(o.isMesh)WEAP.g[o.name]=o;});for(const f of WEAP.wait)f();WEAP.wait=[];},undefined,()=>{WEAP.loading=false;});}
+function useMonModel(H){const V=MON_MODEL[H.kind],M=MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+  const go=()=>attachMon(H,M);if(M.gltf)go();else{M.waiting.push({mon:go});loadModel(V.m);}}
+function attachMon(H,M){const V=MON_MODEL[H.kind];if(H.dead0)return;
+  const obj=THREE.SkeletonUtils.clone(M.gltf.scene);obj.scale.setScalar(M.scale);
+  obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();H.mats.push(o.material);o.frustumCulled=false;
+    if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes});}}});   // yeux rouges du Roi squelette
+  H.rig.visible=false;H.root.add(obj);H.model=obj;
+  const arm=()=>{for(const [side,bone] of [['r','handslotr'],['l','handslotl']]){const n=V[side],b=obj.getObjectByName(bone);if(!n||!b||!WEAP.g[n])continue;
+      const w=new THREE.Mesh(WEAP.g[n].geometry,WEAP.g[n].material.clone());H.mats.push(w.material);w.frustumCulled=false;b.add(w);}};
+  if(WEAP.g)arm();else{WEAP.wait.push(arm);loadWeapons();}
+  if(V.aura){const a=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({map:glowTex,color:V.aura,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));a.rotation.x=-Math.PI/2;a.position.y=.06;H.root.add(a);}   // lueur violette au sol sous le Roi
+  const mixer=new THREE.AnimationMixer(obj),acts={},clips=Object.assign({},SKEL_CLIPS,V.clips);
+  for(const k in clips){const c=THREE.AnimationClip.findByName(M.gltf.animations,clips[k]);if(c)acts[k]=mixer.clipAction(c);}
+  H.anim={mixer,acts,k:null,cur:null,lastT:0,dead:false,hold:0};
+  if(acts.spawn){playClip(H.anim,'spawn',0,true,1.1);H.anim.hold=1.1;}else playClip(H.anim,'idle',0);mixer.update(0);}

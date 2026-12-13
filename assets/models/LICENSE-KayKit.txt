@@ -33,3 +33,4 @@
 	http://twitter.com/KayLousberg
 assets/models/dungeon.glb : pièces du pack « KayKit Dungeon Remastered 1.0 » de Kay Lousberg (kaylousberg.com), même licence CC0.
 assets/models/nature.glb : pièces du pack « KayKit Medieval Hexagon Pack 1.0 » de Kay Lousberg, même licence CC0.
+assets/models/skel_*.glb : personnages et armes du pack « KayKit Character Pack Skeletons 1.0 » de Kay Lousberg, même licence CC0.
