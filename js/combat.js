@@ -476,6 +476,7 @@ function updFx(dt){
     p.s.position.addScaledVector(p.v,dt);p.v.y-=p.grav*dt;if(p.spin)p.s.material.rotation+=p.spin*dt;const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.size*(.4+k*.6));}
   fxL.intensity=Math.max(0,fxL.intensity-dt*9);
   if(kitFlames.length)kitTick(performance.now()/1000);
+  if(BUSHG.length)bushTick(performance.now()/1000,dt);
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);
     if(k>=1){scene.remove(f.m);(f.mat||f.m.material).dispose();if(f.end)f.end();fx.splice(i,1);}}}
 function hud(){if(!player)return;const e=player;

@@ -134,7 +134,7 @@ function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-
   return [f(h+1/3),f(h),f(h-1/3)];}
 const hexHsl=c=>rgb2hsl(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
 function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
-  try{const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(src.image,0,0,N,N);
+  try{const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(src.image,0,0,N,N);
     const img=x.getImageData(0,0,N,N),p=img.data,C=hexHsl(col.cloth),T=hexHsl(col.trim),M=col.met!=null?hexHsl(col.met):null;
     const cl=v=>Math.min(.96,Math.max(.03,v));
     for(let i=0;i<p.length;i+=4){const [h,s,l]=rgb2hsl(p[i]/255,p[i+1]/255,p[i+2]/255);let o=null;

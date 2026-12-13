@@ -18,10 +18,12 @@ $('#ctl').textContent=touch?'Commandes : joystick à gauche de l\'écran, bouton
 const wrap=$('#game');
 /* Fluidité : sur téléphone, éclairage plus léger, pas d'anticrénelage sur les écrans haute densité,
    et résolution ajustée en continu pour garder 60 images/s (voir gfxTick). */
-const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?1.6:2),PR_MIN=touch?.8:1;
-const renderer=new THREE.WebGLRenderer({antialias:!touch||devicePixelRatio<2,powerPreference:'high-performance'});
-renderer.setPixelRatio(PR_MAX);
-let gfx={pr:PR_MAX,acc:0,n:0,good:0,prevPr:0,prevAvg:0,capT:0,skip:2};
+// Téléphone : on démarre à 2 pixels par point (net sur les écrans très denses) et on monte jusqu'à 2,4 si le téléphone suit ;
+// l'anticrénelage (bords lisses) est activé partout : sur les puces de téléphone il ne coûte presque rien.
+const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?2.4:2),PR_MIN=touch?1:1,PR_START=Math.min(PR_MAX,2);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(PR_START);
+let gfx={pr:PR_START,acc:0,n:0,good:0,prevPr:0,prevAvg:0,capT:0,skip:2};
 function gfxTick(dt){if(document.hidden)return;gfx.acc+=dt;gfx.n++;if(gfx.acc<1.5)return;
   const avg=gfx.acc/gfx.n*1000;gfx.acc=0;gfx.n=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-1.5);
   // Baisse sans effet : l'écran est bridé (mode économie d'énergie, 30 images/s) → on revient en arrière.
@@ -111,13 +113,36 @@ function wallMesh(th,o){const len=Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,g=new TH
   if(th.pillar==='bamboo'){for(let x=-len/2+.25;x<len/2;x+=.42){const h=2.6+Math.random()*1.6;add(new THREE.CylinderGeometry(.16,.18,h,7),std(0x8ab84f,{roughness:.6}),x,h/2,(Math.random()-.5)*.3,g);}add(new THREE.BoxGeometry(len,.12,.14),std(0x5a3a22),0,1.4,0,g);}
   else{add(new THREE.BoxGeometry(len,1.5,o.r*2),m,0,.75,0,g);add(new THREE.BoxGeometry(len+.1,.18,o.r*2+.18),cap,0,1.56,0,g);
     if(th.pillar==='lacquer')for(const sx of[-1,1])add(new THREE.CylinderGeometry(.22,.22,.5,8),lanternM,sx*(len/2-.3),1.9,0,g);}}
-function bushMesh(th,b){const g=new THREE.Group();g.position.set(b.x,0,b.z);mapG.add(g);const m=std(th.bush,{map:bushTex,roughness:1});
-  const n=Math.round(b.r*4);for(let k=0;k<n;k++){const a=Math.random()*TAU,d=Math.random()*b.r*.75,s=.55+Math.random()*.5;
-    const c=add(G2.ico(s),m,Math.cos(a)*d,s*.55,Math.sin(a)*d,g);c.scale.y=.8;}
-  const ring=add(new THREE.RingGeometry(b.r-.08,b.r,40),addMat(th.glow),0,.04,0,g);ring.rotation.x=-Math.PI/2;ring.material.opacity=.18;}
+/* Buissons dans le style des modèles KayKit : boules de feuillage lisses, plus claires en haut, avec fleurs, braises ou neige selon la carte.
+   Ils bougent doucement au vent et frémissent quand quelqu'un passe dedans. */
+const BUSH_STYLE={temple:{c:[0x23703a,0x4fa846],deco:'flowers',dc:[0xff7ab0,0xffe066,0xffffff]},bambou:{c:[0x1d7a34,0x5cc040],deco:'flowers',dc:[0xffe066,0xffffff]},
+  volcan:{c:[0x4a2a22,0x8a4a2c],deco:'embers',dc:[0xff6a1a,0xffa040]},neige:{c:[0x1f5a52,0x3f8f7a],deco:'snow',dc:[0xffffff]}};
+const bushGeo=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position,col=new Float32Array(p.count*3);   // boule à facettes un peu bosselée, foncée en bas et claire en haut
+  const j=(x,y,z)=>{const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return 1+(h-Math.floor(h)-.5)*.28;};
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=j(Math.round(x*100),Math.round(y*100),Math.round(z*100));p.setXYZ(i,x*k,y*k,z*k);
+    const t=Math.min(1,Math.max(0,(y+.8)/1.6)),v=.45+.55*t;col[i*3]=col[i*3+1]=col[i*3+2]=v;}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;})();
+const capGeo=new THREE.SphereGeometry(1.04,10,4,0,TAU,0,Math.PI*.27),dotGeo=new THREE.IcosahedronGeometry(1,1);
+const bushMats={};function bushMat(c){return bushMats[c]||(bushMats[c]=std(c,{vertexColors:true,flatShading:true,roughness:.9}));}
+const BUSHG=[];
+function bushMesh(th,b){const st=BUSH_STYLE[mapId]||BUSH_STYLE.temple,g=new THREE.Group();g.position.set(b.x,0,b.z);mapG.add(g);
+  let seed=Math.round(b.x*31+b.z*17)+999;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const n=Math.round(b.r*3.2)+2,blobs=[];
+  for(let k=0;k<n;k++){const a=k/n*TAU+rr()*.6,d=k===0?0:b.r*(.35+rr()*.4),s=(k===0?1:.65+rr()*.35)*Math.min(1.25,b.r*.5);
+    const x=Math.cos(a)*d,z=Math.sin(a)*d,y=s*.55,m=add(bushGeo,bushMat(rr()<.5?st.c[0]:st.c[1]),x,y,z,g);m.scale.set(s,s*.85,s);m.rotation.y=rr()*TAU;blobs.push([x,y,z,s]);
+    if(st.deco==='snow'){const c=add(capGeo,std(0xf4fbff,{roughness:.6,flatShading:true}),x,y+s*.08,z,g);c.scale.set(s,s*.85,s);}}
+  if(st.deco!=='snow')for(let k=0;k<Math.round(b.r*4);k++){const [x,y,z,s]=blobs[Math.floor(rr()*blobs.length)],a=rr()*TAU,h=.35+rr()*.55;   // petites fleurs ou braises sur le dessus
+    const px=x+Math.cos(a)*s*.62*Math.sqrt(1-h*h),pz=z+Math.sin(a)*s*.62*Math.sqrt(1-h*h),c=st.dc[k%st.dc.length];
+    const mat=st.deco==='embers'?new THREE.MeshBasicMaterial({color:c}):std(c,{roughness:.5});const f=add(dotGeo,mat,px,y+h*s*.85,pz,g);f.scale.setScalar(st.deco==='embers'?.07:.09);}
+  const ring=add(new THREE.RingGeometry(b.r-.08,b.r,40),addMat(th.glow),0,.04,0,g);ring.rotation.x=-Math.PI/2;ring.material.opacity=.14;
+  BUSHG.push({g,b,ph:rr()*9,shake:0});}
+function bushTick(t,dt){for(const B of BUSHG){if(B.g.parent!==mapG)continue;
+    if(typeof ents!=='undefined')for(const e of ents)if(!e.dead&&e.vel&&e.vel.lengthSq()>1&&Math.hypot(e.pos.x-B.b.x,e.pos.z-B.b.z)<B.b.r){B.shake=Math.min(1,B.shake+dt*6);
+        if(Math.random()<dt*6)spawnP(new THREE.Vector3(e.pos.x,.8,e.pos.z),(BUSH_STYLE[mapId]||BUSH_STYLE.temple).c[1],new THREE.Vector3((Math.random()-.5)*2,1.4,(Math.random()-.5)*2),.5,.22,3);}   // feuilles qui volent
+    B.shake=Math.max(0,B.shake-dt*2);const w=Math.sin(t*1.3+B.ph)*.025+Math.sin(t*22+B.ph)*.06*B.shake;B.g.rotation.z=w;B.g.rotation.x=w*.6;B.g.scale.y=1+Math.sin(t*1.7+B.ph)*.02;}}
 const G2={ico:s=>new THREE.IcosahedronGeometry(s,0)};
 function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MAPS[id],th=M.theme;
-  while(mapG.children.length)mapG.remove(mapG.children[0]);
+  while(mapG.children.length)mapG.remove(mapG.children[0]);BUSHG.length=0;
   OBST.length=0;OBST.push(...CARTES.obstaclesOf(id));BUSHES.length=0;BUSHES.push(...CARTES.bushesOf(id));
   const K=KIT.ready&&KIT_MAPS[id];baseDeco.visible=wall.visible=rimTop.visible=!K;floorMesh.visible=!K||!!K.floor;   // vrai booléen : three.js ne cache un objet que si visible vaut exactement false
   buildKit(K?id:null);
@@ -150,6 +175,7 @@ function rockRim(put,rr,v){const n=46;for(let k=0;k<n;k++){const a=(k+.5)/n*TAU,
 // murets de pierre à la taille exacte des collisions
 function rockWalls(put,rr,v){for(const o of OBST)if(o.kind!=='pillar'){const len=Math.hypot(o.bx-o.ax,o.bz-o.az),n=Math.max(2,Math.round(len/1.3)+1),w=(o.r*2+.35)/.34;   // rangée de gros rochers le long du muret
   for(let i=0;i<n;i++){const t=i/(n-1);put((i%2?'rock_single_C':'rock_single_D')+v,o.ax+(o.bx-o.ax)*t,-.05,o.az+(o.bz-o.az)*t,rr()*TAU,0,w*(.9+rr()*.25),6.5+rr()*2,w*(.9+rr()*.25));}}}
+const camSide=a=>Math.sin(a)>.25;   // la caméra regarde vers -z : ce qui est du côté +z passe devant elle
 function scatter(put,rr,names,n,r0,r1,s0,s1,v=''){for(let k=0;k<n;k++){const a=rr()*TAU,r=r0+rr()*(r1-r0);put(names[k%names.length]+v,Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,s0+rr()*(s1-s0));}}
 
 function kitTemple(put,rr){
@@ -176,9 +202,9 @@ function kitTemple(put,rr){
 function kitBambou(put,rr){   // forêt : grands arbres, rochers, petit campement ; les bambous (obstacles) restent ceux du jeu
   rockRim(put,rr,'');
   const big=['trees_A_large','trees_B_large','trees_A_medium','trees_B_medium'];
-  for(let k=0;k<34;k++){const a=(k+rr()*.6)/34*TAU,r=26+rr()*8;put(big[k%4],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,4.2+rr()*1.4);}
-  for(let k=0;k<18;k++){const a=(k+rr()*.5)/18*TAU,r=R+4+rr()*2.5;put(k%2?'tree_single_A':'tree_single_B',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.2);}
-  for(let k=0;k<8;k++){const a=k/8*TAU+.2,r=40+rr()*4;put('hills_A_trees',Math.cos(a)*r,-.2,Math.sin(a)*r,rr()*TAU,9+rr()*3);}
+  for(let k=0;k<34;k++){const a=(k+rr()*.6)/34*TAU,r=26+rr()*8;if(camSide(a)&&r>29)continue;put(big[k%4],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,4.2+rr()*1.4);}
+  for(let k=0;k<18;k++){const a=(k+rr()*.5)/18*TAU,r=R+4+rr()*2.5;if(camSide(a))continue;put(k%2?'tree_single_A':'tree_single_B',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.2);}
+  for(let k=0;k<8;k++){const a=k/8*TAU+.2,r=40+rr()*4;if(camSide(a))continue;put('hills_A_trees',Math.cos(a)*r,-.2,Math.sin(a)*r,rr()*TAU,9+rr()*3);}
   scatter(put,rr,['rock_single_A','rock_single_B','rock_single_D'],16,R+2,R+6,4,6);
   const a=-Math.PI/2-.5,cx=Math.cos(a)*(R+3.6),cz=Math.sin(a)*(R+3.6);put('tent',cx,0,cz,face(a)+.4,4.2);put('flag_red',cx+2.4,0,cz+.8,0,5);
   put('resource_lumber',cx-2.6,0,cz+.6,.6,4);put('barrel',cx+1.6,0,cz+2.2,0,4.5);put('sack',cx-1.2,0,cz+2.4,1,5);kitFlame(cx+.2,.5,cz+2.6,.7);}
@@ -187,15 +213,15 @@ function kitVolcan(put,rr){   // cratère : pics de roche sombre, montagnes, cou
   rockRim(put,rr,'@ash');rockWalls(put,rr,'@ash');
   for(const o of OBST)if(o.kind==='pillar'){const s=o.r*2.25/1.8;put('mountain_C@ash',o.ax,0,o.az,rr()*TAU,0,s,s*1.3,s);
     const t=add(new THREE.TorusGeometry(o.r*1.08,.09,6,22),std(0xff6a2a,{emissive:0xff4a14,emissiveIntensity:1.4}),o.ax,.1,o.az,kitG);t.rotation.x=Math.PI/2;t.userData.own=1;kitGlow(o.ax,o.az,o.r*1.6,0xff5a1a,.25);}
-  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=33+rr()*6;put(k%2?'mountain_A@dark':'mountain_B@dark',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,8+rr()*4);}
+  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=33+rr()*6;if(camSide(a))continue;put(k%2?'mountain_A@dark':'mountain_B@dark',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,8+rr()*4);}
   scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D','rock_single_B'],22,R+2,R+9,4,7,'@ash');
   for(let k=0;k<10;k++){const a=(k+.5)/10*TAU+rr()*.3,r=R+3.5+rr()*4,x=Math.cos(a)*r,z=Math.sin(a)*r;kitGlow(x,z,1.4+rr()*1.4,0xff5a1a,.55);kitFlame(x,.4,z,.8);}
   put('rubble_large@ash',Math.cos(1)*(R+6),0,Math.sin(1)*(R+6),.5,.9);put('rubble_half@ash',Math.cos(3.6)*(R+5),0,Math.sin(3.6)*(R+5),2,1);}
 
 function kitNeige(put,rr){   // sommet : montagnes et sapins enneigés, rochers givrés, campement
   rockRim(put,rr,'@snow');rockWalls(put,rr,'@snow');
-  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=34+rr()*6;put(['mountain_A@snow','mountain_B@snow','mountain_C@snow'][k%3],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,9+rr()*4);}
-  for(let k=0;k<26;k++){const a=(k+rr()*.6)/26*TAU,r=R+4+rr()*7;put(k%3?'tree_single_B@snow':'trees_B_medium@snow',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.4);}
+  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=34+rr()*6;if(camSide(a))continue;put(['mountain_A@snow','mountain_B@snow','mountain_C@snow'][k%3],Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,9+rr()*4);}
+  for(let k=0;k<26;k++){const a=(k+rr()*.6)/26*TAU,r=R+4+rr()*7;if(camSide(a))continue;put(k%3?'tree_single_B@snow':'trees_B_medium@snow',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.4);}
   scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D'],16,R+2,R+7,4,6,'@snow');
   const a=Math.PI/2+.6,cx=Math.cos(a)*(R+4),cz=Math.sin(a)*(R+4);put('tent@snow',cx,0,cz,face(a),4.2);put('flag_red',cx-2.4,0,cz,0,5);put('weaponrack',cx+2.2,0,cz-.6,face(a),5);kitFlame(cx,.5,cz-2.4,.8);}
 
