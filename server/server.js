@@ -529,7 +529,7 @@ class Room {
   cast(e, slot) {
     if (e.dead || e.stun > 0 || e.dash || e.whirl > 0) return;
     const C = e.C; let cd, cost = 0;
-    if (slot === 'dodge') cd = C.dodge; else if (slot === 'atk') cd = C.atk; else { cd = C[slot][0]; cost = C[slot][1]; }
+    if (slot === 'dodge') cd = C.dodge; else if (slot === 'atk') cd = C.atk; else { cd = C[slot][0]; }   // plus d'énergie : seules les recharges comptent
     if (e.cd[slot] > 0 || e.en < cost) return;
     e.cd[slot] = cd; e.en -= cost;
     if (slot !== 'dodge') e.ghost = 0; // attaquer met fin à la protection de réapparition

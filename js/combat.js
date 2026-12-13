@@ -84,6 +84,24 @@ const ICON={
   volley:'<path d="M4 20L20 10M4 20L14 4M4 20L19 4"/><path d="M17 4h2v2"/>',
   snare:'<path d="M3 21L14 10M10 10h4v4"/><path d="M18 2v8M14 6h8M15.2 3.2l5.6 5.6M20.8 3.2l-5.6 5.6"/>'};
 const ICO={heart:'<path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/>',sword:'<path d="M5 19L18 6M14 5h5v5M7 12l5 5M4 20l2.5-2.5"/>',shield:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',boot:'<path d="M8 3h5v8l6 3a2 2 0 0 1 1 2v3H6V3z"/><path d="M6 15h14"/>',helm:'<path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/>',armor:'<path d="M8 3l4 2 4-2 4 3-2 4v10H6V10L4 6z"/><path d="M12 5v15"/>',target:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',coin:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/>',bag:'<path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/>',spk:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',mute:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/>',duo:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',swords:'<path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',gift:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',skull:'<circle cx="12" cy="10" r="7"/><path d="M9 17v4h6v-4M9.5 10h.01M14.5 10h.01"/>',dodge:'<path d="M5 12h12M13 6l6 6-6 6M3 7h5M3 17h5"/>',spark:'<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',wave:'<path d="M2 10c3-4 5-4 8 0s5 4 8 0 3-2 4-2"/><path d="M2 17c3-4 5-4 8 0s5 4 8 0 3-2 4-2"/>',monster:'<path d="M6 3l2 5M18 3l-2 5"/><circle cx="12" cy="13" r="7"/><path d="M9.5 12h.01M14.5 12h.01M9 16h6"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',check:'<path d="M4 12l5 5L20 6"/>',renew:'<path d="M20 11a8 8 0 1 0-2 5.3M20 4v7h-7"/>',flame:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 7-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>',snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2"/>',star:'<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/><circle cx="12" cy="12" r="1.5"/>',axe:'<path d="M14 3c4 1 6 4 7 7l-6 1-3-3z"/><path d="M13 9L3 19l2 2 10-10"/>',blades:'<path d="M4 20L16 8M13 4h7v7M20 20L8 8M11 4H4v7"/>',pala:'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M12 8v8M8 12h8"/>',leaf:'<path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16z"/><path d="M4 20L14 10"/>',volley:'<path d="M4 20L20 10M4 20L14 4M4 20L19 4"/><path d="M17 4h2v2"/>',shirt:'<path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3z"/>',ring:'<circle cx="12" cy="14" r="6"/><path d="M9 4h6l-3 4z"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',play:'<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',crown:'<path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'};
+/* Icônes « jeu » en couleur (monnaies, boutique, récompenses) : formes pleines, dégradé et contour sombre, au lieu des pictogrammes au trait. */
+document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[['gGold','#fff4b8','#f5c242','#c07a12'],['gGem','#e6fbff','#4fc8ff','#1d5fd0'],['gRed','#ffb4a4','#ef4b3a','#9a1d18'],['gPurple','#f2d6ff','#b46bff','#5d24b0'],['gGreen','#c9ffd9','#45d07a','#17824a'],['gWood','#e6a868','#a8602a','#6a3612']].map(([id,a,b,c])=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs></svg>`);
+{const F=g=>`style="fill:url(#${g});stroke:#1a1230;stroke-width:1.3;stroke-linejoin:round"`,L=(c,w=1.6,o=1)=>`style="fill:none;stroke:${c};stroke-width:${w};opacity:${o}"`,P=c=>`style="fill:${c};stroke:none"`;
+Object.assign(ICO,{
+  coin:`<circle cx="12" cy="12" r="9.3" ${F('gGold')}/><circle cx="12" cy="12" r="6.2" ${L('#b06c10',1.4)}/><path d="M12 8.6v6.8" ${L('#8a520a',2.2)}/><path d="M7.6 8a5.6 5.6 0 0 1 3.6-2.3" ${L('#fff',1.5,.85)}/>`,
+  gem:`<path d="M6 4h12l4 5.5L12 21 2 9.5z" ${F('gGem')}/><path d="M2 9.5h20M9 4l3 17 3-17M6 4l3 5.5L12 4l3 5.5L18 4" ${L('#0f3a80',1,.6)}/><path d="M6.8 5.2h3l-1.4 3.2z" ${P('rgba(255,255,255,.75)')}/>`,
+  trophy:`<path d="M7 5H4.6a3 3 0 0 0 3 5.2M17 5h2.4a3 3 0 0 1-3 5.2" ${L('#c07a12',2.2)}/><path d="M6.8 3h10.4v6a5.2 5.2 0 0 1-10.4 0z" ${F('gGold')}/><path d="M10.4 14h3.2v3.4h-3.2z" ${F('gGold')}/><rect x="6.8" y="17.2" width="10.4" height="4" rx="1" ${F('gWood')}/><path d="M9.3 5v3.6" ${L('#fff',1.7,.75)}/>`,
+  crown:`<path d="M3 17.5L4.4 7.6l5 4.4L12 4.6l2.6 7.4 5-4.4L21 17.5z" ${F('gGold')}/><rect x="3" y="17.4" width="18" height="3.4" rx="1" ${F('gGold')}/><circle cx="12" cy="14.2" r="1.7" ${F('gRed')}/>`,
+  gift:`<rect x="3.6" y="10" width="16.8" height="11" rx="1.5" ${F('gRed')}/><rect x="2.6" y="7" width="18.8" height="4" rx="1" ${F('gRed')}/><path d="M10.4 7h3.2v14h-3.2z" ${F('gGold')}/><path d="M12 7C10 3 6 3 6.6 5.6S10 7 12 7zM12 7c2-4 6-4 5.4-1.4S14 7 12 7z" ${F('gGold')}/>`,
+  lock:`<path d="M8 11V7.6a4 4 0 0 1 8 0V11" ${L('#8d97b4',2.4)}/><rect x="5" y="10.5" width="14" height="10.5" rx="2.5" ${F('gGold')}/><circle cx="12" cy="15" r="1.7" ${P('#5a3608')}/><path d="M12 15.6v2.6" ${L('#5a3608',1.9)}/>`,
+  check:`<circle cx="12" cy="12" r="9.5" ${F('gGreen')}/><path d="M7.4 12.3l3.1 3.1 6.1-6.4" ${L('#fff',2.6)}/>`,
+  bag:`<path d="M9 6.6h6l-1.3-2.7h-3.4z" ${F('gWood')}/><path d="M9 6.6C4 9 3.1 14 4.5 18a3.4 3.4 0 0 0 3.2 3h8.6a3.4 3.4 0 0 0 3.2-3C20.9 14 20 9 15 6.6z" ${F('gWood')}/><path d="M8.6 7.1h6.8" ${L('#f5c242',2)}/><circle cx="12" cy="14.2" r="2.7" ${F('gGold')}/>`,
+  shirt:`<path d="M8 3l4 2 4-2 5 4-3 3.2-2-1.2V21H8V9l-2 1.2L3 7z" ${F('gPurple')}/><path d="M10 4l2 2 2-2" ${L('#fff',1.4,.75)}/>`,
+  star:`<path d="M12 2.5l2.8 6 6.6.7-5 4.5 1.4 6.5L12 16.9l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z" ${F('gGold')}/><path d="M9.6 8.6l1.4-3" ${L('#fff',1.5,.8)}/>`,
+  play:`<circle cx="12" cy="12" r="9.5" ${F('gRed')}/><path d="M10 8l6 4-6 4z" ${P('#fff')}/>`,
+  heart:`<path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6C19 16.5 12 21 12 21z" ${F('gRed')}/><path d="M5.8 9.4a2.6 2.6 0 0 1 3-1.7" ${L('#fff',1.5,.75)}/>`,
+  skull:`<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z" style="fill:#f1e8d2;stroke:#1a1230;stroke-width:1.3;stroke-linejoin:round"/><circle cx="8.8" cy="11.6" r="2.1" ${P('#3a1830')}/><circle cx="15.2" cy="11.6" r="2.1" ${P('#3a1830')}/><path d="M12 14.2l-1.1 2.2h2.2z" ${P('#3a1830')}/><path d="M10.2 21v-2.4M13.8 21v-2.4" ${L('#3a1830',1.2)}/>`,
+  warn:`<path d="M12 2.8l10 18H2z" ${F('gGold')}/><path d="M12 9.4v5.6" ${L('#3a1a00',2.5)}/><circle cx="12" cy="18" r="1.4" ${P('#3a1a00')}/>`});}
 const svg=(p,c='')=>`<svg viewBox="0 0 24 24"${c?` class="${c}"`:''} aria-hidden="true">${p}</svg>`;
 const CLASSES={
   guerrier:{name:'Guerrier',hp:260,en:100,enName:'Énergie',speed:7.2,dodge:3.5,
@@ -101,7 +119,7 @@ const CLASSES={
     atk:{cd:.52,icon:'skull'},s1:{cd:9,cost:40,icon:'souls',name:'Âmes errantes'},s2:{cd:9,cost:35,icon:'mark',name:'Marque de mort'}}};
 const FREE_CLS=['guerrier','mage','archer'];
 const owns=c=>FREE_CLS.includes(c)||(save.chars||[]).includes(c);
-const skOf=(e,s)=>{const b=s==='dodge'?{cd:e.C.dodge}:e.C[s];return {cost:b.cost,cd:b.cd*((e.mod&&e.mod.cd[s])||1)};};
+const skOf=(e,s)=>{const b=s==='dodge'?{cd:e.C.dodge}:e.C[s];return {cost:0,cd:b.cd*((e.mod&&e.mod.cd[s])||1)};};
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const fxc=(e,c)=>e.fxCol!=null?e.fxCol:c;
 const ACT={
@@ -480,10 +498,8 @@ function updFx(dt){
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);
     if(k>=1){scene.remove(f.m);(f.mat||f.m.material).dispose();if(f.end)f.end();fx.splice(i,1);}}}
 function hud(){if(!player)return;const e=player;
-  $('#hpb i').style.width=(e.hp/e.maxHp*100)+'%';$('#enb i').style.width=(e.en/e.C.en*100)+'%';
-  $('#hpt').textContent=`Vie ${Math.ceil(e.hp)}/${e.maxHp}`;$('#ent').textContent=`${e.C.enName} ${Math.floor(e.en)}`;
-  for(const s of['atk','s1','s2','dodge']){const b=$('#b-'+s),sk=skOf(e,s);b.style.setProperty('--p',e.cd[s]/sk.cd);
-    const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';b.classList.toggle('low',!!sk.cost&&e.en<sk.cost);}
+    for(const s of['atk','s1','s2','dodge']){const b=$('#b-'+s),sk=skOf(e,s);b.style.setProperty('--p',e.cd[s]/sk.cd);
+    const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';}
   const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
   $('#banner').textContent=e.out?'Éliminé : plus de vies':e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
 const monLeft=()=>ents.filter(e=>e.monster&&!e.dead).length+(coop?coop.queue.length:0);
@@ -515,12 +531,22 @@ function visTick(){for(const e of ents){if(e.monster)continue;const hid=player&&
 const ZONE_T0=62,ZONE_T1=18,ZONE_MIN=5;let zoneR=R,zoneDmgT=0,zoneWarn=0;
 const zoneMat=addMat(0xb04aff);zoneMat.opacity=.28;const zoneWall=add(new THREE.CylinderGeometry(1,1,5,72,1,true),zoneMat,0,2.5,0);zoneWall.visible=false;
 const zoneRingM=addMat(0xd08aff);zoneRingM.opacity=.8;const zoneRing=add(new THREE.RingGeometry(.985,1,96),zoneRingM,0,.07,0);zoneRing.rotation.x=-Math.PI/2;zoneRing.visible=false;
+/* Affichage de la zone : compte à rebours avant qu'elle se resserre, alerte, barre de progression, bord rouge si on est dehors. */
+let zoneKey='';
+function zoneHud(k,out){const el=$('#zone');if(k==null){if(zoneKey){zoneKey='';el.classList.add('hide');$('#zvig').classList.remove('on');$('#zwarn').classList.add('hide');}return;}
+  const left=Math.ceil(matchT-ZONE_T0),st=out?'out':left>0?(left<=10?'soon':'wait'):k<1?'act':'fin',txt=out?'Hors de la zone !':left>0?`Zone dans ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:k<1?'La zone se resserre':'Zone finale';
+  const key=st+txt;if(key!==zoneKey){zoneKey=key;el.className=st;el.querySelector('svg').innerHTML=st==='wait'?'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>':ICO.warn;$('#zonet').textContent=txt;}
+  $('#zonep').style.width=(left>0?(1-Math.min(1,(matchT-ZONE_T0)/(MATCH-ZONE_T0))):k)*100+'%';$('#zvig').classList.toggle('on',out);}
+let zoneAlertT=0;
+function zoneAlert(t,sub){const w=$('#zwarn');w.innerHTML=`${svg(ICO.warn)}<div><b></b><span></span></div>`;w.querySelector('b').textContent=t;w.querySelector('span').textContent=sub;
+  w.classList.remove('hide','go');void w.offsetWidth;w.classList.add('go');sfx('roar');vib(80);clearTimeout(zoneAlertT);zoneAlertT=setTimeout(()=>w.classList.add('hide'),3200);}
 function zoneTick(dt){const on=(mode==='pvp'||mode==='online')&&state==='play';
-  if(!on){zoneR=R;zoneWall.visible=zoneRing.visible=false;zoneWarn=0;return;}
-  if(matchT<=ZONE_T0+5&&zoneWarn===0){zoneWarn=1;banner('La zone va se resserrer !',3);}
+  if(!on){zoneR=R;zoneWall.visible=zoneRing.visible=false;zoneWarn=0;zoneHud(null);return;}
+  if(matchT<=ZONE_T0+10&&zoneWarn===0){zoneWarn=1;zoneAlert('Attention !','La zone se resserre dans 10 secondes');}
   const k=matchT>=ZONE_T0?0:matchT<=ZONE_T1?1:(ZONE_T0-matchT)/(ZONE_T0-ZONE_T1);zoneR=R-(R-ZONE_MIN)*k;
   zoneWall.visible=zoneRing.visible=k>0;zoneWall.scale.set(zoneR,1,zoneR);zoneRing.scale.set(zoneR,zoneR,1);zoneMat.opacity=.2+.1*Math.sin(clock*4);
-  if(k>0&&zoneWarn===1){zoneWarn=2;banner('La zone se resserre : reste à l\'intérieur !',3);}
+  if(k>0&&zoneWarn===1){zoneWarn=2;zoneAlert('La zone se resserre !','Reste à l\'intérieur du cercle violet');}
+  const out=!!player&&!player.dead&&k>0&&Math.hypot(player.pos.x,player.pos.z)>zoneR;zoneHud(k,out);
   if(player&&!player.dead&&k>0&&Math.hypot(player.pos.x,player.pos.z)>zoneR&&Math.random()<dt*20)spawnP(new V3(player.pos.x,1,player.pos.z),0xc070ff,new V3(rnd(1),1,rnd(1)),.5,.8);
   if(mode==='online')return;                                   // en ligne, le serveur applique les dégâts
   zoneDmgT+=dt;if(zoneDmgT<.5)return;zoneDmgT=0;

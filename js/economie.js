@@ -35,19 +35,19 @@ function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<
   f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
 function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="ih"><span class="si">${svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
-function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent='🏆 '+(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
+function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
 function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
   const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
   if(tab==='cls')h=renderClassTab();
   else if(tab==='tro'){const best=save.troBest||0;
-    h+=`<div class="troh"><b>🏆 ${(save.tro||0).toLocaleString('fr-FR')}</b><span class="sum">Record : ${best.toLocaleString('fr-FR')}</span></div><p class="sum">Gagne des trophées en arène, seul contre les bots ou en ligne : 1re place +10, 2e +5, 3e −2, 4e −5 (en ligne : +12, +6, −3, −6). Pas de perte tant que tu as moins de 60 trophées.</p>`;
+    h+=`<div class="troh"><b>${svg(ICO.trophy,'mini')} ${(save.tro||0).toLocaleString('fr-FR')}</b><span class="sum">Record : ${best.toLocaleString('fr-FR')}</span></div><p class="sum">Gagne des trophées en arène, seul contre les bots ou en ligne : 1re place +10, 2e +5, 3e −2, 4e −5 (en ligne : +12, +6, −3, −6). Pas de perte tant que tu as moins de 60 trophées.</p>`;
     h+=`<h3>${svg(ICO.crown,'mini')} Arènes</h3><div class="road">`+CARTES.ORDER.map(id=>{const M=CARTES.MAPS[id],open=best>=M.tro,on=arenaNow()===id;
-      return `<div class="acard${open?'':' lk'}${on?' on':''}" style="--ac:${hex(M.theme.glow)};--ab:${hex(M.theme.bg)}"><span class="aimg">${open?'':svg(ICO.lock)}</span><span class="grow"><b>${M.n}</b><small>${open?(M.bushes.length+' buissons · '+(M.walls.length+M.pillars.length)+' obstacles'):`🏆 ${M.tro} · encore ${M.tro-best}`}</small></span>${open?`<button data-a="arena" data-id="${id}">${on?svg(ICO.check,'mini')+' Choisie':'Choisir'}</button>`:''}</div>`;}).join('')+`</div>`;
+      return `<div class="acard${open?'':' lk'}${on?' on':''}" style="--ac:${hex(M.theme.glow)};--ab:${hex(M.theme.bg)}"><span class="aimg">${open?'':svg(ICO.lock)}</span><span class="grow"><b>${M.n}</b><small>${open?(M.bushes.length+' buissons · '+(M.walls.length+M.pillars.length)+' obstacles'):`${svg(ICO.trophy,'mini')} ${M.tro} · encore ${M.tro-best}`}</small></span>${open?`<button data-a="arena" data-id="${id}">${on?svg(ICO.check,'mini')+' Choisie':'Choisir'}</button>`:''}</div>`;}).join('')+`</div>`;
     h+=`<h3>${svg(ICO.gift,'mini')} Route des trophées</h3><div class="road">`+CARTES.ROAD.map(r=>{const got=(save.troad||[]).includes(r.t),reach=best>=r.t;
       const what=r.map?`${svg(ICO.crown)}<span>${CARTES.MAPS[r.map].n}</span>`:rwCell(r);
       const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
-      return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>🏆 ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
+      return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>${svg(ICO.trophy,'mini')} ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
   else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div><div class="grid">`;
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);

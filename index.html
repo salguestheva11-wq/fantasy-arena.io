@@ -17,13 +17,9 @@
 
 <div id="hud" class="hide">
   <div id="top"><span id="timer">3:00</span><span id="score"></span></div>
-  <div id="me">
-    <img id="meimg" alt="">
-    <h3 id="mename">Guerrier</h3>
-    <div class="bar" id="hpb"><i></i></div>
-    <div class="bar" id="enb"><i></i></div>
-    <div class="bl"><span id="hpt">Vie</span><span id="ent">Énergie</span></div>
-  </div>
+  <div id="zone" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span id="zonet"></span><i><s id="zonep"></s></i></div>
+  <div id="zwarn" class="hide" role="status"></div>
+  <div id="zvig"></div>
   <div id="feed"></div>
   <div id="banner"></div>
   <div id="tcard" class="hide"><b id="tname"></b><div class="bar"><i id="thp"></i></div><button id="tx" aria-label="Annuler le ciblage">×</button></div>
@@ -44,11 +40,11 @@
 
 <section id="menu" class="ov">
   <div class="box">
-    <div class="mtop"><h1>Fantasy Arena<span>.io</span></h1><div class="wallet"><button class="cur tro" id="mtro" data-open="tro">🏆 0</button><span class="cur gold" id="mgold">0</span><span class="cur cry" id="mcry">0</span></div></div>
+    <div class="mtop"><h1>Fantasy Arena<span>.io</span></h1><div class="wallet"><button class="cur tro" id="mtro" data-open="tro">0</button><span class="cur gold" id="mgold">0</span><span class="cur cry" id="mcry">0</span></div></div>
     <div class="modes">
-      <button class="mode pvp" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span><b>Jouer</b><small>Arène · 2 min</small></span></button>
-      <button class="mode coopm" id="coop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/></svg><span><b>Coop</b><small>10 vagues</small></span></button>
-      <button class="mode online hide" id="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>En ligne</b><small>Vrais joueurs</small></span></button>
+      <button class="mode pvp" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span><b>Arène</b><small>Combat à 4 · 2 min</small></span></button>
+      <button class="mode coopm" id="coop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/></svg><span><b>Horde</b><small>Coop · 10 vagues</small></span></button>
+      <button class="mode online hide" id="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>En ligne</b><small>Vrais adversaires</small></span></button>
     </div>
     <div id="tree" class="tree" aria-label="Arbre des classes"></div>
     <div id="quests"></div>
@@ -73,13 +69,16 @@
 </section>
 <section id="daily" class="ov hide"></section>
 <section id="end" class="ov hide">
-  <div class="box">
-    <h2 id="etitle">Victoire</h2>
-    <ol id="rank"></ol>
-    <div id="loot"></div>
-    <div class="row"><button class="go" id="again">Rejouer</button><button class="go sm" data-open="eq">Équipement</button><button class="go alt" id="back">Menu</button></div>
+  <div class="ebox">
+    <header class="ehead"><div class="eflag"><h2 id="etitle">Victoire</h2></div><p id="esub"></p></header>
+    <div class="ecols">
+      <div class="ecard"><h3 class="eh">Classement</h3><ol id="rank"></ol></div>
+      <div class="ecard" id="loot"></div>
+    </div>
   </div>
+  <div class="ebar"><button class="go" id="again">Revanche</button><button class="go sm" data-open="eq">Équipement</button><button class="go alt" id="back">Retour au camp</button></div>
 </section>
+<section id="lvlup" class="hide" role="dialog" aria-modal="true" aria-labelledby="lvtitle"></section>
 <section id="sheet" class="ov hide"></section>
 <div id="adov" class="hide"></div>
 <section id="wait" class="ov hide"><div class="dbox"><h2>Recherche de joueurs…</h2><p class="bigtxt" id="waitn">…</p><p class="sum">Des bots complètent la partie après quelques secondes.</p><button class="go alt" id="wcancel">Annuler</button></div></section>
@@ -87,7 +86,7 @@
   <div class="pbox">
     <div class="phead">
       <div class="tabs"><button data-t="tro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0z"/><path d="M6 6H3a3 3 0 0 0 3 4M18 6h3a3 3 0 0 1-3 4"/></svg><span>Trophées</span></button><button data-t="cls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span>Classes</span></button><button data-t="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v3H4z"/><path d="M12 8V4M9 16v3M15 16v3"/></svg><span>Équipement</span></button><button data-t="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span>Marché</span></button><button data-t="prem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg><span>Boutique</span></button><button data-t="pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-10 5 5 2-7 2 7 5-5 2 10z"/></svg><span>Passe</span></button><button data-t="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Stats</span></button><button data-t="guild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 11l2 2 4-4"/></svg><span>Guilde</span></button><button data-t="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Compte</span></button></div>
-      <div class="wallet"><span class="cur tro" id="ptro">🏆 0</span><span class="cur gold" id="pgold">0</span><span class="cur cry" id="pcry">0</span></div>
+      <div class="wallet"><span class="cur tro" id="ptro">0</span><span class="cur gold" id="pgold">0</span><span class="cur cry" id="pcry">0</span></div>
       <button id="pclose">Fermer</button>
     </div>
     <div id="pbody"></div>

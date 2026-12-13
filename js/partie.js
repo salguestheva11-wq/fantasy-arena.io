@@ -43,10 +43,9 @@ $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.i
 $('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
 selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;
-function clearEnts(){netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
+function clearEnts(){document.body.classList.remove('ended');$('#lvlup').classList.add('hide');netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
   document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
-function setupHud(m){const pr=save.prog[chosen],C=player.C,psp=m==='online'?null:specOf(chosen,pr.spec);if(portraits[chosen])$('#meimg').src=portraits[chosen];$('#meimg').style.display=portraits[chosen]?'':'none';
-  $('#mename').textContent=m==='online'?`${C.name} · en ligne`:`${psp?psp.n:C.name} · niv. ${pr.lvl}`;
+function setupHud(m){const C=player.C;
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
   $('#b-atk .k').textContent=touch?'':'Clic';
   for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
@@ -72,21 +71,24 @@ function start(m){audioOn();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'te
 let matchStart=0,lastGold=0;
 function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';atkHeld=false;
   const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck,troGain=null;
-  const row=(t,v,me)=>{const li=document.createElement('li');if(me)li.className='me';const a=document.createElement('span');a.textContent=t;const b=document.createElement('b');b.textContent=v;li.append(a,b);ol.appendChild(li);};
-  const nm=e=>{const sp=specOf(e.cls,e.spec);return `${e.name} · ${sp?sp.n:e.C.name} niv. ${e.lvl}`;};
+  const row=(pos,name,sub,right,me,out)=>{const li=document.createElement('li');li.className=(me?'me':'')+(out?' out':'');
+    li.innerHTML=`<span class="medal m${pos}">${pos}</span><span class="rn"><b></b><small></small></span><span class="rk">${right}</span>`;
+    li.querySelector('b').textContent=name;li.querySelector('small').textContent=sub;ol.appendChild(li);};
+  const hearts=(n,out)=>out?'<span class="elim">Éliminé</span>':`<span class="hearts">${svg(ICO.heart).repeat(Math.max(0,n||0))}</span>`,kl=(k,ic=ICO.sword)=>`<span class="kills">${svg(ic)}${k}</span>`;
+  const sb=e=>{const sp=specOf(e.cls,e.spec);return `${sp?sp.n:e.C.name} · niv. ${e.lvl}`;};
   if(mode==='online'){const rk=net.rank||[],me=rk.findIndex(r=>r.id===net.me),pl=Math.max(0,me),top=rk[0]||{},same=(x,y)=>x&&y&&!x.out&&!y.out&&x.lives===y.lives&&x.kills===y.kills,tie=same(rk[0],rk[1]);win=!tie&&me===0;
-    $('#etitle').textContent=tie&&same(rk[pl],top)?'Égalité':win?'Victoire en ligne !':`Défaite : ${top.name||'?'} l'emporte`;
-    rk.forEach((r,i)=>row(`${i+1}. ${r.name} · ${CLASSES[r.cls]?CLASSES[r.cls].name:''}${r.bot?' (bot)':''}`,`${r.kills} élim. · ${r.out?'éliminé':r.lives!=null?'♥'.repeat(r.lives):r.deaths+' morts'}${r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''}`,r.id===net.me));
+    const tieMe=tie&&same(rk[pl],top);endHead(tieMe?'tie':win?'win':'lose',tieMe?'Personne ne l\'emporte':win?'Champion de la partie en ligne':`${top.name||'?'} l'emporte`);
+    rk.forEach((r,i)=>row(i+1,r.name+(r.bot?' (bot)':''),(CLASSES[r.cls]?CLASSES[r.cls].name:'')+(r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''),kl(r.kills)+(r.lives!=null||r.out?hearts(r.lives,r.out):''),r.id===net.me,r.out));
     const k=(rk[pl]||{}).kills||0;player.kills=k;troGain=CARTES.troDelta('online',pl,save.tro);gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
   else if(mode==='pvp'){const rk=[...ents].sort(rankCmp);const tie=!rk[1].out&&rankCmp(rk[0],rk[1])===0;win=!tie&&rk[0]===player;
-    $('#etitle').textContent=tie?(rankCmp(player,rk[0])===0?'Égalité':'Défaite'):win?(ents.filter(e=>!e.out).length===1?'Victoire : dernier survivant !':'Victoire !'):`Défaite : ${rk[0].name} l'emporte`;
-    rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. · ${e.out?'éliminé':'♥'.repeat(e.lives)}`,e.isPlayer));
+    const tieMe=tie&&rankCmp(player,rk[0])===0;endHead(tieMe?'tie':win?'win':'lose',tieMe?'Match nul au sommet':win?(ents.filter(e=>!e.out).length===1?'Dernier survivant de l\'arène':'Tu domines l\'arène'):`${rk[0].name} l'emporte`);
+    rk.forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills)+hearts(e.lives,e.out),e.isPlayer,e.out));
     const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
-  else{const w=coop.cleared;win=!!coopWin;$('#etitle').textContent=win?`Victoire : les ${WAVES} vagues sont repoussées !`:`Défaite à la vague ${coop.wave}`;
-    ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));
+  else{const w=coop.cleared;win=!!coopWin;endHead(win?'win':'lose',win?`Les ${WAVES} vagues sont repoussées`:`La horde l'emporte à la vague ${coop.wave}`);
+    ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills,ICO.skull),e.isPlayer));
     gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
-    row(`🏆 Trophées`,`${troGain>0?'+':''}${troGain} · ${save.tro}`,true);const mapA=CARTES.mapFor(save.troBest);
+const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
@@ -94,17 +96,30 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
   save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
-  refillMarket();persist();wallet();renderCards();renderQuests();if(pr.lvl>before)setTimeout(()=>sfx('lvl'),300);
-  let h=`<h3>Expérience : +${xp} XP</h3><p class="sum">${player.C.name} niveau ${before}${pr.lvl>before?` → <b>niveau ${pr.lvl}</b>`:''}</p>${xpBar(pr)}`;
-  if(ptGain>0)h+=`<div class="mile">${svg(ICO.crown)}<span>Passe de saison : palier ${passTier()} atteint</span><button class="go sm" data-open2="pass">Voir</button></div>`;
-  for(const m of miles)h+=`<div class="notice" style="margin-top:10px">Récompense du niveau ${m.L} : +${m.M.g} or et <b>${esc(m.it.name)}</b> (${RAR[m.it.r].n.toLowerCase()}) ajouté à ton sac !</div>`;
-  const t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0){renderPortraits();h+=`<div class="mile">${portraits[chosen]?`<img src="${portraits[chosen]}" alt="" style="width:64px;height:64px;border-radius:50%">`:svg(ICO.star)}<span>Nouveau rang <b>${RANKS[t1]}</b> : ${UNLOCK[t1]} !</span></div>`;}
-  if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice">Niveau ${SPEC_L} atteint : choisis ta spécialisation !<br><button class="go sm" data-open2="cls">Choisir ma spécialisation</button></div>`;
+  refillMarket();persist();wallet();renderCards();renderQuests();
+  const lv=pr.lvl>before,t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0)renderPortraits();
+  let h=`<h3 class="eh">Récompenses</h3><div class="rchips"><span class="rchip xp"><b>XP</b>+${xp}</span><span class="rchip">${svg(ICO.coin)}+${gold}</span>${troGain!=null?`<span class="rchip${troGain<0?' neg':''}">${svg(ICO.trophy)}${troGain>0?'+':''}${troGain}</span>`:''}${ptGain>0?`<button class="rchip" data-open2="pass">${svg(ICO.crown)}Passe : palier ${passTier()}</button>`:''}</div>
+    <div class="lvline"><span>${esc(player.C.name)}</span><b>niv. ${before}${lv?` → ${pr.lvl}`:''}</b>${lv?'<em>Niveau supérieur !</em>':''}</div>${xpBar(pr)}`;
+  if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice espec">Niveau ${SPEC_L} : choisis ta spécialisation ! <button class="go sm" data-open2="cls">Choisir</button></div>`;
   const best=Math.max(...items.map(i=>i.r));
   h+=`<div class="chest" id="chest" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
     <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum ctr">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}
-    <div id="citems" class="hide"><h3>Butin : <span class="cur gold">+${gold}</span></h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button><div class="grid" style="margin-top:12px">${items.map((it,i)=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`).replace('class="it" style="',`class="it pop" style="animation-delay:${.15+i*.25}s;`)).join('')}</div></div>`;
-  $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#end').classList.remove('hide');}
+    <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button><div class="grid" style="margin-top:12px">${items.map((it,i)=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`).replace('class="it" style="',`class="it pop" style="animation-delay:${.15+i*.25}s;`)).join('')}</div></div>`;
+  $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
+  $('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
+/* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
+function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
+/* Fenêtre « Niveau supérieur » : nouveau niveau, nouveau rang, récompenses de palier et spécialisation. */
+function showLvl(before,pr,miles,t0,t1){const d=$('#lvlup'),it=[],por=portraits[chosen];
+  if(t1>t0)it.push(`<li>${svg(ICO.star)}<span>Nouveau rang : <b>${RANKS[t1]}</b><small>${UNLOCK[t1]}</small></span></li>`);
+  for(const m of miles)it.push(`<li>${svg(ICO.gift)}<span>Récompense du niveau ${m.L}<small>+${m.M.g} or et <b style="color:${RAR[m.it.r].c}">${esc(m.it.name)}</b> dans ton sac</small></span></li>`);
+  if(pr.lvl>=SPEC_L&&!pr.spec)it.push(`<li>${svg(ICO.crown)}<span>Spécialisation disponible<small>Choisis la voie de ton héros</small></span><button class="go sm" data-lv="cls">Choisir</button></li>`);
+  d.innerHTML=`<div class="lvbox"><div class="lvconf"><div class="lvrays"></div>${'<i></i>'.repeat(16)}</div><p class="lvtag">Niveau supérieur !</p>
+    <div class="lvhero">${por?`<img src="${por}" alt="">`:''}<div class="lvnum"><small>Niveau</small><b id="lvtitle">${pr.lvl}</b></div></div>
+    <p class="lvcls">${esc(player.C.name)} passe du niveau ${before} au niveau ${pr.lvl}</p>${it.length?`<ul class="lvrw">${it.join('')}</ul>`:''}
+    <button class="go" data-lv="ok">Continuer</button></div>`;
+  d.classList.remove('hide');sfx('lvl');vib(60);d.querySelector('[data-lv=ok]').focus();}
+$('#lvlup').addEventListener('click',ev=>{const b=ev.target.closest('[data-lv]');if(!b&&ev.target.id!=='lvlup')return;$('#lvlup').classList.add('hide');if(b&&b.dataset.lv==='cls')openPanel('cls');});
 function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;audioOn();c.classList.add('shake');sfx('click');
   setTimeout(()=>{c.classList.remove('shake');c.classList.add('open');sfx('chest');vib(30);$('#chint').textContent='';$('#citems').classList.remove('hide');},520);}
 $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();
