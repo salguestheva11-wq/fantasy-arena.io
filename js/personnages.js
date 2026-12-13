@@ -69,12 +69,153 @@ function makeHero(cls,cloth,ringC,trimC,look){
   const fr=add(footGeo,addMat(ringC),0,.04,0,root);fr.material.opacity=.8;fr.rotation.x=-Math.PI/2;
   const H={root,rig,legs,arms,mats,orb,spin:null,glow:null,specCol:null,specRate:0};
   if(look){const P={cl,met,trim,wood,shs,sw,shd,bw,st,q,W,A,mk};dress(H,cls,look,P);if(look.skinId&&SKINS[look.skinId])dressSkin(H,look.skinId,P);}
+  H.cls=cls;H.look=look||null;if(HERO_MODEL[cls])useModel(H);
   return H;
 }
 
-const RANKS=['Novice','Aguerri','Vétéran','Champion','Légende'],TIER_L=[1,10,20,30,40],
-  UNLOCK=['Tenue de base','Brassards et épaulières dorés','Cape de vétéran','Apparence de spécialisation','Arme lumineuse et couronne'];
-const tierOf=(lvl,spec)=>{const t=lvl>=40?4:lvl>=30?3:lvl>=20?2:lvl>=10?1:0;return t>=3&&!spec?2:t;};
+/* ---------- modèles 3D animés (fichiers .glb) ----------
+   Personnages du pack gratuit « KayKit Adventurers » (licence CC0, Kay Lousberg, voir assets/models/LICENSE-KayKit.txt).
+   Les fichiers ont été allégés : ils ne contiennent que les animations utilisées.
+   Tant qu'un fichier n'est pas chargé, ou s'il est introuvable, le personnage en formes simples reste affiché :
+   le jeu fonctionne dans tous les cas. */
+const MODELS={knight:{url:'assets/models/knight.glb'},mage:{url:'assets/models/mage.glb'},
+  rogue:{url:'assets/models/rogue.glb'},rogue_hooded:{url:'assets/models/rogue_hooded.glb'}};
+for(const k in MODELS)Object.assign(MODELS[k],{gltf:null,waiting:[],loading:false,failed:false,height:2.3});
+const BASE_CLIPS={idle:'Idle',run:'Running_A',stun:'Hit_A',death:'Death_A'};
+const KNIGHT_HIDE=['1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Spike_Shield','2H_Sword'],
+  MAGE_HIDE=['Spellbook','Spellbook_open','1H_Wand'];
+/* Chaque classe : quel modèle, quels objets cacher, quelles animations, et ses couleurs de base (col)
+   quand elle réutilise le modèle d'une autre classe. */
+const HERO_MODEL={
+  guerrier:{m:'knight',hide:KNIGHT_HIDE,clips:{slash:'1H_Melee_Attack_Slice_Diagonal',whirl:'2H_Melee_Attack_Spinning',charge:'Block_Attack'}},
+  // Samouraï : le chevalier en armure laquée rouge et noire, grande lame à deux mains, cimier doré
+  ronin:{m:'knight',hide:['1H_Sword','1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Round_Shield','Spike_Shield'],
+    clips:{idle:'2H_Melee_Idle',slash:'2H_Melee_Attack_Slice',charge:'Block'},col:{cloth:0x1c1418,trim:0xd9a93c,met:0xa3201b,metS:.75},emb:[['crest',0xd9a93c]]},
+  mage:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'}},
+  // Nécromancien : le mage en robe vert sombre, bâton à lueur verte
+  necro:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'},col:{cloth:0x1e3a22,trim:0x5dff7a,met:0x3a3640},emb:[['glow',0x5dff7a]]},
+  archer:{m:'rogue',hide:['Knife','Knife_Offhand','1H_Crossbow','Throwable'],clips:{shoot:'2H_Ranged_Shoot'}},
+  // Assassin : capuche violet nuit, pour ne pas ressembler à l'Archer
+  assassin:{m:'rogue_hooded',hide:['1H_Crossbow','2H_Crossbow','Throwable'],clips:{slash:'Dualwield_Melee_Attack_Slice',shoot:'Throw'},
+    col:{cloth:0x4a2f86,trim:0xb070ff,met:0x3a3a48}}};
+function loadModel(key){const M=MODELS[key];if(!M||M.gltf||M.loading||M.failed||!THREE.GLTFLoader)return;M.loading=true;
+  new THREE.GLTFLoader().load(M.url,g=>{M.gltf=g;M.loading=false;
+    const box=new THREE.Box3();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isSkinnedMesh)box.expandByObject(o);});   // taille du corps seul (sans armes ni chapeau)
+    M.scale=M.height/Math.max(.01,box.max.y-box.min.y);
+    for(const H of M.waiting)attachModel(H,M);M.waiting=[];modelLoaded(key);},
+  undefined,err=>{M.failed=true;M.loading=false;M.waiting=[];console.warn('Modèle 3D introuvable :',M.url,err);});}
+function useModel(H){const V=HERO_MODEL[H.cls],M=V&&MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+  if(M.gltf)attachModel(H,M);else{M.waiting.push(H);loadModel(V.m);}}
+function attachModel(H,M){const V=HERO_MODEL[H.cls];
+  const obj=THREE.SkeletonUtils.clone(M.gltf.scene);obj.scale.setScalar(M.scale);
+  obj.traverse(o=>{if(V.hide.includes(o.name))o.visible=false;
+    if(o.isMesh){o.material=o.material.clone();H.mats.push(o.material);o.frustumCulled=false;}});   // matériaux propres à ce personnage (clignotement quand il est touché)
+  H.rig.visible=false;H.root.add(obj);H.model=obj;
+  dressModel(H,obj);
+  const mixer=new THREE.AnimationMixer(obj),acts={},clips=Object.assign({},BASE_CLIPS,V.clips);
+  for(const k in clips){const c=THREE.AnimationClip.findByName(M.gltf.animations,clips[k]);if(c)acts[k]=mixer.clipAction(c);}
+  H.anim={mixer,acts,k:null,cur:null,lastT:0,dead:false};
+  playClip(H.anim,'idle',0);mixer.update(0);}
+
+/* ---------- apparence des modèles 3D : couleurs et objets selon le niveau ----------
+   Niv. 10 : brassards dorés · Niv. 15 (voie choisie) : couleurs et emblème de la voie
+   Niv. 30 : arme lumineuse et orbes de la voie · Niv. 40 : couronne de légende.
+   Les skins achetés remplacent les couleurs et l'emblème. */
+const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',elite:'circlet',rodeur:'leaves',
+  ombre:'crystals',venin:'drops',kensei:'crest',bushido:'crest',liche:'spikes',fleau:'horns'};
+const SKIN_EMB={samourai:['crest'],jade:['circlet','glow'],dragon:['horns','flames'],onmyoji:['orbit'],lune:['circlet','orbit'],
+  phenix:['flames','orbit'],kitsune:['ears'],ombre:['orbit'],tengu:['crest','glow']};
+/* Recolore la texture « palette » du modèle : les tissus prennent la couleur principale, le doré la couleur
+   d'ornement, le métal est légèrement teinté. La peau, le cuir et le bois ne changent pas. Résultat mis en cache. */
+const TEXC={};
+function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s,l];}
+function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
+  return [f(h+1/3),f(h),f(h-1/3)];}
+const hexHsl=c=>rgb2hsl(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
+function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
+  try{const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(src.image,0,0,N,N);
+    const img=x.getImageData(0,0,N,N),p=img.data,C=hexHsl(col.cloth),T=hexHsl(col.trim),M=col.met!=null?hexHsl(col.met):null;
+    const cl=v=>Math.min(.96,Math.max(.03,v));
+    for(let i=0;i<p.length;i+=4){const [h,s,l]=rgb2hsl(p[i]/255,p[i+1]/255,p[i+2]/255);let o=null;
+      const warm=h>.02&&h<.12;
+      if(warm&&(l>.6||s<.6))continue;                                   // peau, cuir, bois
+      if(h>=.11&&h<=.18&&s>.45)o=hsl2rgb(T[0],Math.max(.35,T[1]),cl(T[2]+(l-.6)*.9));   // doré → ornement
+      else if(s>.18)o=hsl2rgb(C[0],C[1]*.95,cl(C[2]+(l-.45)*.8));         // tissu → couleur principale
+      else if(M)o=hsl2rgb(M[0],Math.min(col.metS?.85:.45,M[1]*(col.metS||.6)),cl(l*.55+M[2]*.45)); // métal gris → légère teinte
+      if(o){p[i]=o[0]*255;p[i+1]=o[1]*255;p[i+2]=o[2]*255;}}
+    x.putImageData(img,0,0);
+    const t=new THREE.CanvasTexture(cv);t.flipY=src.flipY;t.encoding=src.encoding;t.wrapS=src.wrapS;t.wrapT=src.wrapT;t.magFilter=src.magFilter;
+    return TEXC[key]=t;}
+  catch(err){return TEXC[key]=src;}}
+function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=look.tier||0,
+    sp=t>=2&&look.spec&&SPEC_LOOK[look.spec]?look.spec:null,L=sp?SPEC_LOOK[sp]:null,S=look.skinId&&SKINS[look.skinId]&&SKINS[look.skinId].cls===cls?SKINS[look.skinId]:null;
+  const col=S?{cloth:S.cloth,trim:S.trim,met:S.met}:L?{cloth:L.cloth,trim:L.trim,met:L.met}:V.col||null;
+  if(col){const key=V.m+'|'+cls+'|'+(S?'skin:'+look.skinId:sp||'base');
+    obj.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map=recolorTex(o.material.map,key,col);});}
+  const fx=(S&&(S.fx||S.trim))||(L&&L.fx)||CLS_FX[cls];
+  const bone=n=>obj.getObjectByName(n),head=bone('head'),chest=bone('chest'),hand=bone('handslotr');
+  const bas=c=>new THREE.MeshBasicMaterial({color:c}),mt=c=>{const m=std(c,{metalness:.6,roughness:.35});H.mats.push(m);return m;};
+  const put=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m;};
+  // Emblèmes accrochés aux os : ils suivent les mouvements (tête : 0 à 1,1 au-dessus de l'os « head »)
+  const EMB={
+    halo:c=>{if(!head)return;const h=put(new THREE.TorusGeometry(.36,.04,8,32),bas(c),0,1.32,0,head);h.rotation.x=Math.PI/2;},
+    horns:c=>{if(!head)return;for(const sd of[-1,1]){const h=put(new THREE.ConeGeometry(.09,.5,8),mt(0xe8dcc0),.46*sd,.85,0,head);h.rotation.z=-.75*sd;}},
+    ears:c=>{if(!head)return;for(const sd of[-1,1]){const h=put(new THREE.ConeGeometry(.12,.34,4),mt(0xf2ece4),.3*sd,1.12,-.05,head);h.rotation.z=-.3*sd;}},
+    crest:c=>{if(!head)return;for(const sd of[-1,1]){const h=put(new THREE.ConeGeometry(.05,.6,6),mt(c),.24*sd,1.2,.68,head);h.rotation.set(.25,0,-.6*sd);}
+      put(new THREE.SphereGeometry(.09,10,8),mt(c),0,.95,.72,head);},
+    circlet:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.53,.035,6,32),mt(0xd9a93c),0,.72,0,head);r.rotation.x=Math.PI/2;
+      put(new THREE.OctahedronGeometry(.08),bas(c),0,.72,.54,head);},
+    spikes:c=>{if(!head)return;for(let k=0;k<5;k++){const a=(k-2)*.38;const s=put(new THREE.ConeGeometry(.05,.3,5),bas(c),Math.sin(a)*.42,1.08,Math.cos(a)*.2,head);s.rotation.z=-a*.6;}},
+    flames:c=>{if(!chest)return;for(const sd of[-1,1])for(let k=0;k<3;k++){const f=put(new THREE.ConeGeometry(.06,.3,6),bas(c),(.36+k*.08)*sd,.32,(k-1)*.08,chest);f.rotation.z=-(k-1)*.3*sd;}},
+    crystals:c=>{if(!chest)return;for(const sd of[-1,1])for(let k=0;k<2;k++){const f=put(new THREE.OctahedronGeometry(.09),bas(c),(.38+k*.1)*sd,.34+k*.06,0,chest);f.scale.y=1.8;f.rotation.z=-.4*sd;}},
+    leaves:c=>{if(!chest)return;for(const sd of[-1,1]){const f=put(new THREE.ConeGeometry(.1,.3,4),bas(c),.42*sd,.3,0,chest);f.rotation.z=-1.1*sd;f.scale.z=.3;}},
+    drops:c=>{if(!chest)return;for(const sd of[-1,1])for(let k=0;k<2;k++)put(new THREE.SphereGeometry(.06,8,6),bas(c),(.38+k*.08)*sd,.3-k*.1,.05,chest);},
+    glow:c=>{if(!hand)return;const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+      g.scale.setScalar(1.4);hand.add(g);H.glow=g;},
+    orbit:c=>{const g=new THREE.Group();g.position.y=1.3;H.root.add(g);for(let k=0;k<3;k++){const a=k/3*TAU;put(new THREE.SphereGeometry(.12,10,8),bas(c),Math.cos(a)*.95,0,Math.sin(a)*.95,g);}H.spin=g;},
+    crown:()=>{if(!head)return;const hat=V.m==='mage',R=hat?.34:.24,cr=new THREE.Group();cr.position.y=hat?1.42:1.12;head.add(cr);   // au-dessus du bord du chapeau pour les mages
+      put(new THREE.CylinderGeometry(R,R*.92,.09,16,1,true),mt(0xd9a93c),0,0,0,cr);
+      for(let k=0;k<5;k++){const a=k/5*TAU;put(new THREE.ConeGeometry(.045,.16,5),mt(0xd9a93c),Math.cos(a)*R*.92,.1,Math.sin(a)*R*.92,cr);}}};
+  H.spin=null;H.glow=null;
+  for(const [k,c] of V.emb||[])EMB[k](c);                                 // emblème propre à la classe (cimier du Samouraï…)
+  if(t>=1)for(const n of['lowerarml','lowerarmr']){const b=bone(n);if(b){const r=put(new THREE.TorusGeometry(.1,.03,6,18),mt(0xd9a93c),0,.12,0,b);r.rotation.x=Math.PI/2;}}
+  if(S)for(const k of SKIN_EMB[look.skinId]||[])EMB[k](fx);
+  else if(sp&&VOIE_EMB[sp])EMB[VOIE_EMB[sp]](fx);
+  if(t>=3&&(sp||S)){if(!H.glow)EMB.glow(fx);if(!H.spin)EMB.orbit(fx);}
+  if(t>=4)EMB.crown();
+  H.specCol=(sp||S&&S.fx)?fx:null;H.specRate=t>=4?.3:t>=3?.2:.08;}
+
+/* Joue une animation avec un court fondu. « once » : jouée une fois, accélérée pour durer « dur » secondes. */
+function playClip(A,k,fade,once,dur){const a=A.acts[k];if(!a)return;
+  if(A.k===k&&!once)return;
+  a.reset();a.setEffectiveWeight(1);
+  if(once){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=dur?Math.min(3.2,Math.max(.6,a.getClip().duration/dur)):1;}
+  else{a.setLoop(THREE.LoopRepeat,Infinity);a.timeScale=1;}
+  a.play();
+  if(A.cur&&A.cur!==a){if(fade>0)A.cur.crossFadeTo(a,fade,false);else A.cur.stop();}
+  A.cur=a;A.k=k;}
+/* Choisit l'animation d'après l'état du personnage (appelé à chaque image par updEnt). */
+function heroAnimate(e,dt){const A=e.h.anim;
+  if(e.dead){if(!A.dead){A.dead=true;playClip(A,'death',.1,true,.8);}}
+  else{
+    if(A.dead){A.dead=false;A.mixer.stopAllAction();A.cur=null;A.k=null;playClip(A,'idle',0);}
+    const fresh=e.animT>0&&e.animT>A.lastT+1e-3;                        // nouvelle attaque (même si c'est la même que la précédente)
+    if(e.animT>0&&A.acts[e.animType]){if(fresh||A.k!==e.animType)playClip(A,e.animType,.06,e.animType!=='whirl',e.animD);}
+    else if(e.stun>0)playClip(A,'stun',.1);
+    else{const sp=e.vel.length();
+      if(sp>.6){playClip(A,'run',.15);A.acts.run.timeScale=Math.min(1.6,Math.max(.7,sp/6));}
+      else playClip(A,'idle',.2);}}
+  A.lastT=e.animT;A.mixer.update(dt);}
+/* Quand un modèle arrive, on refait les portraits du menu qui l'utilisent. */
+function modelLoaded(key){if(typeof PCACHE!=='undefined'){for(const c in HERO_MODEL)if(HERO_MODEL[c].m===key)for(const k in PCACHE)if(k.startsWith(c+'|'))delete PCACHE[k];
+  if(typeof renderPortraits==='function'&&typeof save!=='undefined')try{renderPortraits();if(typeof renderCards==='function'&&$('#tree'))renderCards();}catch(err){}}}
+for(const k in MODELS)loadModel(k);   // on commence les téléchargements dès le démarrage
+
+/* Paliers d'apparence. Niv. 15 et 30 demandent d'avoir choisi une voie (sinon on reste au palier précédent). */
+const RANKS=['Novice','Aguerri','Vétéran','Champion','Légende'],TIER_L=[1,10,15,30,40],
+  UNLOCK=['Tenue de base','Brassards dorés','Couleurs et emblème de la voie','Arme lumineuse et orbes de la voie','Couronne de légende'];
+const tierOf=(lvl,spec)=>{const t=lvl>=40?4:lvl>=30?3:lvl>=15?2:lvl>=10?1:0;return t>=2&&!spec?1:t;};
 const SPEC_LOOK={paladin:{cloth:0xf2efe6,met:0xf0cf6a,trim:0xd9a93c,fx:0xffe08a},berserker:{cloth:0x7a1616,met:0x5a5f6a,trim:0x2a1010,fx:0xff4a3a},
   lame:{cloth:0x1c2a4a,met:0xc8d4ea,trim:0x4fd1ff,fx:0x7fd8ff},pyro:{cloth:0xb3361e,met:0xffb050,trim:0xffd27a,fx:0xff7a2a,orb:0xff8a3a},
   cryo:{cloth:0xdff4ff,met:0x9fe8ff,trim:0x4fb8ff,fx:0xbff0ff,orb:0x9fe8ff},arcane:{cloth:0x3a1a6a,met:0xd6aa48,trim:0xb979ff,fx:0xc58bff,orb:0xd08bff},

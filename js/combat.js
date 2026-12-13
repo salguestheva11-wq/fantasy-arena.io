@@ -375,7 +375,7 @@ if($('#aimopt')){$('#aimopt').classList.toggle('hide',!touch);aimOptTxt();$('#ai
 /* ---------- boucle ---------- */
 const camT=new V3();let menuA=0,last=performance.now(),clock=0;
 const lerpA=(a,b,t)=>{let d=((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI;return a+d*t;};
-function updEnt(e,dt){const h=e.h;
+function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   if(e.net){if(!netEnt(e,dt))return;}else{
   if(e.dead){h.rig.rotation.x=Math.max(-Math.PI/2,h.rig.rotation.x-dt*6);e.respawn-=dt;e.lbl.style.display='none';
     if(e.respawn<=0&&state==='play'){if(e.monster)e.gone=true;else if(mode==='coop')place(e,new V3(rnd(3),0,rnd(3)));else spawn(e);}return;}

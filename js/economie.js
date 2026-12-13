@@ -232,8 +232,8 @@ function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],op
 function renderCards(){$('#tree').innerHTML=treeHTML();}
 let viewCls=null;
 function renderClassTab(){const c=chosen,pr=save.prog[c],nm=nextMile(pr.lvl);
-  const evo=[0,1,2,3,4].map(t=>{const lk=pr.lvl<TIER_L[t],need=t>=3&&!pr.spec,img=need?'':portraitOf(c,{tier:t,spec:t>=3?pr.spec:null});
-    return `<div class="evo${lk?' lk':''}${tierOf(pr.lvl,pr.spec)===t?' cur':''}">${img?`<img src="${img}" alt="">`:`<span class="q">${need?'?':svg(ICON[CLASSES[c].atk.icon])}</span>`}<b>${RANKS[t]}</b><span>Niv. ${TIER_L[t]}</span><small>${need&&!lk?'Choisis ta spécialisation':UNLOCK[t]}</small></div>`;}).join('');
+  const evo=[0,1,2,3,4].map(t=>{const lk=pr.lvl<TIER_L[t],need=t>=2&&!pr.spec,img=need?'':portraitOf(c,{tier:t,spec:t>=2?pr.spec:null});
+    return `<div class="evo${lk?' lk':''}${tierOf(pr.lvl,pr.spec)===t?' cur':''}">${img?`<img src="${img}" alt="">`:`<span class="q">${need?'?':svg(ICON[CLASSES[c].atk.icon])}</span>`}<b>${RANKS[t]}</b><span>Niv. ${TIER_L[t]}</span><small>${need&&!lk?'Choisis ta voie':UNLOCK[t]}</small></div>`;}).join('');
   return `<div class="tree">${treeHTML()}</div><div class="xpline"><b>${CLASSES[c].name} · niv. ${pr.lvl}</b>${xpBar(pr)}</div><h3>Évolution de l'apparence</h3><div class="evos">${evo}</div>`
     +(nm?`<div class="mile">${svg(ICO.gift)}<span>Niv. ${nm}</span><span>${svg(ICO.coin,'mini')} ${MILE[nm].g}</span><span class="rchip" style="--rc:${RAR[MILE[nm].r].c}">+ ${RAR[MILE[nm].r].n}</span></div>`:'')
     +(DEV?`<div class="row"><button class="go sm alt2" data-a="cheat">+5 niv. (test)</button></div>`:'');}

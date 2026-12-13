@@ -13,6 +13,7 @@ on:
       - 'index.html'
       - 'css/**'
       - 'js/**'
+      - 'assets/**'
       - 'manifest.json'
       - 'icon-*.png'
       - '.github/workflows/itch.yml'
@@ -46,7 +47,7 @@ jobs:
         if: steps.cfg.outputs.ok == 'true'
         run: |
           mkdir -p dist
-          cp -r index.html css js manifest.json icon-192.png icon-512.png dist/
+          cp -r index.html css js assets manifest.json icon-192.png icon-512.png dist/
           ls -R dist
 
       - name: Installer butler (outil officiel d'itch.io)
