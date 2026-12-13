@@ -470,3 +470,9 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 .si.img img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .it.myth{box-shadow:inset 0 0 0 2px var(--rc),0 0 18px color-mix(in srgb,var(--rc) 55%,transparent);animation:mythp 2.4s ease-in-out infinite}
 @keyframes mythp{50%{box-shadow:inset 0 0 0 2px var(--rc),0 0 28px color-mix(in srgb,var(--rc) 75%,transparent)}}
+/* pouvoirs des objets */
+.it .pw{margin:-2px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);font-size:12.5px;line-height:1.3;color:var(--mut);box-shadow:inset 3px 0 0 rgba(255,255,255,.2)}
+.it .pw b{display:block;font:400 12px var(--disp);letter-spacing:.4px;color:#9aa6c8}
+.it .pw.on{background:rgba(95,224,138,.12);color:#e8fff0;box-shadow:inset 3px 0 0 #5fe08a}.it .pw.on b{color:#5fe08a}
+.pwl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(95,224,138,.08);box-shadow:inset 0 0 0 1px rgba(95,224,138,.35)}
+.pwl b{width:100%;font:400 15px var(--disp);color:#5fe08a;letter-spacing:.3px}.pwl span{background:rgba(95,224,138,.16);padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700}.pwl small{color:var(--mut)}

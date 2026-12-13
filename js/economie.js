@@ -8,9 +8,30 @@ const SLOTS={arme:{n:'Arme',names:['Lame','Croc','Éclat','Serre'],st:{atk:6}},c
 const SUF=[['de fer','de bronze','de cuir'],['de jade',"d'acier bleu",'du guetteur'],['du dragon','des brumes','du lotus noir'],['du phénix',"de l'empereur",'du tigre blanc'],['des neuf cieux',"du dragon d'or","de l'aube éternelle"]];
 const PRICE=[60,150,380],PREM=300,PACKS=[{c:100,p:'0,99 €'},{c:550,p:'4,99 €'},{c:1200,p:'9,99 €'},{c:2500,p:'19,99 €'}];
 const pick=a=>a[Math.floor(Math.random()*a.length)],uid=()=>Math.random().toString(36).slice(2,10);
+/* ---------- pouvoirs des objets ----------
+   À partir de Rare, un objet peut porter un pouvoir lié à une classe (toujours à partir d'Épique).
+   Le pouvoir ne marche que si l'on joue cette classe ; les statistiques de base marchent pour toutes.
+   Types : pct = s'ajoute (en %), mul = multiplie (+x %), cd = baisse la recharge, sec = secondes en plus, n = nombre en plus. */
+const POW_SC=[0,1,1.5,2.2,3],POW_N=[0,2,2,4,4],POW_N1=[0,1,1,2,2];
+const POW={
+  guerrier:[{k:'life',y:'pct',b:.04,t:'Vol de vie {v}'},{k:'whirlHeal',y:'pct',b:.04,t:'Tourbillon : soin de {v} de ta vie'},{k:'s1Dmg',y:'mul',b:.12,t:'Tourbillon : {v} de dégâts'},{k:'s2',y:'cd',b:.08,t:'Charge du bouclier : {v} de recharge'}],
+  mage:[{k:'s1R',y:'mul',b:.1,t:'Météore : {v} de zone'},{k:'freeze',y:'sec',b:.3,t:'Nova de givre : gèle {v}'},{k:'atkDmg',y:'mul',b:.1,t:'Orbes : {v} de dégâts'},{k:'s1',y:'cd',b:.08,t:'Météore : {v} de recharge'}],
+  archer:[{k:'range',y:'mul',b:.08,t:'Flèches : {v} de portée'},{k:'volley',y:'n',t:'Volée : {v} flèches'},{k:'atkDmg',y:'mul',b:.1,t:'Flèches : {v} de dégâts'},{k:'dodge',y:'cd',b:.1,t:'Esquive : {v} de recharge'}],
+  assassin:[{k:'poisonM',y:'mul',b:.15,t:'Poison : {v} de dégâts'},{k:'invisT',y:'sec',b:.3,t:'Invisibilité : {v}'},{k:'life',y:'pct',b:.03,t:'Vol de vie {v}'},{k:'daggers',y:'n',t:'Dagues empoisonnées : {v} dagues'}],
+  ronin:[{k:'parryT',y:'sec',b:.25,t:'Garde parfaite : {v}'},{k:'s1Dmg',y:'mul',b:.12,t:'Iaijutsu : {v} de dégâts'},{k:'atkDmg',y:'mul',b:.08,t:'Katana : {v} de dégâts'},{k:'life',y:'pct',b:.03,t:'Vol de vie {v}'}],
+  necro:[{k:'drain',y:'pct',b:.05,t:'Drain de vie {v}'},{k:'souls',y:'n1',t:'Âmes errantes : {v} âme'},{k:'s2R',y:'mul',b:.1,t:'Marque de mort : {v} de zone'},{k:'s2Dmg',y:'mul',b:.12,t:'Marque de mort : {v} de dégâts'}]};
+const powVal=(P,r)=>P.y==='n'?POW_N[r]:P.y==='n1'?POW_N1[r]:+(P.b*POW_SC[r]).toFixed(3);
+function powText(pw){const P=(POW[pw.c]||[]).find(x=>x.k===pw.k&&x.y===pw.y);if(!P)return '';const v=pw.v;
+  const f=P.y==='sec'?`+${String(v).replace('.',',')} s`:P.y==='cd'?`−${Math.round(v*100)} %`:P.y==='n'||P.y==='n1'?`+${v}`:`+${Math.round(v*100)} %`;
+  return P.t.replace('{v}',f).replace(' âme',v>1?' âmes':' âme');}
+function genPow(r){if(r<1||(r===1&&Math.random()<.5))return null;const cs=Object.keys(POW),c=Math.random()<.6&&POW[chosen]?chosen:pick(cs),P=pick(POW[c]);
+  return {c,k:P.k,y:P.y,v:powVal(P,r)};}
+function applyPow(e){const m=e.mod;for(const k in save.eq){const pw=save.eq[k]&&save.eq[k].pw;if(!pw||pw.c!==e.cls)continue;   // pouvoirs des objets équipés pour cette classe
+  if(pw.y==='cd')m.cd[pw.k]*=Math.max(.3,1-pw.v);else if(pw.y==='mul')m[pw.k]*=1+pw.v;else m[pw.k]+=pw.v;}
+  m.life=Math.min(m.life,.3);m.whirlHeal=Math.min(m.whirlHeal,.35);m.drain=Math.min(m.drain,.8);for(const k in m.cd)m.cd[k]=Math.max(.45,m.cd[k]);}   // plafonds pour garder l'équilibre
 function genItem(r,slot){slot=slot||pick(Object.keys(SLOTS));const S=SLOTS[slot],q=.9+Math.random()*.2,st={};
   for(const k in S.st)st[k]=Math.max(1,Math.round(S.st[k]*RAR[r].m*q));
-  return {id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)};}
+  const it={id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)},pw=genPow(r);if(pw)it.pw=pw;return it;}
 /* chances de butin : la chance du combat (l) et le niveau de la classe (lvl) augmentent surtout Légendaire et Mythique */
 function lootW(l,lvl=1){const f=Math.max(0,Math.min(1,(lvl-1)/49));return [60*(1-.25*f),26*l,6*l*l*(1+.5*f),1*l**2.2*(1+1.2*f),.18*l**2.2*(1+2*f)];}   // version 8 : Légendaire et Mythique bien plus rares
 function lootOdds(l,lvl){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);return w.map(x=>x/t*100);}
@@ -68,7 +89,7 @@ function renderItem(spec,r){const N=256,O=128;
   x.drawImage(big,0,0,O,O);return cv.toDataURL('image/png');}
 function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<span>${svg(ic)}${t}</span>`);};
   f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
-function card(it,btns){const r=RAR[it.r],u=itemImg(it);return `<div class="it${it.r===4?' myth':''}" style="--rc:${r.c}"><div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
+function card(it,btns){const r=RAR[it.r],u=itemImg(it);return `<div class="it${it.r===4?' myth':''}" style="--rc:${r.c}"><div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
@@ -83,7 +104,8 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       const what=r.map?`${svg(ICO.crown)}<span>${CARTES.MAPS[r.map].n}</span>`:rwCell(r);
       const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
       return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>${svg(ICO.trophy,'mini')} ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
-  else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div><div class="grid">`;
+  else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div>`;{const ps=Object.values(save.eq).filter(it=>it&&it.pw&&it.pw.c===chosen);
+      h+=`<div class="pwl"><b>Pouvoirs actifs · ${esc(CLASSES[chosen].name)}</b>${ps.length?ps.map(it=>`<span>${powText(it.pw)}</span>`).join(''):'<small>Aucun : équipe des objets avec un pouvoir de ta classe (Rare et plus).</small>'}</div><div class="grid">`;}
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
     h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button data-a="sell" data-id="${it.id}">${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
@@ -234,7 +256,7 @@ const specOf=(c,id)=>(SPECS[c]||[]).find(x=>x.id===id)||null;
 function makeMod(cls,spec,lvl=99){const m={hpM:1,defM:1,atkM:1,spdM:1,life:0,whirlHeal:0,s1Dmg:1,s2Dmg:1,atkDmg:1,s1R:1,s2R:1,freeze:0,range:1,prjSp:1,slowM:1,volley:5,enRegM:1,invisT:0,poisonM:1,daggers:3,parryT:1,drain:.25,souls:3,cd:{atk:1,s1:1,s2:1,dodge:1}};
   const sp=specOf(cls,spec);if(sp)for(const t of sp.t)if(lvl>=t.l)for(const k in t.m){if(k==='cd')Object.assign(m.cd,t.m.cd);else m[k]=t.m[k];}return m;}
 function applyStats(e,lvl,spec,gear){e.lvl=lvl;e.spec=spec;const m=e.mod=makeMod(e.cls,spec,lvl),lv=lvl-1,g=gear||{hp:0,atk:0,def:0,spd:0};
-  e.maxHp=Math.round(e.C.hp*(1+lv*.02)*m.hpM)+g.hp;e.atkM=(1+lv*.01)*m.atkM*(1+g.atk/100);e.defM=m.defM*(1-g.def/100);e.spdM=m.spdM*(1+g.spd/100);
+  if(gear)applyPow(e);e.maxHp=Math.round(e.C.hp*(1+lv*.02)*m.hpM)+g.hp;e.atkM=(1+lv*.01)*m.atkM*(1+g.atk/100);e.defM=m.defM*(1-g.def/100);e.spdM=m.spdM*(1+g.spd/100);
   if(spec&&!e.aura){e.aura=add(footGeo,addMat(0xf2c14e),0,.05,0,e.h.root);e.aura.scale.setScalar(1.3);e.aura.rotation.x=-Math.PI/2;e.aura.material.opacity=.75;}}
 save.prog=save.prog||{};for(const c in CLASSES){const p=save.prog[c];if(!p||typeof p.lvl!=='number')save.prog[c]={lvl:1,xp:0,spec:null};else if(SPEC_MIGR[p.spec])p.spec=SPEC_MIGR[p.spec];}
 save.chars=Array.isArray(save.chars)?save.chars.filter(c=>CLASSES[c]):[];if(!owns(save.cls)){save.cls='guerrier';chosen='guerrier';}persist();
