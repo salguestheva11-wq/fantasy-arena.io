@@ -1,0 +1,62 @@
+# Publie automatiquement le jeu sur itch.io à chaque envoi sur GitHub.
+# Réglages nécessaires (une seule fois), dans le dépôt GitHub :
+#   Settings → Secrets and variables → Actions
+#   - onglet « Secrets »   : BUTLER_API_KEY = clé créée sur itch.io (Settings → API keys)
+#   - onglet « Variables » : ITCH_GAME      = pseudo-itch/adresse-du-jeu (ex. theva/fantasy-arena-io)
+# Sans ces réglages, la publication est simplement ignorée.
+name: Publier sur itch.io
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'manifest.json'
+      - 'icon-*.png'
+      - '.github/workflows/itch.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: itch
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - name: Vérifier les réglages
+        id: cfg
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_GAME" ]; then
+            echo "Clé itch.io ou adresse du jeu non réglée : publication ignorée."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+
+      - name: Préparer les fichiers du jeu
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          mkdir -p dist
+          cp -r index.html css js manifest.json icon-192.png icon-512.png dist/
+          ls -R dist
+
+      - name: Installer butler (outil officiel d'itch.io)
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          ./butler/butler -V
+
+      - name: Publier sur itch.io
+        if: steps.cfg.outputs.ok == 'true'
+        run: ./butler/butler push dist "$ITCH_GAME:html" --userversion "$(date +%Y.%m.%d)-${GITHUB_SHA::7}"
