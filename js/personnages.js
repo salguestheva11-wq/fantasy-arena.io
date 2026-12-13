@@ -111,7 +111,7 @@ function attachModel(H,M){const V=HERO_MODEL[H.cls];
   obj.traverse(o=>{if(V.hide.includes(o.name))o.visible=false;
     if(o.isMesh){o.material=o.material.clone();H.mats.push(o.material);o.frustumCulled=false;}});   // matériaux propres à ce personnage (clignotement quand il est touché)
   H.rig.visible=false;H.root.add(obj);H.model=obj;
-  dressModel(H,obj);
+  dressModel(H,obj);if(H.look&&H.look.myth&&H.look.myth.length)mythDress(H,obj,H.look.myth);
   const mixer=new THREE.AnimationMixer(obj),acts={},clips=Object.assign({},BASE_CLIPS,V.clips);
   for(const k in clips){const c=THREE.AnimationClip.findByName(M.gltf.animations,clips[k]);if(c)acts[k]=mixer.clipAction(c);}
   H.anim={mixer,acts,k:null,cur:null,lastT:0,dead:false};
@@ -121,6 +121,23 @@ function attachModel(H,M){const V=HERO_MODEL[H.cls];
    Niv. 10 : brassards dorés · Niv. 15 (voie choisie) : couleurs et emblème de la voie
    Niv. 30 : arme lumineuse et orbes de la voie · Niv. 40 : couronne de légende.
    Les skins achetés remplacent les couleurs et l'emblème. */
+/* ---------- objets mythiques visibles sur le héros ----------
+   Arme : arme rouge incandescente · Casque : couronne de flammes · Armure : cristaux rouges aux épaules
+   Bottes : anneaux de feu aux chevilles. Au moins un objet mythique : lueur rouge au sol et étincelles (voir heroAnimate). */
+const MYTH_C=0xff3a5a,MYTH_G=0xffd75a,WEAPON_MESH=['1H_Sword','2H_Sword','1H_Sword_Offhand','2H_Staff','1H_Wand','Knife','Knife_Offhand','1H_Crossbow','2H_Crossbow','Spellbook','Throwable'];
+function mythDress(H,obj,slots){const bone=n=>obj.getObjectByName(n),head=bone('head'),chest=bone('chest'),hand=bone('handslotr'),has=s=>slots.includes(s);
+  const bas=c=>new THREE.MeshBasicMaterial({color:c}),put=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m;};
+  const glow=(par,c,s,y=0)=>{const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));g.scale.setScalar(s);g.position.y=y;par.add(g);return g;};
+  if(has('arme')){obj.traverse(o=>{if(o.isMesh&&o.visible&&WEAPON_MESH.includes(o.name)){o.material.emissive=new THREE.Color(MYTH_C);o.material.emissiveIntensity=.85;}});if(hand)glow(hand,MYTH_C,2.1);}
+  if(has('casque')&&head){const r=put(new THREE.TorusGeometry(.42,.05,6,28),bas(MYTH_G),0,1.16,0,head);r.rotation.x=Math.PI/2;
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2,f=put(new THREE.ConeGeometry(.07,.32,5),bas(k%2?MYTH_G:MYTH_C),Math.sin(a)*.42,1.32,Math.cos(a)*.42,head);f.rotation.set(Math.cos(a)*.25,0,-Math.sin(a)*.25);}
+    glow(head,MYTH_C,1.4,1.25);}
+  if(has('armure')&&chest)for(const sd of[-1,1])for(let k=0;k<3;k++){const f=put(new THREE.OctahedronGeometry(.085),bas(k===1?MYTH_G:MYTH_C),(.36+k*.07)*sd,.36+k*.05,(k-1)*.07,chest);f.scale.y=2;f.rotation.z=-.5*sd;}
+  if(has('bottes'))for(const n of['footl','footr']){const b=bone(n);if(!b)continue;const r=put(new THREE.TorusGeometry(.2,.035,6,20),bas(MYTH_C),0,.12,0,b);r.rotation.x=Math.PI/2;glow(b,MYTH_C,.7,.1);}
+  const a=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:glowTex,color:MYTH_C,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));
+  a.rotation.x=-Math.PI/2;a.position.y=.16;a.renderOrder=2;a.scale.setScalar(3/(H.root.scale.x||1));H.root.add(a);H.myth=a;
+  if(typeof runeTex!=='undefined'){const rr=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:runeTex,color:MYTH_C,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.95}));
+    rr.rotation.x=-Math.PI/2;rr.position.y=.17;rr.renderOrder=3;rr.scale.setScalar(2.3/(H.root.scale.x||1));H.root.add(rr);H.mythR=rr;}}   // cercle de runes rouges qui tourne sous les pieds
 const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',elite:'circlet',rodeur:'leaves',
   ombre:'crystals',venin:'drops',kensei:'crest',bushido:'crest',liche:'spikes',fleau:'horns'};
 const SKIN_EMB={samourai:['crest'],jade:['circlet','glow'],dragon:['horns','flames'],onmyoji:['orbit'],lune:['circlet','orbit'],
@@ -197,6 +214,8 @@ function playClip(A,k,fade,once,dur){const a=A.acts[k];if(!a)return;
   A.cur=a;A.k=k;}
 /* Choisit l'animation d'après l'état du personnage (appelé à chaque image par updEnt). */
 function heroAnimate(e,dt){const A=e.h.anim;
+  if(e.h.myth){const on=!e.dead&&!(e.invis>0);e.h.myth.visible=on;if(e.h.mythR){e.h.mythR.visible=on;e.h.mythR.rotation.z+=dt*.7;}if(on){e.h.myth.material.opacity=.62+.22*Math.sin(performance.now()/330);
+    if(Math.random()<dt*9)spawnP(new V3(e.pos.x+rnd(.55),.15,e.pos.z+rnd(.55)),Math.random()<.3?0xffd75a:0xff4d6a,new V3(rnd(.25),1.2+Math.random(),rnd(.25)),.9,.2);}}   // aura mythique
   if(A.hold>0&&!e.dead){A.hold-=dt;A.mixer.update(dt);return;}   // le squelette sort de terre
   if(e.dead){if(!A.dead){A.dead=true;playClip(A,'death',.1,true,.8);}}
   else{

@@ -12,7 +12,7 @@ function genItem(r,slot){slot=slot||pick(Object.keys(SLOTS));const S=SLOTS[slot]
   for(const k in S.st)st[k]=Math.max(1,Math.round(S.st[k]*RAR[r].m*q));
   return {id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)};}
 /* chances de butin : la chance du combat (l) et le niveau de la classe (lvl) augmentent surtout Légendaire et Mythique */
-function lootW(l,lvl=1){const f=Math.max(0,Math.min(1,(lvl-1)/49));return [60*(1-.4*f),28*l,9*l*l*(1+.8*f),2.2*l**2.5*(1+2.2*f),.6*l**2.5*(1+4.5*f)];}
+function lootW(l,lvl=1){const f=Math.max(0,Math.min(1,(lvl-1)/49));return [60*(1-.25*f),26*l,6*l*l*(1+.5*f),1*l**2.2*(1+1.2*f),.18*l**2.2*(1+2*f)];}   // version 8 : Légendaire et Mythique bien plus rares
 function lootOdds(l,lvl){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);return w.map(x=>x/t*100);}
 const pctTxt=v=>v<10?v.toFixed(1).replace('.',','):Math.round(v)+'';
 function oddsRow(l,lvl){return `<div class="odds">${lootOdds(l,lvl).map((v,i)=>`<span style="color:${RAR[i].c}">${RAR[i].n} ${pctTxt(v)} %</span>`).join('')}</div>`;}
@@ -31,9 +31,44 @@ function bonus(){const b={atk:0,hp:0,def:0,spd:0};for(const k in save.eq){const 
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function statTxt(st){const o=[];if(st.atk)o.push(`+${st.atk} % dégâts`);if(st.hp)o.push(`+${st.hp} vie`);if(st.def)o.push(`−${st.def} % dégâts subis`);if(st.spd)o.push(`+${st.spd} % vitesse`);return o;}
 const SLOTI={arme:ICO.sword,casque:ICO.helm,armure:ICO.armor,bottes:ICO.boot};
+/* ---------- images 3D des objets ----------
+   Chaque objet est dessiné avec un vrai modèle du pack des héros (épée, hache, bâton, casque, armure, jambières),
+   teinté selon sa rareté. L'image est calculée une seule fois puis gardée. Tant que les modèles chargent : pictogramme. */
+const ITEM_3D={arme:{Lame:['knight','1H_Sword'],Croc:['W','Skeleton_Axe'],'Éclat':['mage','2H_Staff'],Serre:['rogue','Knife'],_:['knight','1H_Sword']},
+  casque:{Heaume:['knight','Knight_Helmet'],Masque:['skel_warrior','Skeleton_Warrior_Helmet'],'Diadème':['mage','Mage_Hat'],_:['knight','Knight_Helmet']},
+  armure:{Cuirasse:['knight','Knight_Body'],Plastron:['rogue','Rogue_Body'],Robe:['mage','Mage_Body'],_:['knight','Knight_Body']},
+  bottes:{'Jambières':['knight','Knight_LegLeft','Knight_LegRight'],Bottes:['rogue','Rogue_LegLeft','Rogue_LegRight'],Sandales:['mage','Mage_LegLeft','Mage_LegRight'],_:['knight','Knight_LegLeft','Knight_LegRight']}};
+const IMGC={};let IMG=null;
+function itemImg(it){const T=ITEM_3D[it.slot];if(!T)return null;const spec=T[it.name.split(' ')[0]]||T._,key=spec.join('|')+'|'+it.r;
+  if(IMGC[key]!==undefined)return IMGC[key];
+  const ready=spec[0]==='W'?!!(WEAP.g&&WEAP.g[spec[1]]):!!(MODELS[spec[0]]&&MODELS[spec[0]].gltf);if(!ready)return null;
+  try{return IMGC[key]=renderItem(spec,it.r);}catch(err){console.warn('image objet',err);return IMGC[key]=null;}}
+function renderItem(spec,r){const N=256,O=128;
+  if(!IMG){const rt=new THREE.WebGLRenderTarget(N,N);rt.texture.encoding=THREE.sRGBEncoding;const sc=new THREE.Scene(),d=new THREE.DirectionalLight(0xffffff,1.25);d.position.set(2,4,5);
+    sc.add(new THREE.HemisphereLight(0xffffff,0x3a3a66,1),d);IMG={rt,sc,cam:new THREE.PerspectiveCamera(28,1,.01,100),buf:new Uint8Array(N*N*4)};}
+  let obj;const keep=new Set(spec.slice(1)),rc=new THREE.Color(RAR[r].c);
+  if(spec[0]==='W'){const w=WEAP.g[spec[1]];obj=new THREE.Mesh(w.geometry,w.material.clone());}
+  else{obj=THREE.SkeletonUtils.clone(MODELS[spec[0]].gltf.scene);obj.traverse(o=>{if(o.isMesh){o.visible=keep.has(o.name);if(o.visible)o.material=o.material.clone();}});}
+  obj.traverse(o=>{if(o.isMesh&&o.visible){const m=o.material;m.color=new THREE.Color(0xffffff).lerp(rc,[0,.2,.26,.3,.32][r]);
+    if(r>=3){m.emissive=rc.clone();m.emissiveIntensity=r===4?.2:.1;}}});
+  const piv=new THREE.Group(),inner=new THREE.Group();inner.add(obj);piv.add(inner);IMG.sc.add(piv);
+  const bbox=()=>{piv.updateMatrixWorld(true);const b=new THREE.Box3();obj.traverse(o=>{if(o.isMesh&&o.visible){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});return b;};
+  if(/Sword|Staff|Knife|Axe|Wand/.test(spec[1])){const z=bbox().getSize(new THREE.Vector3());          // arme : posée en diagonale, la pointe en haut à droite
+    if(z.x>=z.y&&z.x>=z.z)inner.rotation.z=Math.PI/2;else if(z.z>=z.y)inner.rotation.x=Math.PI/2;piv.rotation.set(0,-.35,-.72);}
+  else piv.rotation.set(.2,-.5,0);                                                                     // casque, armure, jambières : vue de trois quarts
+  const box=bbox(),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),R=Math.max(sz.x,sz.y)*.56/Math.tan(14*Math.PI/180)+sz.z/2;
+  IMG.cam.position.set(c.x,c.y,c.z+R);IMG.cam.lookAt(c);
+  const old=renderer.getRenderTarget(),oc=renderer.getClearColor(new THREE.Color()),oa=renderer.getClearAlpha();
+  renderer.setRenderTarget(IMG.rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(IMG.sc,IMG.cam);renderer.readRenderTargetPixels(IMG.rt,0,0,N,N,IMG.buf);
+  renderer.setRenderTarget(old);renderer.setClearColor(oc,oa);IMG.sc.remove(piv);obj.traverse(o=>{if(o.isMesh&&o.visible)o.material.dispose();});
+  const big=document.createElement('canvas');big.width=big.height=N;const bx=big.getContext('2d'),id=bx.createImageData(N,N);
+  for(let y=0;y<N;y++)id.data.set(IMG.buf.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4);bx.putImageData(id,0,0);
+  const cv=document.createElement('canvas');cv.width=cv.height=O;const x=cv.getContext('2d');
+  if(r>=2){const g=x.createRadialGradient(O/2,O/2,4,O/2,O/2,O/2);g.addColorStop(0,RAR[r].c+(r===4?'aa':'66'));g.addColorStop(1,RAR[r].c+'00');x.fillStyle=g;x.fillRect(0,0,O,O);}   // lueur de rareté derrière l'objet
+  x.drawImage(big,0,0,O,O);return cv.toDataURL('image/png');}
 function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<span>${svg(ic)}${t}</span>`);};
   f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
-function card(it,btns){const r=RAR[it.r];return `<div class="it" style="--rc:${r.c}"><div class="ih"><span class="si">${svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
+function card(it,btns){const r=RAR[it.r],u=itemImg(it);return `<div class="it${it.r===4?' myth':''}" style="--rc:${r.c}"><div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div><div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
@@ -99,10 +134,10 @@ $('#pclose').addEventListener('click',()=>{$('#panel').classList.add('hide');wal
 function equipItem(id){const i=save.bag.findIndex(x=>x.id===id);if(i<0)return;const it=save.bag.splice(i,1)[0];if(save.eq[it.slot])save.bag.push(save.eq[it.slot]);save.eq[it.slot]=it;}
 $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b||b.disabled||tab==='acc')return;const id=b.dataset.id;
   switch(b.dataset.a){
-    case 'equip':equipItem(id);break;
+    case 'equip':equipItem(id);renderPortraits();break;
     case 'arena':if((save.troBest||0)>=CARTES.MAPS[id].tro){save.arena=id;sfx('click');}break;
     case 'troad':{const r=CARTES.ROAD.find(x=>x.t===+id);if(r&&!r.map&&(save.troBest||0)>=r.t&&!save.troad.includes(r.t)){grant(r);save.troad.push(r.t);sfx('chest');toast('Récompense récupérée !');}break;}
-    case 'uneq':if(save.eq[id]){save.bag.push(save.eq[id]);delete save.eq[id];}break;
+    case 'uneq':if(save.eq[id]){save.bag.push(save.eq[id]);delete save.eq[id];}renderPortraits();break;
     case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
@@ -169,7 +204,7 @@ function demoAd(){return new Promise(res=>{const o=$('#adov');let t=0;const T=5;
 
 /* ---------- niveaux et spécialisations ---------- */
 const MAXL=50,SPEC_L=15,RESPEC=500,need=l=>Math.round(100+l*l*2.5);
-const MILE={5:{g:200,r:1},10:{g:300,r:2},15:{g:400,r:2},20:{g:600,r:3},25:{g:800,r:3}};
+const MILE={5:{g:200,r:1},10:{g:300,r:1},15:{g:400,r:2},20:{g:600,r:2},25:{g:800,r:3}};
 const nextMile=l=>Object.keys(MILE).map(Number).find(L=>L>l)||null;
 /* Voies : choix entre 2 voies au niveau 15, puis bonus automatiques aux niveaux 30 et 45.
    Chaque palier remplace les valeurs du précédent pour les mêmes clés (les valeurs sont donc les totaux). */
@@ -208,7 +243,7 @@ const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
 const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
 const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5],assassin:[3,1,5],ronin:[5,2,4],necro:[4,4,3]};let portraits={};
 let PR=null;const PCACHE={};
-function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'');if(PCACHE[key]!=null)return PCACHE[key];
+function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',');if(PCACHE[key]!=null)return PCACHE[key];
   try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
       const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
       const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
@@ -218,7 +253,7 @@ function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'
     if(h.spin)h.spin.rotation.y=.6;PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
 function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
-function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,skinId:save.cos.cls[c]||null};}
+function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,skinId:save.cos.cls[c]||null,myth:Object.keys(save.eq).filter(k=>save.eq[k]&&save.eq[k].r===4).sort()};}
 function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
   const own=owns(c),P=CLASSES[c].paid;

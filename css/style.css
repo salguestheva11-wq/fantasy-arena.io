@@ -465,3 +465,8 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 #top .chip.me{background:rgba(20,60,100,.42)}
 #timer{background:rgba(224,72,58,.6)}
 #zone{background:rgba(60,20,110,.45)}#zone.soon{background:rgba(150,70,10,.55)}#zone.act,#zone.fin{background:rgba(140,25,40,.55)}
+/* images 3D des objets */
+.si.img{width:60px;height:60px;padding:2px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 30%,#1a2246),#0c1330 75%)}
+.si.img img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.it.myth{box-shadow:inset 0 0 0 2px var(--rc),0 0 18px color-mix(in srgb,var(--rc) 55%,transparent);animation:mythp 2.4s ease-in-out infinite}
+@keyframes mythp{50%{box-shadow:inset 0 0 0 2px var(--rc),0 0 28px color-mix(in srgb,var(--rc) 75%,transparent)}}
