@@ -486,3 +486,45 @@ body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],b
 /* terrain d entrainement : consigne sous le titre */
 #tuto small{display:block;margin-top:4px;font-size:13px;color:#cfe0ff;font-weight:700}
 #tuto.mini{top:8px;padding:6px 12px;opacity:.85;transition:top .4s,padding .4s}#tuto.mini b{font-size:14px}#tuto.mini small{display:none}
+/* ---------- ouverture du coffre animée ---------- */
+.chest .rays{position:absolute;inset:-70px;border-radius:50%;opacity:0;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--gc) 60%,transparent) 0 7deg,transparent 7deg 22deg);
+  -webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);transition:opacity .4s}
+.chest.big.charge .rays,.chest.big.open .rays{opacity:.85;animation:lspin 5s linear infinite}
+.chest.charge{animation:chg var(--sd,.5s) ease-in}
+.chest.charge .glow{opacity:.7;animation:gpulse .18s ease-in-out infinite alternate}
+@keyframes chg{0%{transform:none}15%{transform:rotate(-4deg)}30%{transform:rotate(5deg)}45%{transform:rotate(-7deg) scale(1.03)}60%{transform:rotate(8deg) scale(1.05)}75%{transform:rotate(-10deg) scale(1.08)}90%{transform:rotate(10deg) scale(1.1)}100%{transform:scale(1.12)}}
+@keyframes gpulse{to{opacity:1;transform:scale(1.12)}}
+@keyframes lspin{to{transform:rotate(360deg)}}
+.chest.open{animation:copen .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes copen{0%{transform:scale(1.15)}100%{transform:none}}
+#loot.opened .codds,#loot.opened .odds,#loot.opened #chint{display:none}
+.lootc{position:relative;display:flex;opacity:0;perspective:700px}
+.lootc>.it{flex:1}
+.lootc.fly{opacity:1;animation:lfly .6s cubic-bezier(.2,1.1,.35,1) backwards}
+.lootc.r2.fly,.lootc.r3.fly,.lootc.r4.fly{animation:lflip .7s cubic-bezier(.2,1,.35,1) backwards}
+@keyframes lfly{0%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.15) rotate(-25deg)}50%{opacity:1}100%{transform:none}}
+@keyframes lflip{0%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.15)}45%{opacity:1;transform:translate(0,0) scale(1.06) rotateY(90deg)}100%{transform:none}}
+.lootc .rv{position:absolute;inset:0;border-radius:12px;pointer-events:none;overflow:hidden}
+.lootc.r1.landed .rv{background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:lsweep .9s ease-out forwards}
+@keyframes lsweep{from{background-position:120% 0}to{background-position:-120% 0}}
+.lootc.r2.landed .rv{animation:lping .9s ease-out}
+@keyframes lping{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--rc) 85%,transparent)}to{box-shadow:0 0 0 18px transparent}}
+.lootc.r3::before,.lootc.r4::before{content:"";position:absolute;inset:-34px;z-index:-1;border-radius:50%;opacity:0;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 70%,transparent) 0 8deg,transparent 8deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+.lootc.r3.landed::before{animation:lrays 2.2s ease-out forwards}
+.lootc.r4.landed::before{animation:lrays4 3s linear infinite}
+@keyframes lrays{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.1) rotate(40deg)}100%{opacity:0;transform:scale(1.2) rotate(140deg)}}
+@keyframes lrays4{0%{opacity:.9;transform:rotate(0)}50%{opacity:.6}100%{opacity:.9;transform:rotate(360deg)}}
+.lootc.r3.landed>.it,.lootc.r4.landed>.it{animation:lbump .5s ease-out}
+.lootc.r4.landed>.it{animation:lbump .5s ease-out,mythp 2.4s ease-in-out .5s infinite}
+@keyframes lbump{40%{transform:scale(1.08)}}
+.spk{position:fixed;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);pointer-events:none;z-index:60;animation:lspk .9s ease-out forwards}
+@keyframes lspk{to{transform:translate(var(--tx),var(--ty)) scale(.2);opacity:0}}
+.lflash{position:fixed;inset:0;z-index:59;pointer-events:none;background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--c) 80%,#fff) 0%,color-mix(in srgb,var(--c) 40%,transparent) 22%,transparent 60%);opacity:var(--k);animation:lfl .8s ease-out forwards}
+@keyframes lfl{to{opacity:0}}
+#loot.jolt{animation:ljolt .35s}#end{overflow-x:hidden}
+@keyframes ljolt{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+@media (prefers-reduced-motion: reduce){.lootc{opacity:1}.lootc.fly,.lootc.landed>.it,.chest.charge,.chest.open{animation:none}}
+.lootc{scroll-margin-bottom:96px;scroll-margin-top:12px}
