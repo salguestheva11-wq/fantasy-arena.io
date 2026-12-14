@@ -52,7 +52,7 @@ function skin360(box,cls,look,cx){stop360();if(!box)return;
     box.querySelector('img')?.remove();box.prepend(v.r.domElement);
     const st={h,box,mode:cx&&cx.fx!=null?'atk':'idle',ang:.5,drag:null,idleT:0,last:performance.now(),raf:0,atkT:0,fxo:[],n:0};V3D.st=st;
     v.fl.visible=!cx;   // sans le sol clair : la vraie couleur des auras et des sorts ressort sur le fond sombre
-    if(cx)for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;   // sans l'anneau de sélection, comme les vignettes
+    for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;   // jamais d'anneau lumineux sous le héros dans l'aperçu (on dirait une aura)
     if(cx&&cx.aura!=null)st.aura=auraMesh(h.root,cx.aura);
     if(cx)st.cx=cx;
     const el=v.r.domElement;el.style.touchAction='none';
