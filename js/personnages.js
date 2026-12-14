@@ -163,7 +163,7 @@ function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quad
   for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
 const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
-  onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},kitsune:{hide:['Rogue_Cape']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
+  onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},kitsune:{hide:['Rogue_Cape']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]},bald:'Rogue_Head'},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{hide:['Mage_Hat','Mage_Cape']}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
@@ -180,6 +180,18 @@ function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
 function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
   return [f(h+1/3),f(h),f(h-1/3)];}
 const hexHsl=c=>rgb2hsl(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
+/* Tête sans cheveux : on retire les triangles de la tête dont la couleur (texture d'origine) est celle des cheveux,
+   pour poser un casque directement sur le crâne (comme le casque du guerrier). Une copie par modèle, gardée en mémoire. */
+const BALD={};
+function baldGeo(g,tex){if(BALD[g.uuid])return BALD[g.uuid];
+  try{const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(tex.image,0,0,N,N);const p=x.getImageData(0,0,N,N).data;
+    const uv=g.attributes.uv,ix=g.index?g.index.array:[...Array(g.attributes.position.count).keys()],keep=[];
+    const hair=(u,v)=>{const px=Math.min(N-1,Math.max(0,Math.floor(((u%1)+1)%1*N))),py=Math.min(N-1,Math.max(0,Math.floor((tex.flipY?1-(((v%1)+1)%1):((v%1)+1)%1)*N))),i=(py*N+px)*4;
+      const [h,s,l]=rgb2hsl(p[i]/255,p[i+1]/255,p[i+2]/255);return h>.02&&h<.12&&l<.56&&s>.25;};
+    for(let t=0;t<ix.length;t+=3){const a=ix[t],b=ix[t+1],c=ix[t+2];
+      if(!hair((uv.getX(a)+uv.getX(b)+uv.getX(c))/3,(uv.getY(a)+uv.getY(b)+uv.getY(c))/3))keep.push(a,b,c);}
+    const ng=g.clone();ng.setIndex(keep);return BALD[g.uuid]=ng;}
+  catch(err){return BALD[g.uuid]=g;}}
 function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
   try{const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(src.image,0,0,N,N);
     const img=x.getImageData(0,0,N,N),p=img.data,C=hexHsl(col.cloth),T=hexHsl(col.trim),M=col.met!=null?hexHsl(col.met):null,H0=col.hairK!=null?hexHsl(col.hairK):null;
@@ -201,7 +213,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
   const O=!S&&look.cosC?look.cosC:null,base=L?{cloth:L.cloth,trim:L.trim,met:L.met}:V.col||null;   // O : couleur de tenue achetée en boutique (tissu + ornements)
   const col=S?{cloth:S.cloth,trim:S.trim,met:S.met,metS:S.metS,hairK:S.hairK}:O?Object.assign({},base||{},{cloth:O.c,trim:O.t||(base&&base.trim)||0xd9a93c,met:O.c,metS:.7}):base;
   if(col){const key=V.m+'|'+cls+'|'+(S?'skin:'+look.skinId:(O?'cos:'+O.c+':'+O.t+':':'')+(sp||'base'));
-    obj.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map=recolorTex(o.material.map,key,col);});}
+    obj.traverse(o=>{if(o.isMesh&&o.material.map){o.userData.map0=o.userData.map0||o.material.map;o.material.map=recolorTex(o.material.map,key,col);}});}
   const fx=(S&&(S.fx||S.trim))||(L&&L.fx)||CLS_FX[cls];
   const bone=n=>obj.getObjectByName(n),head=bone('head'),chest=bone('chest'),hand=bone('handslotr');
   const bas=c=>new THREE.MeshBasicMaterial({color:c}),mt=c=>{const m=std(c,{metalness:.6,roughness:.35});H.mats.push(m);return m;};
@@ -288,6 +300,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       K=blk(hc),B=blk(new THREE.Color(hc).lerp(new THREE.Color(0x3a3a46),.25).getHex()),Y=bas(0xffc23a),P=bas(0x120c08),g=new THREE.Group();head.add(g);
       const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),K,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;
       put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),K,0,.58,-.02,g);
+      const nk=put(new THREE.SphereGeometry(.6,24,8,Math.PI*.78,Math.PI*1.44,Math.PI*.7,Math.PI*.3),K,0,.6,-.05,g);nk.material.side=THREE.DoubleSide;   // protège-nuque (plus de cheveux dessous)
       // bec court au-dessus du front
       const up=put(new THREE.ConeGeometry(.17,.5,4),B,0,.88,.76,g);up.rotation.x=Math.PI/2+.18;up.rotation.y=Math.PI/4;up.scale.set(1.1,1,.65);
       EMB.ell(g,K,0,.9,.5,.3,.2,.24);                                                        // front bombé
@@ -500,6 +513,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     if((SM.gold&&SM.gold.includes(o.name))||(SM.shine&&SM.shine.includes(o.name))){const sh=SM.shine&&SM.shine.includes(o.name),
       m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(sh),map:sh?o.material.map:null,skinning:!!o.isSkinnedMesh});H.mats.push(m);o.material=m;}
     const K=SM.katana;if(K&&o.name===K.on&&o.parent){o.visible=false;katana(o,K);}
+    if(SM.bald===o.name&&o.userData.map0)o.geometry=baldGeo(o.geometry,o.userData.map0);   // crâne nu sous le casque
     const gc=SM.glow&&SM.glow[o.name];if(gc){o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox,sz=bb.getSize(new THREE.Vector3()),   // lame lumineuse : halos le long de la lame
       ax=sz.x>sz.y?(sz.x>sz.z?'x':'z'):(sz.y>sz.z?'y':'z');
       for(const t of[.35,.6,.85]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:gc,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));
