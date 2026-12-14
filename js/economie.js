@@ -138,7 +138,8 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     for(const ty of ['skin','fx','aura']){h+=`<h3>${svg(COSI[ty],'mini')} ${COST[ty]}</h3><div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
       const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
       const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});
-      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${pv?`<span class="cosimg"><img src="${pv}" alt="Aperçu ${esc(c.n)}"></span>`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`}<b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
+      const live=ty!=='skin',im=pv?`<img src="${pv}" alt="Aperçu ${esc(c.n)}">`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`;
+      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${live?`<button class="cosimg live" data-a="cview" data-id="${c.id}" aria-label="Aperçu ${esc(c.n)}">${im}<i class="tw"></i><i class="tw t2"></i><i class="tw t3"></i><span class="cosplay">${svg(ICO.spark,'mini')} Voir</span></button>`:pv?`<span class="cosimg">${im}</span>`:im}<b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
   else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
     h+=`<div class="phero">${svg(ICO.crown)}<div class="grow"><h3>${PASS.n}</h3><div class="xpb"><i style="width:${tr>=PASS.tiers?100:Math.round(into/PASS.per*100)}%"></i></div><span class="sum">Palier ${tr} / ${PASS.tiers}${tr<PASS.tiers?` · ${into} / ${PASS.per} XP`:''}</span></div>`
       +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+`</div>`;
@@ -179,6 +180,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;
     case 'skview':openSkin(id);return;
+    case 'cview':openCos(id);return;
     case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
     case 'skeq':{const k=SKINS[id];if(k&&save.cos.owned.includes(id)){save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');renderPortraits();renderCards();}break;}
     case 'cbuy':{const c=cosOf(id);if(c&&!c.pass&&save.cry>=c.price&&!save.cos.owned.includes(id)){save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');}break;}
@@ -220,9 +222,11 @@ const arenaNow=()=>save.arena&&CARTES.MAPS[save.arena]&&(save.troBest||0)>=CARTE
 save.uid=save.uid||('u'+uid()+uid());save.an=save.an||{n:{},cls:{},tuto:{},days:[],ads:0,buys:[]};
 function applyCos(e){const f=cosOf(save.cos.fx),a=cosOf(save.cos.aura);e.fxCol=f?f.c:null;e.auraCol=a?a.c:null;
   // aura au sol : disque lumineux + deux anneaux qui tournent en sens inverse (animés dans la boucle du jeu)
-  if(a&&e.h&&!e.h.aura){const add=(geo,op,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:a.c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=y;e.h.root.add(m);return m;};
-    const disc=add(new THREE.PlaneGeometry(2.6,2.6),.5,.03);disc.material.map=glowTex;disc.material.needsUpdate=true;
-    const r1=add(new THREE.RingGeometry(.78,.88,48,1,0,TAU*.8),.7,.05),r2=add(new THREE.RingGeometry(1,1.05,48,1,0,TAU*.6),.6,.06);e.h.aura={disc,r1,r2};}}
+  if(a&&e.h&&!e.h.aura)e.h.aura=auraMesh(e.h.root,a.c);}
+function auraMesh(root,c){const add=(geo,op,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=y;root.add(m);return m;};
+  const disc=add(new THREE.PlaneGeometry(2.6,2.6),.5,.03);disc.material.map=glowTex;disc.material.needsUpdate=true;
+  const r1=add(new THREE.RingGeometry(.78,.88,48,1,0,TAU*.8),.7,.05),r2=add(new THREE.RingGeometry(1,1.05,48,1,0,TAU*.6),.6,.06);return {disc,r1,r2};}
+function auraTick(a,dt,t){const p=.5+.5*Math.sin(t*3);a.r1.rotation.z+=dt*.8;a.r2.rotation.z-=dt*1.3;a.r1.material.opacity=.45+.35*p;a.disc.material.opacity=.35+.3*p;a.r2.scale.setScalar(1+.08*p);}
 /* ---------- statistiques ---------- */
 const NETQ=[];let flushT=0;
 function track(ev,d={}){try{const a=save.an,dd=new Date(),today=`${dd.getFullYear()}-${dd.getMonth()+1}-${dd.getDate()}`;a.n[ev]=(a.n[ev]||0)+1;

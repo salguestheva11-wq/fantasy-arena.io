@@ -497,7 +497,7 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   h.root.visible=!(e.ghost>0&&Math.floor(clock*16)%2);
   if(e.stun>0&&Math.random()<.3)spawnP(new V3(e.pos.x+rnd(.4),2.5,e.pos.z+rnd(.4)),0xffe07a,new V3(0,.6,0),.4,.3);
   if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.wings)for(const [g,sd,b] of h.wings)g.rotation.y=b+Math.sin(clock*3.2)*.22*sd;
-  if(h.aura){const a=h.aura,p=.5+.5*Math.sin(clock*3);a.r1.rotation.z+=dt*.8;a.r2.rotation.z-=dt*1.3;a.r1.material.opacity=.45+.35*p;a.disc.material.opacity=.35+.3*p;a.r2.scale.setScalar(1+.08*p);}if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(clock*5);
+  if(h.aura)auraTick(h.aura,dt,clock);if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(clock*5);
   if(h.specCol!=null&&Math.random()<h.specRate)spawnP(new V3(e.pos.x+rnd(.5),.4+Math.random()*1.8,e.pos.z+rnd(.5)),h.specCol,new V3(0,.8,0),.6,.3);
   if(e.auraCol!=null&&Math.random()<(touch?.45:.8)){const a=Math.random()*TAU,r=.55+Math.random()*.35;spawnP(new V3(e.pos.x+Math.cos(a)*r,.1+Math.random()*.4,e.pos.z+Math.sin(a)*r),e.auraCol,new V3(-Math.sin(a)*.6,1.5+Math.random(),Math.cos(a)*.6),.8,.45);}
   if(e.slow>0&&Math.random()<.25)spawnP(new V3(e.pos.x+rnd(.5),.4+Math.random()*1.8,e.pos.z+rnd(.5)),0x9fe8ff,new V3(0,.3,0),.5,.35);

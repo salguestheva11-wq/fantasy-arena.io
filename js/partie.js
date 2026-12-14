@@ -29,12 +29,19 @@ function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.
     <div class="chips sk360b"><button data-v3="idle" class="on">Repos</button><button data-v3="run">Course</button><button data-v3="atk">Attaque</button></div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');
   skin360($('#sk360'),k.cls,Object.assign({},myLook(k.cls),{skinId:id}));}
+function openCos(id){const c=cosOf(id);if(!c)return;const own=save.cos.owned.includes(id),on=save.cos[c.type]===id,au=c.type==='aura';
+  const act=own?`<button class="go" data-ce="${id}">${on?'Retirer':'Équiper'}</button>`:c.pass?`<button class="go" disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button class="go" data-cb="${id}" ${save.cry<c.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${c.price}</button>`;
+  $('#sheet').innerHTML=`<div class="dbox"><div class="sk360" id="sk360" style="--rc:${hex(c.c)}"><span class="sk360t">360°</span></div>
+    <div class="chips sk360b"><button data-v3="idle"${au?' class="on"':''}>Repos</button><button data-v3="run">Course</button><button data-v3="atk"${au?'':' class="on"'}>Attaque</button></div><h2>${c.n}</h2><p class="sum">${COST[c.type]} · ${CLASSES[chosen].name}</p>
+    <p>${au?'Aura lumineuse au sol, autour de ton héros, pendant toute la partie.':'Couleur de tes attaques et de tes sorts, pour tous tes héros.'}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');
+  skin360($('#sk360'),chosen,myLook(chosen),au?{aura:c.c}:{fx:c.c});}
 /* ---------- aperçu 3D à 360° d'un skin ----------
    Même modèle, mêmes matières (mates sur téléphone), même éclairage et mêmes animations qu'en partie.
    Le personnage tourne tout seul ; on le fait pivoter en glissant le doigt. Un seul moteur de rendu, réutilisé. */
 let V3D=null;
 const ATK_ANIM={guerrier:'slash',ronin:'slash',assassin:'slash',mage:'cast',necro:'cast',archer:'shoot'};
-function skin360(box,cls,look){stop360();if(!box)return;
+function skin360(box,cls,look,cx){stop360();if(!box)return;
   try{if(!V3D){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,2));
       const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85));   // les lumières de l'arène
       const sn=new THREE.DirectionalLight(0xffe0c0,.85);sn.position.set(-10,30,14);sc.add(sn);const pl=new THREE.PointLight(0x3aa8ff,1.2,14);pl.position.set(0,4,2);sc.add(pl);
@@ -43,7 +50,11 @@ function skin360(box,cls,look){stop360();if(!box)return;
     const W=box.clientWidth||240,H=box.clientHeight||280,v=V3D;v.r.setSize(W,H);v.cam.aspect=W/H;v.cam.updateProjectionMatrix();
     const h=makeHero(cls,0x2f6fd0,0x4fd1ff,null,look);v.sc.add(h.root);
     box.querySelector('img')?.remove();box.prepend(v.r.domElement);
-    const st={h,box,mode:'idle',ang:.5,drag:null,idleT:0,last:performance.now(),raf:0,atkT:0};V3D.st=st;
+    const st={h,box,mode:cx&&cx.fx!=null?'atk':'idle',ang:.5,drag:null,idleT:0,last:performance.now(),raf:0,atkT:0,fxo:[],n:0};V3D.st=st;
+    v.fl.visible=!cx;   // sans le sol clair : la vraie couleur des auras et des sorts ressort sur le fond sombre
+    if(cx)for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;   // sans l'anneau de sélection, comme les vignettes
+    if(cx&&cx.aura!=null)st.aura=auraMesh(h.root,cx.aura);
+    if(cx)st.cx=cx;
     const el=v.r.domElement;el.style.touchAction='none';
     el.onpointerdown=ev=>{st.drag={x:ev.clientX,a:st.ang};st.idleT=2.5;try{el.setPointerCapture(ev.pointerId);}catch(e){}};
     el.onpointermove=ev=>{if(st.drag){st.ang=st.drag.a+(ev.clientX-st.drag.x)*.012;st.idleT=2.5;}};
@@ -55,14 +66,37 @@ function skin360(box,cls,look){stop360();if(!box)return;
       if(st.idleT>0)st.idleT-=dt;else if(!st.drag)st.ang+=dt*.6;h.root.rotation.y=st.ang;
       const A=h.anim;if(A){const atk=ATK_ANIM[cls];
         if(st.mode==='run')playClip(A,'run',.2);
-        else if(st.mode==='atk'){st.atkT-=dt;if(st.atkT<=0){st.atkT=1.1;playClip(A,atk,.06,true,.45);}}
+        else if(st.mode==='atk'){st.atkT-=dt;if(st.atkT<=0){st.atkT=1.1;playClip(A,atk,.06,true,.45);if(st.cx)prevFx(st,cls,v.sc);}}
         else playClip(A,'idle',.2);A.mixer.update(dt);}
       for(const [g,sd,b] of h.wings||[])g.rotation.y=b+Math.sin(now/1000*3.2)*.22*sd;   // comme en partie
       if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(now/1000*5);
+      if(st.aura){auraTick(st.aura,dt,now/1000);if(Math.random()<dt*9)prevP(st,v.sc,st.cx.aura,new THREE.Vector3(rnd(.8),.1,rnd(.8)),new THREE.Vector3(0,1.2+Math.random(),0),.9,.22);}
+      if(st.cx&&st.cx.fx!=null&&!A&&st.mode==='atk'){st.atkT-=dt;if(st.atkT<=0){st.atkT=1.1;prevFx(st,cls,v.sc);}}
+      for(let i=st.fxo.length-1;i>=0;i--){const o=st.fxo[i];o.t+=dt;const k=o.t/o.life;if(k>=1){v.sc.remove(o.m);o.m.material.dispose();if(o.own)o.m.geometry.dispose();st.fxo.splice(i,1);continue;}
+        if(o.v){o.m.position.addScaledVector(o.v,dt);if(o.g)o.v.y-=o.g*dt;}if(o.up)o.up(o,k,dt);else{o.m.material.opacity=(1-k)*(o.op||1);if(o.s0)o.m.scale.setScalar(o.s0*(1-k*.5));}}
       v.cam.position.set(0,2.7,7.2);v.cam.lookAt(0,1.22,0);v.r.render(v.sc,v.cam);};
     st.raf=requestAnimationFrame(tick);}
   catch(err){console.warn('Aperçu 3D indisponible',err);}}
+// petites particules lumineuses de l'aperçu (comme celles du jeu)
+function prevP(st,sc,c,p,v,life,s,g){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  m.position.copy(p);m.scale.setScalar(s);sc.add(m);st.fxo.push({m,v,life,t:0,s0:s,g});return m;}
+// un coup dans la couleur de l'effet : projectile (mage, archer, nécro) ou entaille (corps à corps), et une onde de sort tous les 3 coups
+function prevFx(st,cls,sc){const c=st.cx.fx,h=st.h,dir=new THREE.Vector3(Math.sin(st.ang),0,Math.cos(st.ang));st.n++;
+  h.root.updateMatrixWorld(true);const hb=h.model&&h.model.getObjectByName('handslotr'),hp=new THREE.Vector3(0,1.3,0).addScaledVector(dir,.5);if(hb)hb.getWorldPosition(hp);
+  const ranged=cls==='mage'||cls==='necro'||cls==='archer',delay=ranged?.18:.12;
+  setTimeout(()=>{if(V3D.st!==st)return;
+    if(ranged){const o=prevP(st,sc,c,hp.clone().setY(1.3),dir.clone().multiplyScalar(cls==='archer'?9:7),.5,cls==='archer'?.45:.75);o.op=1;
+      o.up=(o,k)=>{o.m.material.opacity=1;if(Math.random()<.8)prevP(st,sc,c,o.m.position.clone(),new THREE.Vector3(rnd(.4),rnd(.4),rnd(.4)),.35,o.s0*.55);
+        if(k>.93&&!o.hit){o.hit=1;for(let i=0;i<16;i++)prevP(st,sc,i%4?c:0xffffff,o.m.position.clone(),new THREE.Vector3(rnd(4),Math.random()*3,rnd(4)),.5,.3);}};}
+    else{const m=new THREE.Mesh(new THREE.RingGeometry(.7,1.15,24,1,-1.1,2.2),new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+      m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(dir.x,dir.z)-Math.PI/2;m.position.set(0,1.0,0);sc.add(m);
+      st.fxo.push({m,life:.3,t:0,own:1,up:(o,k)=>{o.m.material.opacity=(1-k);o.m.scale.setScalar(1+k*.35);}});
+      for(let i=0;i<14;i++){const a=Math.atan2(dir.x,dir.z)+rnd(1),p=new THREE.Vector3(Math.sin(a)*1,1+rnd(.3),Math.cos(a)*1);prevP(st,sc,i%4?c:0xffffff,p,new THREE.Vector3(Math.sin(a)*2,Math.random()*1.5,Math.cos(a)*2),.45,.28);}}
+    if(st.n%3===0){const w=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:waveTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+      w.rotation.x=-Math.PI/2;w.position.y=.06;sc.add(w);st.fxo.push({m:w,life:.55,t:0,own:1,up:(o,k)=>{o.m.scale.setScalar(.4+k*2.4);o.m.material.opacity=1-k;}});
+      for(let i=0;i<22;i++){const a=Math.random()*TAU;prevP(st,sc,i%4?c:0xffffff,new THREE.Vector3(0,.6,0),new THREE.Vector3(Math.cos(a)*3.2,1+Math.random()*2,Math.sin(a)*3.2),.6,.32,3);}}},delay*1000);}
 function stop360(){if(!V3D||!V3D.st)return;const st=V3D.st;V3D.st=null;cancelAnimationFrame(st.raf);
+  for(const o of st.fxo){V3D.sc.remove(o.m);o.m.material.dispose();if(o.own)o.m.geometry.dispose();}
   if(st.h.anim)st.h.anim.mixer.stopAllAction();V3D.sc.remove(st.h.root);if(typeof freeObj==='function')freeObj(st.h.root);}
 function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
   const has=specHas(c,id),kinfo=`<p class="sum">${svg(ICO.vkey,'mini')} Clés de voie : ${save.vkeys}</p>`;
@@ -76,6 +110,10 @@ function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_
   $('#sheet').classList.remove('hide');}
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
   const tb=ev.target.closest('[data-try]');if(tb){startTrial(tb.dataset.try,tb.dataset.tsp||null);return;}
+  const cb=ev.target.closest('[data-cb],[data-ce]');if(cb){if(cb.disabled)return;const id=cb.dataset.cb||cb.dataset.ce,c=cosOf(id);if(!c)return;
+    if(cb.dataset.cb){if(c.pass||save.cry<c.price||save.cos.owned.includes(id))return;save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');toast(`${c.n} débloqué et équipé !`);}
+    else{save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}
+    persist();wallet();if(!$('#panel').classList.contains('hide'))renderPanel();openCos(id);return;}
   const sb=ev.target.closest('[data-skb],[data-skq]');if(sb){if(sb.disabled)return;const id=sb.dataset.skb||sb.dataset.skq,k=SKINS[id];
     if(sb.dataset.skb){if(save.cry<k.price||save.cos.owned.includes(id))return;save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');toast(`Skin ${k.n} débloqué et équipé !`);}
     else{save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');}
