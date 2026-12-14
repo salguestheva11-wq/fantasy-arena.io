@@ -14,14 +14,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261214j">
-<script src="js/langue-en.js?v=20261214j"></script>
-<script src="js/langue.js?v=20261214j"></script>
+<link rel="stylesheet" href="css/style.css?v=20261214k">
+<script src="js/langue-en.js?v=20261214k"></script>
+<script src="js/langue.js?v=20261214k"></script>
 </head>
 <body>
 
 <div id="game"></div>
 <div id="labels"></div>
+<div id="roomlbl"></div>
 
 <div id="hud" class="hide">
   <div id="top"><span id="timer">3:00</span><span id="score"></span></div>
@@ -65,6 +66,7 @@
       <button class="tile" id="retuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/><path d="M20 4v14h-6"/></svg>Tutoriel</button>
       <button class="tile" data-open="guild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 11l2 2 4-4"/></svg>Guilde</button>
       <button class="tile" data-open="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Compte</button>
+      <button class="tile" id="roomt"></button>
       <button class="tile" id="infob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Infos</button>
     </nav>
     <div id="info" class="hide">
@@ -104,17 +106,18 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/lib/GLTFLoader.js?v=20261214j"></script>
-<script src="js/lib/SkeletonUtils.js?v=20261214j"></script>
-<script src="js/cartes.js?v=20261214j"></script>
-<script src="js/moteur.js?v=20261214j"></script>
-<script src="js/personnages.js?v=20261214j"></script>
-<script src="js/combat.js?v=20261214j"></script>
-<script src="js/musique.js?v=20261214j"></script>
-<script src="js/economie.js?v=20261214j"></script>
-<script src="js/progression.js?v=20261214j"></script>
-<script src="js/reseau.js?v=20261214j"></script>
-<script src="js/partie.js?v=20261214j"></script>
+<script src="js/lib/GLTFLoader.js?v=20261214k"></script>
+<script src="js/lib/SkeletonUtils.js?v=20261214k"></script>
+<script src="js/cartes.js?v=20261214k"></script>
+<script src="js/moteur.js?v=20261214k"></script>
+<script src="js/personnages.js?v=20261214k"></script>
+<script src="js/combat.js?v=20261214k"></script>
+<script src="js/musique.js?v=20261214k"></script>
+<script src="js/economie.js?v=20261214k"></script>
+<script src="js/progression.js?v=20261214k"></script>
+<script src="js/reseau.js?v=20261214k"></script>
+<script src="js/partie.js?v=20261214k"></script>
+<script src="js/chambre.js?v=20261214k"></script>
 
 </body>
 </html>

@@ -646,5 +646,5 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   if(state==='menu'){menuA+=dt*.08;camT.set(0,0,0);cam.position.set(Math.sin(menuA)*30,19,Math.cos(menuA)*30);cam.lookAt(0,0,0);}
   else{camT.lerp(player.pos,1-Math.exp(-8*dt));shake=Math.max(0,shake-dt);
     cam.position.set(camT.x+rnd(shake*.6),camT.y+19*camDist,camT.z+12.5*camDist+rnd(shake*.6));cam.lookAt(camT.x,camT.y+.8,camT.z);}
-  edgeTick();renderer.render(scene,cam);}
+  edgeTick();if(state==='menu'&&typeof roomRender==='function'&&roomRender(dt))return;renderer.render(scene,cam);}
 keep(waveGeo,slashGeo,orbGeo,orbMat,arrowGeo,arrowMat,footGeo,blobGeo,blobMat,bushGeo,capGeo,dotGeo);   // formes communes : jamais libérées
