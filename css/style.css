@@ -551,3 +551,5 @@ body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],b
 .recb{position:absolute;top:-9px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 5px;border-radius:999px;background:linear-gradient(#7af0a0,#2fb565);color:#05301a;font:400 11px var(--disp);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .recb svg{width:12px;height:12px}
 .grid{padding-top:6px}
+/* icône caméra des boutons de pub : plus grande */
+[data-a=ad] svg,[data-vad] svg{width:28px!important;height:28px!important;vertical-align:-8px;margin-right:6px;fill:currentColor;stroke:none}
