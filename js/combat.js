@@ -490,7 +490,8 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   h.rig.rotation.y=e.whirl>0?h.rig.rotation.y+dt*26:0;
   h.rig.rotation.x=e.stun>0?Math.sin(clock*20)*.06:0;
   h.rig.position.y=Math.abs(sw)*.07*amt;
-  const em=e.flash>0?1:e.slow>0?.45:e.stun>0?.3:0,ec=e.flash>0?0xffffff:e.slow>0?0x4fb8ff:0xffd060;
+  // ennemi à moitié caché (buisson, invisibilité) : il luit en violet pour qu'on le repère quand même de près
+  const sh=e._semi&&player&&e.team!==player.team,em=e.flash>0?1:e.slow>0?.45:e.stun>0?.3:sh?.45+.25*Math.sin(clock*7):0,ec=e.flash>0?0xffffff:e.slow>0?0x4fb8ff:sh?0xb070ff:0xffd060;
   for(const m of h.mats){m.emissive.setHex(ec);m.emissiveIntensity=em;}
   if(h.orb)h.orb.scale.setScalar(1+Math.sin(clock*6)*.12);
   h.root.visible=!(e.ghost>0&&Math.floor(clock*16)%2);
@@ -557,7 +558,7 @@ function steer(e){if(e.mv.lengthSq()<.01)return;const ax=e.pos.x+e.mv.x*1.4,az=e
   for(const o of OBST){const c=CARTES.closest(o,ax,az);if(Math.hypot(ax-c.x,az-c.z)<o.r+.7){const sx=-e.mv.z*e.ai.strafe,sz=e.mv.x*e.ai.strafe;e.mv.set(e.mv.x*.3+sx,0,e.mv.z*.3+sz).normalize();return;}}}
 function visTick(){for(const e of ents){if(e.monster)continue;const hid=player&&e!==player&&hiddenFrom(e,player)&&!e.dead;
     if(hid!==!!e._hid){e._hid=hid;if(hid)e.h.root.visible=false;}if(hid){e.h.root.visible=false;e.lbl.style.display='none';}
-    const semi=!hid&&(e.invis>0||inBushE(e))&&!e.dead;if(semi!==!!e._semi){e._semi=semi;for(const m of e.h.mats){m.transparent=semi||m.userData.tr;m.opacity=semi?.45:1;}}}}
+    const semi=!hid&&(e.invis>0||inBushE(e))&&!e.dead;if(semi!==!!e._semi){e._semi=semi;for(const m of e.h.mats){m.transparent=semi||m.userData.tr;m.opacity=semi?.62:1;}}}}
 
 /* ---------- flèches au bord de l'écran : montrent où sont les ennemis hors de vue ---------- */
 // Pas pour un ennemi caché (buisson, invisibilité) : la flèche trahirait sa cachette. En Horde, seulement les 5 monstres les plus proches.
