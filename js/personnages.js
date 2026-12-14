@@ -165,7 +165,7 @@ function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quad
 const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},kitsune:{hide:['Rogue_Cape']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
-  akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{hide:['Mage_Hat','Mage_Cape'],scythe:{on:'2H_Staff'}}};
+  akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{hide:['Mage_Hat','Mage_Cape']}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','orbit','phoenixcrest'],
   kitsune:['foxears','foxtails'],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowhelm',['yuigesa',0xf4f1ea]],
@@ -484,14 +484,17 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     if(K.glow)for(const t of[.3,.55,.8]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:K.glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.75}));
       sp.position.set(cx(t)*.6,.06+t*L,0);sp.scale.setScalar(.75);g.add(sp);}};
   // Faux : long manche noir et grande lame courbe d'acier, à la place du bâton (même main)
+  // couleurs : manche = tissu sombre du skin, bagues = ornements, lame = acier teinté de la couleur d'effet, lueur = couleur d'effet
   const scythe=ref=>{const g=new THREE.Group();g.position.copy(ref.position);g.quaternion.copy(ref.quaternion);g.scale.copy(ref.scale);ref.parent.add(g);
-    put(new THREE.CylinderGeometry(.035,.045,2.3,8),mat0(0x17120f),0,.2,0,g);                                     // manche
-    for(const y of[-.25,.35])put(new THREE.TorusGeometry(.05,.018,6,12),mt(0x6a6470),0,y,0,g).rotation.x=Math.PI/2;   // poignées
-    put(new THREE.CylinderGeometry(.06,.06,.16,8),mt(0x4a4650),0,1.3,0,g);                                       // collier de la lame
+    const cc=(col&&col.cloth)||0x1e3a22,tc=(col&&col.trim)||fx,dk=new THREE.Color(cc).multiplyScalar(.55).getHex(),
+      bl=new THREE.Color(0xc8ccd6).lerp(new THREE.Color(fx),.28).getHex();
+    put(new THREE.CylinderGeometry(.035,.045,2.3,8),mat0(dk),0,.2,0,g);                                           // manche
+    for(const y of[-.25,.35])put(new THREE.TorusGeometry(.05,.018,6,12),mt(tc),0,y,0,g).rotation.x=Math.PI/2;      // poignées
+    put(new THREE.CylinderGeometry(.06,.06,.16,8),mt(tc),0,1.3,0,g);                                             // collier de la lame
     const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-.55,.42,-1.15,.05);sh.quadraticCurveTo(-.6,.22,0,-.16);sh.closePath();   // lame en croissant
     const bg=new THREE.ExtrudeGeometry(sh,{depth:.025,bevelEnabled:false});bg.translate(0,0,-.0125);
-    const bm=std(0xc8ccd6,{metalness:.85,roughness:.25});H.mats.push(bm);put(bg,bm,0,1.3,0,g);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xe8e2d0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));sp.position.set(-.55,1.48,0);sp.scale.setScalar(.7);g.add(sp);};
+    const bm=std(bl,{metalness:.85,roughness:.25});H.mats.push(bm);put(bg,bm,0,1.3,0,g);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:fx,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));sp.position.set(-.55,1.48,0);sp.scale.setScalar(.7);g.add(sp);};
   const SM=S?SKIN_MOD[look.skinId]:BASE_MOD[cls];
   if(SM)obj.traverse(o=>{if(!o.isMesh)return;if(SM.hide&&SM.hide.includes(o.name))o.visible=false;
     const tc=SM.tint&&SM.tint[o.name];if(tc){o.material=tc[1]?bas(tc[0]):mt(tc[0]);}
@@ -500,11 +503,11 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     if((SM.gold&&SM.gold.includes(o.name))||(SM.shine&&SM.shine.includes(o.name))){const sh=SM.shine&&SM.shine.includes(o.name),
       m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(sh),map:sh?o.material.map:null,skinning:!!o.isSkinnedMesh});H.mats.push(m);o.material=m;}
     const K=SM.katana;if(K&&o.name===K.on&&o.parent){o.visible=false;katana(o,K);}
-    if(SM.scythe&&o.name===SM.scythe.on&&o.parent){o.visible=false;scythe(o);}
     const gc=SM.glow&&SM.glow[o.name];if(gc){o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox,sz=bb.getSize(new THREE.Vector3()),   // lame lumineuse : halos le long de la lame
       ax=sz.x>sz.y?(sz.x>sz.z?'x':'z'):(sz.y>sz.z?'y':'z');
       for(const t of[.35,.6,.85]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:gc,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));
         bb.getCenter(sp.position);sp.position[ax]=bb.min[ax]+sz[ax]*t;sp.scale.setScalar(sz[ax]*.62);o.add(sp);}}});
+  if(cls==='necro'){const st=obj.getObjectByName('2H_Staff');if(st&&st.parent&&!st.userData.faux){st.userData.faux=1;st.visible=false;scythe(st);}}   // tous les nécromanciens ont une faux
   if(!S)for(const [n,c] of BASE_EMB[cls]||[])EMB[n](c);                    // tenue de base (armure du Samouraï)
   if(S)for(const k of SKIN_EMB[look.skinId]||[]){const [n,c]=Array.isArray(k)?k:[k,fx];if(EMB[n])EMB[n](c);}
   else if(sp&&VOIE_EMB[sp])EMB[VOIE_EMB[sp]](fx);
