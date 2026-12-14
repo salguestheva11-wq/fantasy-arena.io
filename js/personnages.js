@@ -88,9 +88,9 @@ const KNIGHT_HIDE=['1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Spike_S
    quand elle réutilise le modèle d'une autre classe. */
 const HERO_MODEL={
   guerrier:{m:'knight',hide:KNIGHT_HIDE,clips:{slash:'1H_Melee_Attack_Slice_Diagonal',whirl:'2H_Melee_Attack_Spinning',charge:'Block_Attack'}},
-  // Samouraï : le chevalier en armure laquée rouge et noire, grande lame à deux mains, cimier doré
+  // Samouraï : le chevalier en armure de samouraï laquée noire à lacets rouges (kabuto à cornes dorées, sode, kusazuri), katana à deux mains
   ronin:{m:'knight',hide:['1H_Sword','1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Round_Shield','Spike_Shield'],
-    clips:{idle:'2H_Melee_Idle',slash:'2H_Melee_Attack_Slice',charge:'Block'},col:{cloth:0x1c1418,trim:0xd9a93c,met:0xa3201b,metS:.75},emb:[['crest',0xd9a93c]]},
+    clips:{idle:'2H_Melee_Idle',slash:'2H_Melee_Attack_Slice',charge:'Block'},col:{cloth:0x1c1418,trim:0xd9a93c,met:0xa3201b,metS:.75}},
   mage:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'}},
   // Nécromancien : le mage en robe vert sombre, bâton à lueur verte
   necro:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'},col:{cloth:0x1e3a22,trim:0x5dff7a,met:0x3a3640},emb:[['glow',0x5dff7a]]},
@@ -139,23 +139,26 @@ function mythDress(H,obj,slots){const bone=n=>obj.getObjectByName(n),head=bone('
   if(typeof runeTex!=='undefined'){const rr=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:runeTex,color:MYTH_C,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.95}));
     rr.rotation.x=-Math.PI/2;rr.position.y=.17;rr.renderOrder=3;rr.scale.setScalar(2.3/(H.root.scale.x||1));H.root.add(rr);H.mythR=rr;}}   // cercle de runes rouges qui tourne sous les pieds
 const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',elite:'circlet',rodeur:'leaves',
-  ombre:'crystals',venin:'drops',kensei:'crest',bushido:'crest',liche:'spikes',fleau:'horns'};
+  ombre:'crystals',venin:'drops',kensei:'glow',bushido:'orbit',liche:'spikes',fleau:'horns'};
 // Décorations de chaque skin sur le modèle 3D : nom seul = couleur d'effet du skin, [nom, couleur] = couleur imposée
 const WTIP={dragon:0xffb030,phenix:0xfff1a0,tengu:0x6a5a9a,akuma:0xff3a20,yomi:0xb07aff};   // couleur de la pointe des ailes
 // Pièces du modèle 3D changées par le skin : cachées, recolorées (lum = lumineuse) ou allongées, pour coller à la description
 // texture « matcap » d'or poli : donne un rendu métallique brillant sans dépendre des lumières (créée une seule fois, partagée)
-let GOLD_MC=null;function goldMatcap(){if(GOLD_MC)return GOLD_MC;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
-  let g=x.createRadialGradient(64,64,10,64,64,64);g.addColorStop(0,'#ffe27a');g.addColorStop(.45,'#e0a42a');g.addColorStop(.8,'#8a5508');g.addColorStop(1,'#3a2002');
+let GOLD_MC=null,SHINE_MC=null;function goldMatcap(neutral){if(neutral?SHINE_MC:GOLD_MC)return neutral?SHINE_MC:GOLD_MC;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+  let g=x.createRadialGradient(64,64,10,64,64,64);if(neutral){g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#e6e2da');g.addColorStop(.8,'#8c867c');g.addColorStop(1,'#3a3630');}else{g.addColorStop(0,'#ffe27a');g.addColorStop(.45,'#e0a42a');g.addColorStop(.8,'#8a5508');g.addColorStop(1,'#3a2002');}
   x.fillStyle=g;x.fillRect(0,0,128,128);
   g=x.createRadialGradient(44,38,2,44,38,30);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.35,'rgba(255,245,200,.7)');g.addColorStop(1,'rgba(255,240,180,0)');
   x.fillStyle=g;x.fillRect(0,0,128,128);
   g=x.createRadialGradient(92,98,2,92,98,22);g.addColorStop(0,'rgba(255,220,140,.55)');g.addColorStop(1,'rgba(255,220,140,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
-  GOLD_MC=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)GOLD_MC.encoding=THREE.sRGBEncoding;if(typeof keep==='function')keep(GOLD_MC);return GOLD_MC;}
-const SKIN_MOD={dragon:{hide:['Knight_Helmet']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
+  const T=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)T.encoding=THREE.sRGBEncoding;if(neutral)SHINE_MC=T;else GOLD_MC=T;return T;}
+// apparence de base d'une classe, sans skin (le Samouraï porte la même armure que ses skins, en noir et rouge)
+const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xd9a93c}}};
+const BASE_EMB={ronin:[['yoroi',{p:0x1c1418,l:0xa3201b,crest:'kuwagata'}]]};
+const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
+const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:0x9a1410,b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
@@ -237,7 +240,8 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     talismans:c=>{const g=new THREE.Group();g.position.y=1.25;H.root.add(g);for(let k=0;k<5;k++){const a=k/5*TAU,p=put(new THREE.BoxGeometry(.13,.22,.01),bas(0xf6f0e0),Math.cos(a)*.85,Math.sin(k*1.7)*.15,Math.sin(a)*.85,g);p.rotation.y=-a;
       put(new THREE.BoxGeometry(.035,.16,.012),bas(c),0,0,.003,p);}H.spin=g;},
     // foulard de ninja remonté sur le bas du visage (nez et bouche), noué derrière la tête
-    facescarf:c=>{if(!head)return;const m=mat0(c),g=new THREE.Group();g.position.set(0,.2,.02);head.add(g);
+    facescarf:c=>{if(!head)return;const m=mat0(c);m.color.convertSRGBToLinear();   // même noir que la cape (sa texture est déjà en couleurs écran)
+  const g=new THREE.Group();g.position.set(0,.2,.02);head.add(g);
       const b=put(new THREE.SphereGeometry(.5,20,12,0,Math.PI*2,Math.PI*.455,Math.PI*.19),m,0,0,0,g);b.scale.set(1.08,1.15,1.08);b.material.side=THREE.DoubleSide;
       put(new THREE.SphereGeometry(.07,8,6),m,0,.03,-.53,g);
       for(const sd of[-1,1]){const t=put(new THREE.BoxGeometry(.1,.32,.025),m,.06*sd,-.12,-.56,g);t.rotation.set(.35,0,.25*sd);}},
@@ -277,7 +281,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       mergeGroup(g);},
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
     dragonwings:c=>{if(!chest)return;const o=typeof c==='object'?c:{m:c,b:0xf0c040};const mem=std(o.m,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
-      const bone=mt(o.b),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
+      const bone=o.b==='gold'?(()=>{const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap()});H.mats.push(m);return m;})():mt(o.b),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
       for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.18*sd,.15,-.42);g.rotation.set(-.1,.45*sd,0);g.scale.setScalar(1.3);chest.add(g);
         const P=(x,y)=>new THREE.Vector2(x*sd,y),el=P(.5,.5),tips=[P(1.25,.95),P(1.45,.45),P(1.3,-.05),P(.95,-.35),P(.45,-.3)];
         const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(el.x,el.y);
@@ -360,15 +364,19 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     put(new THREE.BoxGeometry(.07,.06,.04),mt(0xe8c860),0,.07,0,g);                                    // habaki
     if(K.glow)for(const t of[.3,.55,.8]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:K.glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.75}));
       sp.position.set(cx(t)*.6,.06+t*L,0);sp.scale.setScalar(.75);g.add(sp);}};
-  const SM=S&&SKIN_MOD[look.skinId];
+  const SM=S?SKIN_MOD[look.skinId]:BASE_MOD[cls];
   if(SM)obj.traverse(o=>{if(!o.isMesh)return;if(SM.hide&&SM.hide.includes(o.name))o.visible=false;
     const tc=SM.tint&&SM.tint[o.name];if(tc){o.material=tc[1]?bas(tc[0]):mt(tc[0]);}
     const L=SM.len&&SM.len[o.name];if(L)o.scale.y*=L;
+    // or poli comme le casque : tout en or (armes) ou reflets métalliques sur les couleurs de l'armure
+    if((SM.gold&&SM.gold.includes(o.name))||(SM.shine&&SM.shine.includes(o.name))){const sh=SM.shine&&SM.shine.includes(o.name),
+      m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(sh),map:sh?o.material.map:null,skinning:!!o.isSkinnedMesh});H.mats.push(m);o.material=m;}
     const K=SM.katana;if(K&&o.name===K.on&&o.parent){o.visible=false;katana(o,K);}
     const gc=SM.glow&&SM.glow[o.name];if(gc){o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox,sz=bb.getSize(new THREE.Vector3()),   // lame lumineuse : halos le long de la lame
       ax=sz.x>sz.y?(sz.x>sz.z?'x':'z'):(sz.y>sz.z?'y':'z');
       for(const t of[.35,.6,.85]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:gc,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));
         bb.getCenter(sp.position);sp.position[ax]=bb.min[ax]+sz[ax]*t;sp.scale.setScalar(sz[ax]*.62);o.add(sp);}}});
+  if(!S)for(const [n,c] of BASE_EMB[cls]||[])EMB[n](c);                    // tenue de base (armure du Samouraï)
   if(S)for(const k of SKIN_EMB[look.skinId]||[]){const [n,c]=Array.isArray(k)?k:[k,fx];if(EMB[n])EMB[n](c);}
   else if(sp&&VOIE_EMB[sp])EMB[VOIE_EMB[sp]](fx);
   if(t>=3&&(sp||S)){if(!H.glow)EMB.glow(fx);if(!H.spin)EMB.orbit(fx);}
