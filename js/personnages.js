@@ -335,7 +335,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     yuigesa:c=>{if(!chest)return;const m=bas(c||0xf2f0ea),cr=bas(0xd9341e);
       for(const sd of[-1,1]){put(new THREE.CylinderGeometry(.012,.012,.5,5),cr,.15*sd,-.12,.36,chest);
         for(let k=0;k<3;k++){const b=put(new THREE.IcosahedronGeometry(.075,1),m,.15*sd,.08-k*.2,.4,chest);b.scale.z=.8;}}},
-    phoenixwings:pal=>{if(!chest)return;const P=pal||PHX_PAL;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
+    phoenixwings:pal=>{if(!chest)return;const P=pal&&typeof pal==='object'?pal:PHX_PAL;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
       const C0=new THREE.Color(),C1=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),S=new THREE.Vector3(1,1,1);
       const feather=featherGeo;
       const place=(g,x,y,z,deg)=>({g,m:M.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(Z,(deg-90)*Math.PI/180),S).clone()});
@@ -520,22 +520,22 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
 const SKINS={
   samourai:{cls:'guerrier',n:'Chevalier écarlate',r:1,price:500,d:"Armure d'acier, plumet et cape écarlates, épée et bouclier",cloth:0xa3201b,met:0xc8ccd6,trim:0xd9a93c,metS:.6},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
-  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, casque tête de dragon, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
+  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or brillante, casque tête de dragon, ailes rouge et or, cape et braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
-  lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
-  phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de phénix en plumes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
+  lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe et chapeau bleu nuit, cercle de lune derrière la tête, orbes d'argent en orbite",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
+  phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Robe rouge, ailes de phénix en plumes de feu, coiffe et couronne de plumes de feu, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
   kitsune:{cls:'archer',n:'Kitsune',r:1,price:500,d:'Oreilles et trois queues de renard orange au bout blanc, cheveux roux, tenue blanche et rouge',hairK:0xe8762a,cloth:0xf2ece4,met:0xc0392b,trim:0xc0392b},
-  ombre:{cls:'archer',n:"Chasseur de l'ombre",r:2,price:900,d:'Tenue ninja noire, foulard, arc et particules violets',cloth:0x15131c,met:0x6a3aa8,trim:0x9a5aff,fx:0x9a5aff},
+  ombre:{cls:'archer',n:"Chasseur de l'ombre",r:2,price:900,d:'Tenue ninja noire, bandana noir sur le visage, arc et particules violets',cloth:0x15131c,met:0x6a3aa8,trim:0x9a5aff,fx:0x9a5aff},
   spectre:{cls:'assassin',n:'Spectre pâle',r:1,price:500,d:'Tenue blanche de fantôme, foulard flottant, lueurs bleutées en orbite',cloth:0xe8eef6,met:0x7a8ca8,trim:0x9fe6ff,fx:0x9fe6ff},
   oni:{cls:'assassin',n:'Oni écarlate',r:2,price:900,d:'Tenue rouge sang, cornes de démon et pointes noires',cloth:0x9a1414,met:0x1a1012,trim:0xffb02a,fx:0xff4a2a},
-  sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:'Tenue rose et or, cape, pétales de cerisier qui tourbillonnent',cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
+  sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:"Capuche rose, diadème et dagues d'or, cape, pétales de cerisier qui tourbillonnent",cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
   shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure de samouraï bleu nuit à lacets d'argent, kabuto au croissant d'or, katana",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
   kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure de samouraï blanche et or, kabuto à cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
   akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes de démon et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
-  faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
-  jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
-  yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, cercle spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
-  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Ailes et bec de corbeau, tokin et pompons de moine des montagnes, arc d'or",hairK:0x0c0c12,cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
+  faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe et chapeau noirs à pointes d'os, foulard d'ombre, lueur pâle",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
+  jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:"Robe de mandarin bleue, chapeau à bandeau d'or",cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
+  yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, chapeau noir, cercle spectral vert, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
+  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Tenue noire, ailes et bec de corbeau, tokin et pompons blancs de moine des montagnes, arc d'or",hairK:0x0c0c12,cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
 function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicMaterial({color:c}),fxm=bas(S.fx||S.trim);
   P.cl.color.setHex(S.cloth);P.met.color.setHex(S.met);P.trim.color.setHex(S.trim);if(H.orb&&S.orb)H.orb.material.color.setHex(S.orb);if(H.cape)H.cape.material.color.setHex(darker(S.cloth));
   const helm=(c,ry=.26)=>add(new THREE.SphereGeometry(ry,18,12,0,TAU,0,Math.PI*.55),P.mk(c,{metalness:.6,roughness:.35}),0,2.12,-.01,rig);
