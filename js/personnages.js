@@ -88,9 +88,9 @@ const KNIGHT_HIDE=['1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Spike_S
    quand elle réutilise le modèle d'une autre classe. */
 const HERO_MODEL={
   guerrier:{m:'knight',hide:KNIGHT_HIDE,clips:{slash:'1H_Melee_Attack_Slice_Diagonal',whirl:'2H_Melee_Attack_Spinning',charge:'Block_Attack'}},
-  // Samouraï : le chevalier en armure de samouraï laquée noire à lacets rouges (kabuto à cornes dorées, sode, kusazuri), katana à deux mains
+  // Samouraï : le chevalier en armure de samouraï laquée indigo foncé (kabuto à cornes dorées, sode, kusazuri), katana à deux mains
   ronin:{m:'knight',hide:['1H_Sword','1H_Sword_Offhand','Badge_Shield','Rectangle_Shield','Round_Shield','Spike_Shield'],
-    clips:{idle:'2H_Melee_Idle',slash:'2H_Melee_Attack_Slice',charge:'Block'},col:{cloth:0x1c1418,trim:0xd9a93c,met:0xa3201b,metS:.75}},
+    clips:{idle:'2H_Melee_Idle',slash:'2H_Melee_Attack_Slice',charge:'Block'},col:{cloth:0x0b0c20,trim:0xd9a93c,met:0x1a1e5c,metS:.85,metD:.5}},   // indigo foncé
   mage:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'}},
   // Nécromancien : le mage en robe vert sombre, bâton à lueur verte
   necro:{m:'mage',hide:MAGE_HIDE,clips:{cast:'Spellcast_Shoot',nova:'Spellcast_Raise'},col:{cloth:0x1e3a22,trim:0x5dff7a,met:0x3a3640},emb:[['glow',0x5dff7a]]},
@@ -153,7 +153,7 @@ let GOLD_MC=null,SHINE_MC=null;function goldMatcap(neutral){if(neutral?SHINE_MC:
   const T=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)T.encoding=THREE.sRGBEncoding;if(neutral)SHINE_MC=T;else GOLD_MC=T;return T;}
 // apparence de base d'une classe, sans skin (le Samouraï porte la même armure que ses skins, en noir et rouge)
 const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xd9a93c}}};
-const BASE_EMB={ronin:[['yoroi',{p:0x1c1418,l:0xa3201b,crest:'kuwagata'}]]};
+const BASE_EMB={ronin:[['yoroi',{p:0x08091c,l:0x1c1e5a,crest:'kuwagata'}]]};
 function medRed(side){const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0xdb1f1f});m.color.convertSRGBToLinear();if(side)m.side=THREE.DoubleSide;return m;}   // rouge du médaillon du Dragon d'or
 // plume de feu (dégradé de couleur de la base à la pointe) : ailes et coiffe du phénix
 const PHX_PAL={w:.2,big:[0xffc838,0xff3a12,0xd81c10],arm:[0xffa424,0xe0281a],sm:[0xfff0a0,0xff9a24],glow:0xff6a1a},
@@ -166,11 +166,11 @@ const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},kitsune:{hide:['Rogue_Cape']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{hide:['Mage_Hat','Mage_Cape']}};
-const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
+const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','orbit','phoenixcrest'],
   kitsune:['foxears','foxtails'],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowhelm',['yuigesa',0xf4f1ea]],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns',['spikes','black']],sakura:['petals',['cape',0x6a1f3a],'circlet'],
-  shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
+  shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
   faucheuse:['glow','reaperhood'],jiangshi:['circlet'],yomi:['moon','orbit',['bonewings',0x5dff7a]]};
 /* Recolore la texture « palette » du modèle : les tissus prennent la couleur principale, le doré la couleur
    d'ornement, le métal est légèrement teinté. La peau, le cuir et le bois ne changent pas. Résultat mis en cache. */
@@ -190,7 +190,7 @@ function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
       if(warm&&(l>.6||s<.6))continue;                                   // peau, cuir, bois
       if(h>=.11&&h<=.18&&s>.45)o=hsl2rgb(T[0],Math.max(.35,T[1]),cl(T[2]+(l-.6)*.9));   // doré → ornement
       else if(s>.18)o=hsl2rgb(C[0],C[1]*.95,cl(C[2]+(l-.45)*.8));         // tissu → couleur principale
-      else if(M)o=hsl2rgb(M[0],Math.min(col.metS?.85:.45,M[1]*(col.metS||.6)),cl(l*.55+M[2]*.45)); // métal gris → légère teinte
+      else if(M)o=hsl2rgb(M[0],Math.min(col.metS?.85:.45,M[1]*(col.metS||.6)),cl((l*.55+M[2]*.45)*(col.metD||1)));   // metD : assombrit le métal (armure foncée) // métal gris → légère teinte
       if(o){p[i]=o[0]*255;p[i+1]=o[1]*255;p[i+2]=o[2]*255;}}
     x.putImageData(img,0,0);
     const t=new THREE.CanvasTexture(cv);t.flipY=src.flipY;t.encoding=src.encoding;t.wrapS=src.wrapS;t.wrapT=src.wrapT;t.magFilter=src.magFilter;
@@ -583,7 +583,7 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
 const SKINS={
   samourai:{cls:'guerrier',n:'Chevalier écarlate',r:1,price:500,d:"Armure d'acier, plumet et cape écarlates, épée et bouclier",cloth:0xa3201b,met:0xc8ccd6,trim:0xd9a93c,metS:.6},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
-  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or brillante, casque tête de dragon, ailes rouge et or, cape et braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
+  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or brillante, casque tête de dragon, ailes rouge et or, cape rouge",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
   lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe et chapeau bleu nuit, cercle de lune derrière la tête, orbes d'argent en orbite",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
   phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Robe rouge, ailes de phénix en plumes de feu, coiffe et couronne de plumes de feu, orbe solaire',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
@@ -594,7 +594,7 @@ const SKINS={
   sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:"Capuche rose, diadème et dagues d'or, cape, pétales de cerisier qui tourbillonnent",cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
   shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure de samouraï bleu nuit à lacets d'argent, kabuto au croissant d'or, katana",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
   kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure de samouraï blanche et or, kabuto à cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
-  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes de démon et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
+  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes de démon',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Grande cape noire à capuche qui couvre la tête et le dos, faux à lame d'acier, lueur pâle",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:"Robe de mandarin bleue, chapeau à bandeau d'or",cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
   yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, chapeau noir, cercle spectral vert, âmes vertes en orbite, ailes d'os au voile d'ombre déchiré",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
