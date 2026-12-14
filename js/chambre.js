@@ -127,7 +127,7 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
     const l=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),glowM(0xffa04a));l.scale.y=1.3;g.add(l);rbox(g,.3,.06,.3,dark,0,.36,0);rbox(g,.3,.06,.3,dark,0,-.36,0);
     rglow(g,0xff9a4a,1.8,0,0,0,.5);if(!LOWGFX){const pl=new THREE.PointLight(0xff9a4a,.55,6);g.add(pl);}}
   // socles des classes (figurines)
-  Object.keys(CLASSES).forEach((c,i,a)=>{const x=(i-(a.length-1)/2)*1.6,g=ract(sc,'cls:'+c,x,0,3.5,0,{n:CLASSES[c].name});ROOM.lbls[ROOM.lbls.length-1].off.set(0,0,.62);g.rotation.y=-x*.06;
+  Object.keys(CLASSES).forEach((c,i,a)=>{const x=(i-(a.length-1)/2)*1.6,g=ract(sc,'cls:'+c,x,0,3.5,0,{n:CLASSES[c].name});ROOM.lbls[ROOM.lbls.length-1].off.set(0,0,.56);g.rotation.y=-x*.06;
     rcyl(g,.48,.55,.34,stone,0,.17,0,20);const r=new THREE.Mesh(new THREE.TorusGeometry(.5,.03,6,32),glowM(0x4fd1ff,.9));r.rotation.x=Math.PI/2;r.position.y=.35;g.add(r);g.userData.ring=r;
     g.userData.ap=[x,2.65];RCOL.push([x,3.5,.55]);});
   // marque au sol là où l'on a touché
@@ -141,11 +141,15 @@ function roomHero(force){const look=myLook(chosen),k=chosen+'|'+JSON.stringify(l
   const h=makeHero(chosen,0x2f6fd0,0x4fd1ff,null,look);h.root.position.copy(ROOM.hp);h.root.rotation.y=ROOM.hr;h.root.scale.setScalar(1.1);ROOM.sc.add(h.root);ROOM.hero=h;
   for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
   if(swap)ROOM.poof=.5;}
-function roomFigs(force){for(const g of ROOM.acts){const a=g.userData.act;if(!a.startsWith('cls:'))continue;const c=a.slice(4),own=owns(c),k=own+'|'+(save.cos.cls[c]||'');
+function roomFigs(force){for(const g of ROOM.acts){const a=g.userData.act;if(!a.startsWith('cls:'))continue;const c=a.slice(4),own=owns(c),pr=save.prog[c],k=own+'|'+(save.cos.cls[c]||'')+'|'+pr.lvl+'|'+(pr.spec||'');
     if(!force&&ROOM.figK[c]===k)continue;ROOM.figK[c]=k;if(ROOM.figs[c])g.remove(ROOM.figs[c].root);
     const h=makeHero(c,0x2f6fd0,0x4fd1ff,null,own?myLook(c):{tier:0});h.root.position.y=.34;h.root.scale.setScalar(.38);g.add(h.root);ROOM.figs[c]=h;
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
-    const L=ROOM.lbls.find(l=>l.g===g);if(L){L.el.classList.toggle('lock',!own);L.el.querySelector('i').innerHTML=own?'':svg(ICO.lock);}}}
+    const L=ROOM.lbls.find(l=>l.g===g);if(L){L.el.classList.toggle('lock',!own);L.el.querySelector('i').innerHTML=own?'':svg(ICO.lock);
+      // évolutions : niveau + 4 étapes (niv. 10, 15, 30, 40) ; une flèche dorée quand une évolution est à choisir
+      let ev=L.el.querySelector('.evo');if(!ev){ev=document.createElement('span');ev.className='evo';L.el.insertBefore(ev,L.el.querySelector('.nm'));}
+      const tr=tierOf(pr.lvl,pr.spec),rdy=own&&pr.lvl>=SPEC_L&&!pr.spec;
+      ev.classList.toggle('rdy',rdy);ev.innerHTML=own?`<b>${pr.lvl}</b>${[1,2,3,4].map(n=>`<s class="${tr>=n?'on':''}"></s>`).join('')}${rdy?`<em data-evo="${c}">${svg(ICO.up)}</em>`:''}`:'';}}}
 function animHero(h,dt,t,clip){if(!h)return;const A=h.anim;if(A){playClip(A,clip||'idle',.15);A.mixer.update(dt);}
   for(const [g,sd,b] of h.wings||[])g.rotation.y=b+Math.sin(t*3.2)*.22*sd;if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(t*5);}
 
@@ -192,8 +196,8 @@ function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
     const g=fh.root.parent,r=g&&g.userData.ring;if(r){r.material.color.copy(lin(on?0xffc23a:near==='cls:'+c?0xffffff:owns(c)?0x4fd1ff:0x555066));r.scale.setScalar(on?1.08+.05*Math.sin(t*4):1);}}
   // icônes au-dessus des objets ; le nom n'apparaît que quand le héros est tout près
   const v=new THREE.Vector3();for(const L of R.lbls){L.g.updateMatrixWorld();v.copy(L.off).applyMatrix4(L.g.matrixWorld).project(cam);
-    const fig=L.act.startsWith('cls:'),vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(!fig||L.act===near||L.el.classList.contains('lock'));
-    L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${fig?'4px':'-100%'})`;   // figurines : nom sous le socle
+    const fig=L.act.startsWith('cls:'),vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&true;
+    L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${fig?'1px':'-100%'})`;   // figurines : nom sous le socle
     L.el.classList.toggle('near',L.act===near);}}
 /* appelé par la boucle du jeu au menu : dessine la chambre à la place de l'arène */
 function roomRender(dt){if(!roomWanted()||$('#menu').classList.contains('hide'))return false;if(!ROOM.built)roomBuild();roomTick(dt);renderer.render(ROOM.sc,ROOM.cam);return true;}
@@ -214,7 +218,8 @@ function roomModes(){const m=id=>{const b=$('#'+id);return b&&!b.classList.conta
 function roomQuests(){const q=$('#quests');$('#sheet').innerHTML=`<div class="dbox rquests"><div id="qslot"></div><button class="go alt" id="shx">Fermer</button></div>`;$('#qslot').appendChild(q);$('#sheet').classList.remove('hide');}
 new MutationObserver(()=>{const q=$('#quests');if($('#sheet').classList.contains('hide')&&q&&q.parentElement&&q.parentElement.id==='qslot')$('#tree').after(q);}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
 $('#sheet').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;$('#sheet').classList.add('hide');$('#'+b.dataset.rm).click();});
-$('#roomlbl').addEventListener('click',ev=>{const b=ev.target.closest('[data-ract]');if(b&&roomActive())roomGo(b.dataset.ract);});
+$('#roomlbl').addEventListener('click',ev=>{const e=ev.target.closest('[data-evo]');if(e&&roomActive()){audioOn();sfx('click');selCls(e.dataset.evo);renderCards();openPanel('cls');return;}
+  const b=ev.target.closest('[data-ract]');if(b&&roomActive())roomGo(b.dataset.ract);});
 // toucher un objet : le héros y va puis l'ouvre ; toucher le sol : le héros y marche
 {let p0=null;const cv=renderer.domElement;
   cv.addEventListener('pointerdown',ev=>{if(roomActive())p0={x:ev.clientX,y:ev.clientY};});

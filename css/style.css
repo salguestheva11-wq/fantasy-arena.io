@@ -690,7 +690,7 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 .rlbl.near i{animation:none;transform:scale(1.15);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px var(--c)}
 .rlbl .bdg{position:absolute;top:22px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e53935;border:2px solid #fff;font-size:12px;line-height:16px;font-weight:800;text-align:center}
 .rlbl .bdg:empty{display:none}
-.rlbl.fig i{width:30px;height:30px;border-width:2px;background:rgba(20,20,40,.9);animation:none;box-shadow:none}.rlbl.fig i svg{width:16px;height:16px}
+.rlbl.fig{flex-direction:row;gap:4px;opacity:.75}.rlbl.fig i{width:22px;height:22px;border-width:1.5px;background:rgba(20,20,40,.85);animation:none;box-shadow:none}.rlbl.fig i svg{width:12px;height:12px;stroke-width:2.6}
 .rlbl.fig:not(.lock) i{display:none}.rlbl.fig .nm{font-size:12px;order:0;transform:translateY(4px) scale(.8)}.rlbl.fig.near .nm{transform:none}
 @keyframes rbob{50%{transform:translateY(-5px)}}
 @media (max-height:500px){.rlbl i{width:38px;height:38px}.rlbl i svg{width:20px;height:20px}.rlbl.big i{width:50px;height:50px}.rlbl.big i svg{width:26px;height:26px}.rlbl .nm{font-size:12px}}
@@ -716,3 +716,15 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 /* pages : sans le compteur de trophées, or et diamants plus petits */
 .phead #ptro{display:none}
 .phead .wallet{gap:5px}.phead .wallet .cur{font-size:12px;padding:3px 8px}.phead .wallet .cur::before{width:12px;height:12px;margin-right:4px}
+/* chambre : évolution des personnages sous chaque socle */
+.rlbl .evo{display:none}
+.rlbl.fig .evo{display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 2px;border-radius:999px;background:rgba(14,12,36,.85);border:1.5px solid rgba(160,130,255,.6)}
+.rlbl.fig .evo b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:999px;background:linear-gradient(#5b6bd8,#323c9a);font-size:11px;font-weight:800;color:#fff}
+.rlbl.fig .evo s{width:7px;height:7px;transform:rotate(45deg);background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);text-decoration:none}
+.rlbl.fig .evo s.on{background:#ffc23a;border-color:#fff3c0;box-shadow:0 0 6px #ffc23a}
+.rlbl.fig .evo em{display:grid;place-items:center;width:22px;height:22px;margin-left:2px;border-radius:50%;background:linear-gradient(#ffe07a,#e09a12);border:2px solid #fff;animation:evp 1s ease-in-out infinite}
+.rlbl.fig .evo em svg{width:13px;height:13px;stroke:#5a3000;stroke-width:3}
+.rlbl.fig .evo.rdy{border-color:#ffc23a;box-shadow:0 0 12px rgba(255,194,58,.8)}
+@keyframes evp{50%{transform:translateY(-3px) scale(1.12)}}
+.rlbl.fig{opacity:.9}
+.rlbl.fig .evo:empty{display:none}
