@@ -657,17 +657,6 @@ body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
 .fpop.r3 .fglow,.fpop.r4 .fglow{opacity:.6}.fpop .fcard{position:relative;max-width:260px;margin:0 auto 12px;animation:copen .5s cubic-bezier(.3,1.7,.5,1)}
 .fpop .fcard .ib:empty{display:none}
 /* ---------- chambre du héros (menu 3D) ---------- */
-#roomlbl{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2;display:none}
-body:has(#menu.room:not(.hide)) #roomlbl{display:block}
-.rlbl{position:absolute;left:0;top:0;pointer-events:auto;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:6px 12px;border-radius:999px;
-  font-family:var(--disp);font-size:14px;letter-spacing:.3px;color:#fff;background:linear-gradient(#3a3070,#221a48);border:2px solid rgba(160,130,255,.75);
-  box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 14px rgba(140,100,255,.45);transition:filter .15s}
-.rlbl:hover{filter:brightness(1.25)}.rlbl:active{filter:brightness(.9)}
-.rlbl .mini{width:16px;height:16px}
-.rlbl.big{font-size:19px;padding:9px 20px;background:linear-gradient(#ffd55a,#d38a12);border-color:#fff3c0;color:#3a1d00;box-shadow:0 4px 0 #8a4f00,0 0 22px rgba(255,200,80,.7);animation:rlp 1.6s ease-in-out infinite}
-@keyframes rlp{50%{box-shadow:0 4px 0 #8a4f00,0 0 34px rgba(255,210,90,1);filter:brightness(1.12)}}
-.rlbl:has(.rcn){font-size:12px;padding:4px 9px;border-width:1.5px;background:rgba(20,22,50,.85)}
-.rlbl.on{border-color:#ffc23a;color:#ffd96a;box-shadow:0 0 14px rgba(255,194,58,.7)}
 #menu.room{background:none;pointer-events:none;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #menu.room .box{width:100%;margin:0;display:flex;flex-direction:column;min-height:100%}
 #menu.room .box>*{pointer-events:auto}
@@ -684,5 +673,21 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 @media (max-width:560px){#menu.room .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-height:500px){#menu.room h1{display:none}#menu.room .mtop{justify-content:flex-end}
   #menu.room .tiles{grid-template-columns:repeat(10,38px);gap:5px}#menu.room .tile{font-size:0;padding:3px;gap:0}#menu.room .tile svg{width:30px;height:30px}}
-.rlbl:has(.rcn){font-size:11px;padding:3px 8px}.rlbl:has(.rcn) .mini{width:12px;height:12px}
-@media (max-height:500px){.rlbl{font-size:12px;padding:4px 9px}.rlbl.big{font-size:16px;padding:6px 15px}.rlbl:has(.rcn){font-size:10px;padding:2px 6px}}
+/* chambre : icônes au-dessus des objets (le nom apparaît seulement quand le héros est tout près) */
+#roomlbl{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2;display:none}
+body:has(#menu.room:not(.hide)) #roomlbl{display:block}
+.rlbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;padding:0;border:0;color:#fff}
+.rlbl i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 55%,#000));
+  border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 18px var(--c);animation:rbob 2.2s ease-in-out infinite}
+.rlbl i svg{width:24px;height:24px;stroke:#fff;stroke-width:2.4;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.rlbl.big i{width:62px;height:62px;border-width:4px}.rlbl.big i svg{width:32px;height:32px}
+.rlbl .nm{font-family:var(--disp);font-size:14px;letter-spacing:.3px;padding:3px 10px;border-radius:999px;background:rgba(10,10,30,.85);border:2px solid var(--c);white-space:nowrap;
+  opacity:0;transform:translateY(-4px) scale(.8);transition:opacity .2s,transform .2s;order:-1}
+.rlbl.near .nm{opacity:1;transform:none}
+.rlbl.near i{animation:none;transform:scale(1.15);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px var(--c)}
+.rlbl .bdg{position:absolute;top:22px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e53935;border:2px solid #fff;font-size:12px;line-height:16px;font-weight:800;text-align:center}
+.rlbl .bdg:empty{display:none}
+.rlbl.fig i{width:30px;height:30px;border-width:2px;background:rgba(20,20,40,.9);animation:none;box-shadow:none}.rlbl.fig i svg{width:16px;height:16px}
+.rlbl.fig:not(.lock) i{display:none}.rlbl.fig .nm{font-size:12px}
+@keyframes rbob{50%{transform:translateY(-5px)}}
+@media (max-height:500px){.rlbl i{width:38px;height:38px}.rlbl i svg{width:20px;height:20px}.rlbl.big i{width:50px;height:50px}.rlbl.big i svg{width:26px;height:26px}.rlbl .nm{font-size:12px}}
