@@ -147,7 +147,7 @@ const SKIN_MOD={samourai:{hide:['Round_Shield'],katana:{on:'1H_Sword',L:1.75,tsu
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['horns','dragonheads','flames',['wings',0xc22a10],['cape',0x5a0a0a]],
+const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragoncrest','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:['facescarf','orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
@@ -243,6 +243,33 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.TorusGeometry(.34,.03,6,24),mt(0xc0392b),0,.7,0,head).rotation.x=Math.PI/2;},
     plumes:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.5,.05,6,28),mt(0xffc040),0,.7,0,head);r.rotation.x=Math.PI/2;
       for(let k=0;k<7;k++){const a=(k-3)*.32,col=k%2?0xffd060:0xff6a2a,f=EMB.ell(head,bas(col),Math.sin(a)*.42,1.05-Math.abs(k-3)*.05,Math.cos(a)*.15-.1,.14,.5,.06);f.rotation.z=-a*.8;}},
+    // dragon doré couché sur le casque : crâne, museau, mâchoire, yeux rouges, grandes cornes et crête
+    dragoncrest:c=>{if(!head)return;const G=mt(0xffa41a),D=mt(0xb8620e),E=bas(0xff2a08),g=new THREE.Group();g.position.set(0,1.14,.06);g.scale.setScalar(1.7);head.add(g);
+      EMB.ell(g,G,0,0,0,.42,.3,.5);                                                     // crâne
+      const sn=EMB.ell(g,G,0,-.04,.32,.26,.18,.34);sn.rotation.x=.12;                   // museau
+      EMB.ell(g,D,0,-.12,.3,.22,.08,.3);                                                // mâchoire
+      for(const sd of[-1,1]){put(new THREE.SphereGeometry(.055,8,6),E,.13*sd,.07,.2,g);  // yeux
+        put(new THREE.SphereGeometry(.025,6,5),bas(0x1a0a06),.06*sd,-.0,.48,g);           // naseaux
+        const h=put(new THREE.ConeGeometry(.06,.5,8),mt(0xfff0c0),.13*sd,.2,-.18,g);h.rotation.set(-1.05,0,.32*sd);   // grandes cornes vers l'arrière
+        const h2=put(new THREE.ConeGeometry(.035,.22,6),mt(0xfff0c0),.2*sd,.06,-.05,g);h2.rotation.set(-.9,0,.9*sd);}
+      for(let k=0;k<4;k++){const sp=put(new THREE.ConeGeometry(.035,.14-k*.02,4),D,0,.15-k*.02,-.08-k*.13,g);sp.rotation.x=-.5;}},   // crête
+    // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
+    dragonwings:c=>{if(!chest)return;const mem=std(c,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
+      const bone=mt(0xf0c040),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
+      for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.18*sd,.15,-.42);g.rotation.set(-.1,.45*sd,0);g.scale.setScalar(1.3);chest.add(g);
+        const P=(x,y)=>new THREE.Vector2(x*sd,y),el=P(.5,.5),tips=[P(1.25,.95),P(1.45,.45),P(1.3,-.05),P(.95,-.35),P(.45,-.3)];
+        const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(el.x,el.y);
+        let prev=tips[0];sh.lineTo(prev.x,prev.y);
+        for(let i=1;i<tips.length;i++){const t=tips[i],mx=(prev.x+t.x)/2,my=(prev.y+t.y)/2,cx=(mx+el.x*.35)/1.35,cy=(my+el.y*.35)/1.35;sh.quadraticCurveTo(cx,cy,t.x,t.y);prev=t;}   // bords festonnés entre les doigts
+        sh.lineTo(0,-.05);sh.lineTo(0,0);
+        const mg=new THREE.ShapeGeometry(sh,6);g.add(new THREE.Mesh(mg,mem));
+        const seg=(a,b,r)=>{const A=new THREE.Vector3(a.x,a.y,.01),B=new THREE.Vector3(b.x,b.y,.01),d=B.clone().sub(A),L=d.length();
+          Q.setFromUnitVectors(UP,d.normalize());return {g:cyl,m:M.compose(A.clone().lerp(B,.5),Q,V.set(r,L,r)).clone()};};
+        const bs=[seg(new THREE.Vector2(0,0),el,1.4)];for(const t of tips)bs.push(seg(el,t,1));
+        g.add(new THREE.Mesh(mergeGeo(bs),bone));
+        const cl=put(new THREE.ConeGeometry(.04,.16,6),bone,el.x,el.y+.08,.01,g);
+        H.wings.push([g,sd,g.rotation.y]);}
+      cyl.dispose();},
     dragonheads:c=>{if(!chest)return;const G=mt(0xf0c040),E=bas(0xff3a10);
       for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.62*sd,.62,.08);g.scale.setScalar(1.25);chest.add(g);
         EMB.ell(g,G,0,0,.05,.3,.24,.36);const sn=put(new THREE.ConeGeometry(.1,.26,8),G,0,-.02,.28,g);sn.rotation.x=Math.PI/2;
@@ -359,7 +386,7 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
 const SKINS={
   samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Casque kabuto à cornes dorées, armure laquée rouge, katana sans bouclier',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
-  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, têtes de dragon sur les épaules, grandes cornes, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
+  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, dragon sur le casque, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
   lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
   phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
