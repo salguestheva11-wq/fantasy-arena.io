@@ -168,7 +168,7 @@ const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{hide:['Mage_Hat','Mage_Cape']}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','orbit','phoenixcrest'],
-  kitsune:['foxears','foxtails'],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowhelm',['yuigesa',0xf4f1ea]],
+  kitsune:['foxears','foxtails'],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings',['crowhelm',0x0c0c12]],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns',['spikes','black']],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
   faucheuse:['glow','reaperhood'],jiangshi:['circlet'],yomi:['moon','orbit',['bonewings',0x5dff7a]]};
@@ -284,21 +284,19 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     // yeux rouges sous de grosses arcades, cornes courbées vers l'arrière, crête et collerette d'écailles
     // casque tête de corbeau (Karasu Tengu) : calotte noire luisante, grand bec crochu au-dessus du visage, yeux dorés,
     // plumes sur les joues et longue crête de plumes noir-bleu vers l'arrière
-    crowhelm:()=>{if(!head)return;const blk=c=>{const m=new THREE.MeshMatcapMaterial({color:c,matcap:goldMatcap(true)});H.mats.push(m);return m;},
-      K=blk(0x23232e),B=blk(0x3a3a46),Y=bas(0xffc23a),P=bas(0x120c08),g=new THREE.Group();head.add(g);
+    crowhelm:c=>{if(!head)return;const hc=typeof c==='number'?c:0x0c0c12,blk=k=>{const m=std(new THREE.Color(k).multiplyScalar(.35).getHex(),{roughness:1});H.mats.push(m);return m;},   // même noir que les cheveux : le casque se fond dans la coiffure
+      K=blk(hc),B=blk(new THREE.Color(hc).lerp(new THREE.Color(0x3a3a46),.25).getHex()),Y=bas(0xffc23a),P=bas(0x120c08),g=new THREE.Group();head.add(g);
       const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),K,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;
       put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),K,0,.58,-.02,g);
-      // bec : partie haute épaisse puis crochet vers le bas, bec inférieur plus court
-      const up=put(new THREE.ConeGeometry(.2,.78,4),B,0,.86,.86,g);up.rotation.x=Math.PI/2+.12;up.rotation.y=Math.PI/4;up.scale.set(1.15,1,.7);
-      const hook=put(new THREE.ConeGeometry(.07,.2,4),B,0,.75,1.24,g);hook.rotation.x=Math.PI*.8;hook.rotation.y=Math.PI/4;
-      const lo=put(new THREE.ConeGeometry(.13,.5,4),B,0,.72,.78,g);lo.rotation.x=Math.PI/2+.22;lo.rotation.y=Math.PI/4;lo.scale.set(1.05,1,.5);
+      // bec court au-dessus du front
+      const up=put(new THREE.ConeGeometry(.17,.5,4),B,0,.88,.76,g);up.rotation.x=Math.PI/2+.18;up.rotation.y=Math.PI/4;up.scale.set(1.1,1,.65);
       EMB.ell(g,K,0,.9,.5,.3,.2,.24);                                                        // front bombé
       for(const sd of[-1,1]){put(new THREE.SphereGeometry(.085,10,8),Y,.25*sd,1.0,.47,g);put(new THREE.SphereGeometry(.042,8,6),P,.27*sd,1.0,.53,g);   // yeux dorés
         const br=EMB.ell(g,K,.27*sd,1.09,.45,.2,.07,.15);br.rotation.z=.3*sd;}              // sourcils froncés
       mergeGroup(g);
-      // plumes : crête vers l'arrière et plumes de joues (noir à reflets bleus), une seule pièce
+      // plumes : crête vers l'arrière et plumes de joues, du noir des cheveux, une seule pièce
       const vm=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(vm);const items=[],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1);
-      const add=(L,w,x,y,z,ex,ey,ez)=>items.push({g:featherGeo(L,w,0x101018,0x34406a),m:M.compose(new THREE.Vector3(x,y,z),Q.setFromEuler(E.set(ex,ey,ez)),S).clone()});
+      const add=(L,w,x,y,z,ex,ey,ez)=>items.push({g:featherGeo(L,w,hc,new THREE.Color(hc).lerp(new THREE.Color(0x2a2a36),.5).getHex()),m:M.compose(new THREE.Vector3(x,y,z),Q.setFromEuler(E.set(ex,ey,ez)),S).clone()});
       for(let k=0;k<7;k++){const a=.15+k*.24;add(.95-k*.05,.28,0,.58+Math.cos(a)*.6,-.02-Math.sin(a)*.6+.1,-.35-k*.3,0,0);}   // crête qui suit le dessus du casque
       for(const sd of[-1,1])for(let k=0;k<4;k++)add(.42-k*.04,.18,.5*sd,.55+k*.08,.12-k*.12,-.3,(Math.PI/2)*sd,(.9+k*.15)*sd);   // joues
       const geo=mergeGeo(items);for(const it of items)it.g.dispose();head.add(new THREE.Mesh(geo,vm));},
@@ -597,7 +595,7 @@ const SKINS={
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Grande cape noire à capuche qui couvre la tête et le dos, faux à lame d'acier, lueur pâle",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:"Robe de mandarin bleue, chapeau à bandeau d'or",cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
   yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, chapeau noir, cercle spectral vert, âmes vertes en orbite, ailes d'os au voile d'ombre déchiré",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
-  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Tenue noire, casque tête de corbeau, ailes de corbeau, pompons blancs de moine des montagnes, arc d'or",hairK:0x0c0c12,cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
+  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Tenue noire, tête de corbeau du même noir que les cheveux, ailes de corbeau, arc d'or",hairK:0x0c0c12,cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
 function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicMaterial({color:c}),fxm=bas(S.fx||S.trim);
   P.cl.color.setHex(S.cloth);P.met.color.setHex(S.met);P.trim.color.setHex(S.trim);if(H.orb&&S.orb)H.orb.material.color.setHex(S.orb);if(H.cape)H.cape.material.color.setHex(darker(S.cloth));
   const helm=(c,ry=.26)=>add(new THREE.SphereGeometry(ry,18,12,0,TAU,0,Math.PI*.55),P.mk(c,{metalness:.6,roughness:.35}),0,2.12,-.01,rig);
