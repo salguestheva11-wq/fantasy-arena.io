@@ -89,12 +89,12 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
     const tieMe=tie&&same(rk[pl],top);endHead(tieMe?'tie':win?'win':'lose',tieMe?'Personne ne l\'emporte':win?'Champion de la partie en ligne':`${top.name||'?'} l'emporte`);
     rk.forEach((r,i)=>row(i+1,r.name+(r.bot?' (bot)':''),(CLASSES[r.cls]?CLASSES[r.cls].name:'')+(r.id===net.me&&r.rd?` · rang ${r.rd>0?'+':''}${r.rd}`:''),kl(r.kills)+(r.lives!=null||r.out?hearts(r.lives,r.out):''),r.id===net.me,r.out));
     const k=(rk[pl]||{}).kills||0;player.kills=k;troGain=CARTES.troDelta('online',pl,save.tro);gold=40+k*20+[80,40,20,10][pl];xp=100+k*40+[150,80,40,20][pl]+(win?100:0);n=win?2:1;luck=1+k*.15+(win?.5:0);if(win)qEv('win');netStop();}
-  else if(mode==='pvp'){const rk=[...ents].sort(rankCmp);const tie=!rk[1].out&&rankCmp(rk[0],rk[1])===0;win=!tie&&rk[0]===player;
-    const tieMe=tie&&rankCmp(player,rk[0])===0;endHead(tieMe?'tie':win?'win':'lose',tieMe?'Match nul au sommet':win?(ents.filter(e=>!e.out).length===1?'Dernier survivant de l\'arène':'Tu domines l\'arène'):`${rk[0].name} l'emporte`);
+  else if(mode==='pvp'){const rk=ents.filter(e=>!e.summon).sort(rankCmp);const tie=!rk[1].out&&rankCmp(rk[0],rk[1])===0;win=!tie&&rk[0]===player;
+    const tieMe=tie&&rankCmp(player,rk[0])===0;endHead(tieMe?'tie':win?'win':'lose',tieMe?'Match nul au sommet':win?(ents.filter(e=>!e.out&&!e.summon).length===1?'Dernier survivant de l\'arène':'Tu domines l\'arène'):`${rk[0].name} l'emporte`);
     rk.forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills)+hearts(e.lives,e.out),e.isPlayer,e.out));
     const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
   else{const w=coop.cleared;win=!!coopWin;endHead(win?'win':'lose',win?`Les ${WAVES} vagues sont repoussées`:`La horde l'emporte à la vague ${coop.wave}`);
-    ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills,ICO.skull),e.isPlayer));
+    ents.filter(e=>e.team==='hero'&&!e.summon).sort((a,b)=>b.kills-a.kills).forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills,ICO.skull),e.isPlayer));
     gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
 const mapA=CARTES.mapFor(save.troBest);

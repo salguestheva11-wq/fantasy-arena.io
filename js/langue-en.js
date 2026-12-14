@@ -40,7 +40,7 @@ window.FA_EN=(()=>{const d={
 'Pas de l\'ombre':'Shadow Step','Dagues empoisonnées':'Poisoned Daggers','Iaijutsu':'Iaijutsu','Garde parfaite':'Perfect Guard','Âmes errantes':'Wandering Souls','Marque de mort':'Death Mark',
 'Très rapide. Disparaît dans l\'ombre et frappe dans le dos (+# % de dégâts), dagues empoisonnées.':'Very fast. Vanishes into the shadows and strikes from behind (+#% damage), poisoned daggers.',
 'Katana à grande portée, ruée qui tranche tout sur son passage, garde parfaite qui renvoie les coups.':'Long-reach katana, a dash that cuts through everything in its path, a perfect guard that returns blows.',
-'Draine la vie à distance, libère des âmes qui traquent les ennemis et pose une marque mortelle.':'Drains life from afar, releases souls that hunt enemies and places a deadly mark.',
+'Draine la vie à distance, libère des âmes qui traquent les ennemis et pose une marque mortelle. Armée des morts : relève des squelettes qui combattent pour lui.':'Drains life from afar, releases souls that hunt enemies and places a deadly mark. Army of the dead: raises skeletons that fight for him.','Serviteur':'Minion',
 'À débloquer':'To unlock','À choisir !':'Choose one!','Niv. #':'Lvl #','niv. #':'lvl #','# / # XP vers le niveau #':'# / # XP to level #','Niveau # · encore # niveaux':'Level # · # more levels',
 'Évolution de l\'apparence':'Look evolution','Choisis ta voie':'Choose your path','Novice':'Novice','Aguerri':'Seasoned','Vétéran':'Veteran','Champion':'Champion','Légende':'Legend',
 'Tenue de base':'Basic outfit','Brassards dorés':'Golden bracers','Couleurs et emblème de la voie':'Path colors and emblem','Arme lumineuse et orbes de la voie':'Glowing weapon and path orbs','Couronne de légende':'Legend crown',

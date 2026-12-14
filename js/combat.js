@@ -115,7 +115,7 @@ const CLASSES={
     atk:{cd:.36,icon:'dagger'},s1:{cd:7,cost:30,icon:'shadow',name:"Pas de l'ombre"},s2:{cd:7,cost:30,icon:'fan',name:'Dagues empoisonnées'}},
   ronin:{name:'Samouraï',hp:295,en:100,enName:'Esprit',speed:7.4,dodge:3.2,paid:CARTES.PAID.ronin,desc:'Katana à grande portée, ruée qui tranche tout sur son passage, garde parfaite qui renvoie les coups.',
     atk:{cd:.5,icon:'katana'},s1:{cd:7,cost:35,icon:'iai',name:'Iaijutsu'},s2:{cd:9,cost:30,icon:'parry',name:'Garde parfaite'}},
-  necro:{name:'Nécromancien',hp:220,en:120,enName:'Mana',speed:6.8,dodge:3.5,paid:CARTES.PAID.necro,desc:'Draine la vie à distance, libère des âmes qui traquent les ennemis et pose une marque mortelle.',
+  necro:{name:'Nécromancien',hp:220,en:120,enName:'Mana',speed:6.8,dodge:3.5,paid:CARTES.PAID.necro,desc:'Draine la vie à distance, libère des âmes qui traquent les ennemis et pose une marque mortelle. Armée des morts : relève des squelettes qui combattent pour lui.',
     atk:{cd:.52,icon:'skull'},s1:{cd:9,cost:40,icon:'souls',name:'Âmes errantes'},s2:{cd:9,cost:35,icon:'mark',name:'Marque de mort'}}};
 const FREE_CLS=['guerrier','mage','archer'];
 const owns=c=>FREE_CLS.includes(c)||(save.chars||[]).includes(c);
@@ -162,7 +162,16 @@ Object.assign(ACT,{
       fx.push({m:tel,t:0,dur:.7,upd:k=>{tel.scale.setScalar(r*(.3+.7*k));tel.rotation.z=-k*2.5;tel.material.opacity=.25+k*.55;if(Math.random()<.5)spawnP(new V3(p.x+rnd(r*.7),.1,p.z+rnd(r*.7)),0x5dff7a,new V3(0,2.2,0),.5,.45);},end:()=>{
         ringFx(p,.4,r,0x5dff7a,.45);burst(p,0x4dff7a,30,6,.6,.7,.6);let got=0;
         for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(o.pos,p)<r){const before=o.hp;hit(e,o,28*e.mod.s2Dmg,{slow:1.8*e.mod.slowM});got+=Math.max(0,before-Math.max(0,o.hp));}
-        if(got&&!e.dead){const n=Math.round(got*.5);e.hp=Math.min(e.maxHp,e.hp+n);floatText(e,'+'+n,'#6dff9a');}}});}}});
+        if(got&&!e.dead){const n=Math.round(got*.5);e.hp=Math.min(e.maxHp,e.hp+n);floatText(e,'+'+n,'#6dff9a');}raiseSkel(e,p);}});}}});
+/* ---------- Nécromancien : armée des morts ----------
+   La Marque de mort relève un squelette au centre de la marque, et chaque adversaire éliminé par le Nécromancien se relève
+   (1 monstre sur 3 en Horde). Au plus 2 serviteurs à la fois, 12 s chacun ; ils ne comptent ni au classement ni dans les vagues. */
+function raiseSkel(owner,at){if(mode==='online'||mode==='tuto'||state!=='play'||!owner||owner.dead)return;
+  const mine=ents.filter(o=>o.summon&&o.owner===owner&&!o.dead);if(mine.length>=2)die(mine[0],null);
+  const e=makeEnt('monstre','Serviteur',false,0,owner.team,'imp');e.summon=true;e.owner=owner;e.life=12;
+  e.maxHp=e.hp=Math.round(owner.maxHp*.35);e.atkM=owner.atkM*1.5;if(player&&owner.team===player.team)e.lbl.classList.add('ally');place(e,new V3(at.x,0,at.z));ents.push(e);
+  const ring=add(footGeo,addMat(0x6dff8a),0,.05,0,e.h.root);ring.rotation.x=-Math.PI/2;ring.material.opacity=.85;
+  burst(e.pos,0x5dff7a,26,6,1,.8,.6);ringFx(e.pos,.3,1.6,0x5dff7a,.45);}
 const necroMat=new THREE.MeshBasicMaterial({color:0x5dff7a}),soulMat=new THREE.MeshBasicMaterial({color:0xc8ffd8,transparent:true,opacity:.85});
 const arrowGeo=new THREE.CylinderGeometry(.035,.035,1,5),arrowMat=new THREE.MeshBasicMaterial({color:0xfff2d0}),
       frostGeo=new THREE.CylinderGeometry(.09,.04,1.5,6),frostMat=new THREE.MeshBasicMaterial({color:0xaef0ff});
@@ -225,11 +234,11 @@ function hit(src,t,dmg,o={}){
   if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}
   if(src&&src.isPlayer){sfx('hit');if(t.dummy)tutoEv('hit');}
   if(t.hp<=0)die(t,src);}
-function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}
+function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}if(src&&src.summon)src=src.owner;   // les éliminations d'un serviteur comptent pour son maître
   t.hp=0;t.dead=true;t.respawn=t.monster?1.2:mode==='coop'?6:2;if(!t.monster)t.deaths++;t.dash=null;
   if(mode==='pvp'&&!t.monster){t.lives=Math.max(0,(t.lives??LIVES)-1);if(!t.lives){t.out=true;t.outAt=clock;t.respawn=1e9;feed(`${t.name} est éliminé !`);if(t.isPlayer)banner('Tu es éliminé',2);}}
   burst(t.pos,t.isPlayer?0x4fd1ff:t.monster?0xb050ff:0xff5a4a,t.kind==='boss'?90:40,8,1.2,.8,.8);sfx('death',t);
-  if(src&&src!==t){src.kills++;
+  if(src&&src!==t&&!t.summon){src.kills++;if(src.cls==='necro'&&(!t.monster||Math.random()<.34))raiseSkel(src,t.pos);
     if(src.isPlayer){sfx('kill');hitstop=Math.max(hitstop,.06);vib(40);qEv(t.monster?'mkill':'kill');}
     if(!t.monster)feed(`${src.name} a éliminé ${t.name}`);else if(t.kind==='boss')feed(`${src.name} a vaincu le ${t.name} !`);
   }
@@ -300,9 +309,11 @@ function think(e,dt){const a=e.ai;a.t-=dt;
     if(e.hp<60&&e.cd.dodge<=0&&Math.random()<dt*.6)go('dodge',.2);
   }}
 
-function thinkMon(e,dt){const M=MON[e.kind],a=e.ai;e.mv.set(0,0,0);if(e.stun>0){e.wind=0;return;}
-  a.t-=dt;if(a.t<=0||!a.target||a.target.dead){a.t=.5;let bd=1e9;a.target=null;for(const o of ents)if(o.team!==e.team&&!o.dead&&!o.monster){const d=flat(e.pos,o.pos);if(d<bd){bd=d;a.target=o;}}}
-  const t=a.target;if(!t)return;
+function thinkMon(e,dt){const M=MON[e.kind],a=e.ai;e.mv.set(0,0,0);
+  if(e.summon){e.life-=dt;if(e.life<=0||e.owner.out){die(e,null);return;}}   // le serviteur retombe en poussière
+  if(e.stun>0){e.wind=0;return;}
+  a.t-=dt;if(a.t<=0||!a.target||a.target.dead){a.t=.5;let bd=1e9;a.target=null;for(const o of ents)if(o.team!==e.team&&!o.dead&&!o.out&&!o.dummy&&(e.summon||!o.monster||o.summon)){const d=flat(e.pos,o.pos);if(d<bd){bd=d;a.target=o;}}}
+  const t=a.target;if(!t){if(e.summon){const ox=e.owner.pos.x-e.pos.x,oz=e.owner.pos.z-e.pos.z,od=Math.hypot(ox,oz);if(od>2.5)e.mv.set(ox/od,0,oz/od);}return;}   // sans cible : suit son maître
   const dx=t.pos.x-e.pos.x,dz=t.pos.z-e.pos.z,d=Math.hypot(dx,dz)||1,dir=new V3(dx/d,0,dz/d);e.aim.set(t.pos.x,0,t.pos.z);
   if(e.wind>0){e.wind-=dt;if(e.wind<=0){
       if(e.windBig){ringFx(e.pos,.5,4.8,0xff4a3a,.4);burst(e.pos,0xff6a3a,30,8,.6,.8,.6);sfx('boom',e);if(player&&flat(e.pos,player.pos)<10)shake=.3;
@@ -502,18 +513,18 @@ function hud(){if(!player)return;const e=player;
     const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';}
   const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
   $('#banner').textContent=e.out?'Éliminé : plus de vies':e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
-const monLeft=()=>ents.filter(e=>e.monster&&!e.dead).length+(coop?coop.queue.length:0);
+const monLeft=()=>ents.filter(e=>e.monster&&!e.summon&&!e.dead).length+(coop?coop.queue.length:0);
 function banner(t,d){bannerMsg=t;bannerT=d;}
 function score(){const el=$('#score');el.textContent='';
   if(mode==='coop'){for(const [t,v,me] of [['Monstres',monLeft()],['Tes éliminations',player.kills,1]]){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
-  [...ents].sort(rankCmp).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'')+(o.out?' out':'');c.textContent=o.name;
+  ents.filter(o=>!o.summon).sort(rankCmp).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'')+(o.out?' out':'');c.textContent=o.name;
     if(o.lives!=null){const h=document.createElement('i');h.className='lives';h.textContent=o.out?'✖':'♥'.repeat(o.lives);c.appendChild(h);}
     const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
 // Classement : encore en vie d'abord (plus de vies, puis plus d'éliminations), puis les éliminés du dernier au premier sorti.
 function rankCmp(a,b){if(!!a.out!==!!b.out)return a.out?1:-1;if(a.out)return (b.outAt||0)-(a.outAt||0);
   return ((b.lives??0)-(a.lives??0))||(b.kills-a.kills)||(a.deaths-b.deaths);}
 let pvpEndT=0;
-function pvpCheck(){if(state!=='play'||pvpEndT)return;const alive=ents.filter(e=>!e.out);
+function pvpCheck(){if(state!=='play'||pvpEndT)return;const alive=ents.filter(e=>!e.out&&!e.summon);
   if(alive.length<=1||player.out)pvpEndT=setTimeout(()=>{pvpEndT=0;endGame();},player.out?1600:1100);}
 
 /* ---------- buissons, invisibilité, contournement des murs ---------- */
