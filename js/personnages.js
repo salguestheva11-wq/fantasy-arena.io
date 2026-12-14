@@ -155,12 +155,17 @@ let GOLD_MC=null,SHINE_MC=null;function goldMatcap(neutral){if(neutral?SHINE_MC:
 const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xd9a93c}}};
 const BASE_EMB={ronin:[['yoroi',{p:0x1c1418,l:0xa3201b,crest:'kuwagata'}]]};
 function medRed(side){const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0xdb1f1f});m.color.convertSRGBToLinear();if(side)m.side=THREE.DoubleSide;return m;}   // rouge du médaillon du Dragon d'or
+// plume de feu (dégradé de couleur de la base à la pointe) : ailes et coiffe du phénix
+function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-w*.62,L*.38,w*.12,L);sh.quadraticCurveTo(w*.6,L*.5,w*.08,L*.12);sh.lineTo(0,0);
+  const g=new THREE.ShapeGeometry(sh,8),p=g.attributes.position,col=new Float32Array(p.count*3),C0=new THREE.Color(c0),C1=new THREE.Color(c1);
+  for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
 const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
-  onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','flames','orbit','plumes'],
+  onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','flames','orbit','phoenixcrest'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
@@ -282,12 +287,23 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       mergeGroup(g);},
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
     // ailes de phénix : plumes de feu en éventail (or au centre, orange puis rouge au bout), pointes qui rougeoient ; une seule pièce par aile
+    phoenixcrest:()=>{if(!head)return;const vm=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(vm);
+      const cap=new THREE.SphereGeometry(.56,22,12,0,Math.PI*2,0,Math.PI*.5),p=cap.attributes.position,col=new Float32Array(p.count*3),A=new THREE.Color(0xff3a12),B=new THREE.Color(0xffc838);
+      for(let i=0;i<p.count;i++){const c=A.clone().lerp(B,Math.pow(Math.max(0,p.getY(i))/.56,.8)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+      cap.setAttribute('color',new THREE.BufferAttribute(col,3));const cm=put(cap,vm,0,.48,-.12,head);cm.scale.set(1.12,1,1.2);
+      const nape=new THREE.SphereGeometry(.56,16,6,Math.PI*1.05,Math.PI*.9,Math.PI*.5,Math.PI*.36);   // nuque : prolonge la coiffe derrière jusqu'au chignon
+      nape.setAttribute('color',new THREE.BufferAttribute(new Float32Array(nape.attributes.position.count*3).map((_,i)=>[A.clone().convertSRGBToLinear().r,A.clone().convertSRGBToLinear().g,A.clone().convertSRGBToLinear().b][i%3]),3));
+      put(nape,vm,0,.48,-.12,head).scale.set(1.12,1,1.2);
+      const bun=new THREE.SphereGeometry(.22,14,10),bp=bun.attributes.position,bc=new Float32Array(bp.count*3);   // chignon derrière la tête, même dégradé
+      for(let i=0;i<bp.count;i++){const c=A.clone().lerp(B,Math.min(1,Math.max(0,(bp.getY(i)+.22)/.44))).convertSRGBToLinear();bc[i*3]=c.r;bc[i*3+1]=c.g;bc[i*3+2]=c.b;}
+      bun.setAttribute('color',new THREE.BufferAttribute(bc,3));put(bun,vm,0,.02,-.63,head).scale.set(1.05,1.08,.8);
+      const g=new THREE.Group();g.position.set(0,.9,-.2);head.add(g);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),items=[];
+      for(let k=0;k<9;k++){const a=(k-4)*17,L=.95-Math.abs(k-4)*.09;items.push({g:featherGeo(L,.24,0xffc838,Math.abs(k-4)>2?0xd81c10:0xff3a12),m:M.compose(new THREE.Vector3(0,0,-Math.abs(k-4)*.02),Q.setFromAxisAngle(Z,-a*Math.PI/180),new THREE.Vector3(1,1,1)).clone()});}
+      const geo=mergeGeo(items);for(const it of items)it.g.dispose();g.add(new THREE.Mesh(geo,vm));
+      const r=put(new THREE.TorusGeometry(.565,.05,6,28),bas(0xffc838),0,.5,-.12,head);r.rotation.x=Math.PI/2;r.scale.set(1.13,1.21,1);},
     phoenixwings:()=>{if(!chest)return;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
       const C0=new THREE.Color(),C1=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),S=new THREE.Vector3(1,1,1);
-      const feather=(L,w,c0,c1)=>{const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-w*.62,L*.38,w*.12,L);sh.quadraticCurveTo(w*.6,L*.5,w*.08,L*.12);sh.lineTo(0,0);
-        const g=new THREE.ShapeGeometry(sh,8),p=g.attributes.position,col=new Float32Array(p.count*3);C0.setHex(c0);C1.setHex(c1);
-        for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
-        g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;};
+      const feather=featherGeo;
       const place=(g,x,y,z,deg)=>({g,m:M.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(Z,(deg-90)*Math.PI/180),S).clone()});
       for(const sd of[-1,1]){const grp=new THREE.Group();grp.position.set(.16*sd,.18,-.4);grp.rotation.set(-.12,.42*sd,0);grp.scale.set(1.3*sd,1.3,1.3);chest.add(grp);
         const W=[.58,.52],items=[],tips=[];
