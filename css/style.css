@@ -624,3 +624,16 @@ body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
 @keyframes cosbeat{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.18) saturate(1.25)}}
 @keyframes costw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:1;transform:scale(1.15) rotate(45deg)}70%{opacity:.4;transform:scale(.7) rotate(70deg)}}
 @media (prefers-reduced-motion:reduce){.cosimg.live,.cosimg.live img,.cosimg.live .tw{animation:none}}
+/* pastille « récompense à récupérer » (compteur de trophées, onglet Trophées) */
+[data-badge]{position:relative}
+[data-badge]::after{content:attr(data-badge);position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e8412c;color:#fff;font:800 11px/19px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #0b1028;animation:bdg 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes bdg{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.roadpop{text-align:center}.roadpop .rpic svg{width:56px;height:56px;color:#f2c14e;filter:drop-shadow(0 0 12px rgba(242,193,78,.6));animation:bdg 1.4s ease-in-out infinite}
+.rpl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 14px}
+.rpi{display:grid;justify-items:center;gap:2px;background:#121a36;border-radius:10px;padding:8px 12px;box-shadow:inset 0 0 0 2px #f2c14e}
+.rpi small{display:inline-flex;gap:3px;align-items:center;color:var(--mut);font-weight:700}.rpi svg{width:22px;height:22px}.rpi small svg{width:12px;height:12px}
+@media (prefers-reduced-motion:reduce){[data-badge]::after,.roadpop .rpic svg{animation:none}}
+/* vidéos du jour (boutique) */
+.adcry{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#1a2a5a,#121a36);border-radius:12px;padding:12px;margin:10px 0;box-shadow:inset 0 0 0 2px #4fd1ff}
+.adcry.done{box-shadow:inset 0 0 0 2px #2f7d4f;opacity:.85}
+.adcry .adi svg{width:34px;height:34px;color:#4fd1ff}.adcry b{display:inline-flex;gap:4px;align-items:center}.adcry .sum{display:block;margin:2px 0 6px}

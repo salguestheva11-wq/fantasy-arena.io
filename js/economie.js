@@ -101,7 +101,20 @@ function isRec(it,c=chosen){if(!it||Object.values(save.eq).includes(it))return f
   for(const o of save.bag)if(o!==it&&o.slot===it.slot){const ov=v(o);if(ov>mine||(ov===mine&&save.bag.indexOf(o)<save.bag.indexOf(it)))return false;}return true;}
 function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
-function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
+/* ---------- rappel des récompenses de la route des trophées ---------- */
+function roadReady(){const b=save.troBest||0;return CARTES.ROAD.filter(r=>!r.map&&b>=r.t&&!(save.troad||[]).includes(r.t));}
+function roadBadge(){const n=roadReady().length;for(const el of[$('#mtro'),document.querySelector('.tabs [data-t="tro"]')])if(el){if(n)el.dataset.badge=n;else delete el.dataset.badge;}}
+function claimRoad(){const L=roadReady();if(!L.length)return 0;for(const r of L){grant(r);save.troad.push(r.t);}sfx('chest');persist();wallet();if(typeof renderCards==='function')renderCards();
+  if(!$('#panel').classList.contains('hide'))renderPanel();toast(L.length>1?`${L.length} récompenses récupérées !`:'Récompense récupérée !');return L.length;}
+let roadAskedRun=false;
+// fenêtre « récompenses à récupérer » : au lancement s'il en reste, et au retour au menu dès qu'un nouveau palier est atteint
+function roadRemind(start){const L=roadReady();if(!L.length||state!=='menu'||!$('#sheet').classList.contains('hide'))return;
+  const top=Math.max(...L.map(r=>r.t));if(start?roadAskedRun:top<=(save.troadAsk||0))return;roadAskedRun=true;save.troadAsk=Math.max(top,save.troadAsk||0);persist();
+  $('#sheet').innerHTML=`<div class="dbox roadpop"><div class="rpic">${svg(ICO.gift)}</div><h2>Récompenses d'arène</h2><p>Tu as atteint ${L.length>1?'de nouveaux paliers':'un nouveau palier'} de la route des trophées : récupère ${L.length>1?'tes récompenses':'ta récompense'} !</p>
+    <div class="rpl">${L.map(r=>`<span class="rpi"><small>${svg(ICO.trophy,'mini')} ${r.t}</small>${rwCell(r)}</span>`).join('')}</div>
+    <button class="go" data-rall>${svg(ICO.gift,'mini')} Tout récupérer</button><button class="go alt" data-rgo>Voir la route des trophées</button><button class="go alt" id="shx">Plus tard</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('coin');}
+function wallet(){roadBadge();for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
 function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
   const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
@@ -126,6 +139,9 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
   else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
     h+=`<div class="notice">Skins : uniquement des apparences. ${APP?'Gagne des cristaux avec la série de connexion et le passe de saison. Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'Gagne des cristaux avec la série de connexion et le passe de saison.'}</div>`;
+    {const A=adCry(),done=A.n>=AD_CRY.n;
+      h+=`<div class="adcry${done?' done':''}"><span class="adi">${svg(ICO.cam)}</span><div class="grow"><b>Vidéos du jour : ${svg(ICO.gem,'mini')} ${AD_CRY.cry} cristaux</b><span class="sum">${done?'Récompense reçue ! Reviens demain pour en regagner.':`Regarde ${AD_CRY.n} vidéos aujourd'hui pour gagner ${AD_CRY.cry} cristaux.`}</span>
+        <div class="xpb"><i style="width:${Math.round(Math.min(A.n,AD_CRY.n)/AD_CRY.n*100)}%"></i></div></div>${done?`<span class="rchip" style="--rc:#2f7d4f">${svg(ICO.check,'mini')} ${AD_CRY.n}/${AD_CRY.n}</span>`:`<button class="go sm" data-a="adcry">${svg(ICO.cam,'mini')} Regarder · ${A.n}/${AD_CRY.n}</button>`}</div>`;}
     h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits. Les autres sont un peu plus forts : débloque-les avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
       +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
@@ -181,6 +197,11 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'skcls':skinTab=id;break;
     case 'skview':openSkin(id);return;
     case 'cview':openCos(id);return;
+    case 'adcry':{const A=adCry(),b=ev.target.closest('[data-a]');if(A.n>=AD_CRY.n||(b&&b.disabled))return;if(b)b.disabled=true;
+      Portal.rewarded().then(ok=>{track('ad',{placement:'daily_cry',ok});const A=adCry();
+        if(ok&&A.n<AD_CRY.n){A.n++;if(A.n>=AD_CRY.n){save.cry+=AD_CRY.cry;sfx('chest');toast(`+${AD_CRY.cry} cristaux ! Merci, à demain.`);}else{sfx('coin');toast(`Vidéo ${A.n}/${AD_CRY.n} : encore une pour ${AD_CRY.cry} cristaux !`);}persist();}
+        else if(!ok&&Portal.kind)toast('Publicité indisponible pour le moment');
+        wallet();if(!$('#panel').classList.contains('hide'))renderPanel();});return;}
     case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
     case 'skeq':{const k=SKINS[id];if(k&&save.cos.owned.includes(id)){save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');renderPortraits();renderCards();}break;}
     case 'cbuy':{const c=cosOf(id);if(c&&!c.pass&&save.cry>=c.price&&!save.cos.owned.includes(id)){save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');}break;}
@@ -215,6 +236,10 @@ function grant(r){if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item
    La 1re clé s'obtient une seule fois en regardant 2 pubs ; ensuite par lot de 3 en boutique. Changer avec l'or (500) ne garde pas l'ancienne voie. */
 save.vkeys=save.vkeys||0;save.specOwn=save.specOwn||{};save.adKey=save.adKey||0;
 const KEYPACK={n:3,cry:150},AD_KEY=2;
+// vidéos du jour : 2 vidéos regardées = 50 cristaux, une fois par jour (le compteur repart à zéro chaque jour)
+const AD_CRY={n:2,cry:50};
+function dayKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
+function adCry(){const k=dayKey();if(!save.adCry||save.adCry.d!==k)save.adCry={d:k,n:0};return save.adCry;}
 const specHas=(c,id)=>save.prog[c].spec===id||(save.specOwn[c]||[]).includes(id);
 save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.cls||{};for(const c in CLASSES)if(!(c in save.cos.cls))save.cos.cls[c]=null;save.pass=save.pass||{xp:0,prem:false,cf:[],cp:[]};
 save.tro=Math.max(0,save.tro|0);save.troBest=Math.max(save.tro,save.troBest|0);save.troad=Array.isArray(save.troad)?save.troad:[];

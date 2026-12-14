@@ -110,6 +110,8 @@ function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_
   $('#sheet').classList.remove('hide');}
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
   const tb=ev.target.closest('[data-try]');if(tb){startTrial(tb.dataset.try,tb.dataset.tsp||null);return;}
+  if(ev.target.closest('[data-rall]')){claimRoad();$('#sheet').classList.add('hide');return;}
+  if(ev.target.closest('[data-rgo]')){$('#sheet').classList.add('hide');openPanel('tro');return;}
   const cb=ev.target.closest('[data-cb],[data-ce]');if(cb){if(cb.disabled)return;const id=cb.dataset.cb||cb.dataset.ce,c=cosOf(id);if(!c)return;
     if(cb.dataset.cb){if(c.pass||save.cry<c.price||save.cos.owned.includes(id))return;save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');toast(`${c.n} débloqué et équipé !`);}
     else{save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}
@@ -213,7 +215,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
 const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
-    const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}
+    const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
   const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;lastXp=xp;lastPr=pr;lastLv=before;
@@ -278,7 +280,7 @@ document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#c
   sfx('click');vib(20);toast("Ouvre d'abord ton coffre !");},true);
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
+$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>roadRemind(),450);});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();
@@ -289,3 +291,4 @@ try{const wg=new THREE.Group();wg.position.set(0,-50,0);
     new THREE.Mesh(orbGeo,orbMat),new THREE.Mesh(arrowGeo,arrowMat),new THREE.Mesh(blobGeo,blobMat));
   scene.add(wg);renderer.compile(scene,cam);scene.remove(wg);}catch(err){}
 requestAnimationFrame(loop);
+setTimeout(()=>roadRemind(true),1800);   // au lancement : rappel s'il reste des récompenses d'arène à récupérer
