@@ -151,7 +151,7 @@ const SKIN_EMB={samourai:[['yoroi',{p:0xa3201b,l:0xe8c050,crest:'kuwagata'}]],ja
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
-  shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['wings',0x1a0a0a]],
+  shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
   faucheuse:['glow',['scarf',0x2a2a30],'spikes'],jiangshi:['talisman','circlet'],yomi:['moon','orbit',['wings',0x2a1440]]};
 /* Recolore la texture « palette » du modèle : les tissus prennent la couleur principale, le doré la couleur
    d'ornement, le métal est légèrement teinté. La peau, le cuir et le bois ne changent pas. Résultat mis en cache. */
@@ -243,25 +243,36 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.TorusGeometry(.34,.03,6,24),mt(0xc0392b),0,.7,0,head).rotation.x=Math.PI/2;},
     plumes:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.5,.05,6,28),mt(0xffc040),0,.7,0,head);r.rotation.x=Math.PI/2;
       for(let k=0;k<7;k++){const a=(k-3)*.32,col=k%2?0xffd060:0xff6a2a,f=EMB.ell(head,bas(col),Math.sin(a)*.42,1.05-Math.abs(k-3)*.05,Math.cos(a)*.15-.1,.14,.5,.06);f.rotation.z=-a*.8;}},
-    // casque en tête de dragon : calotte dorée, museau au-dessus du front (crocs, naseaux, yeux rouges), cornes, crête, joues à nageoires
-    dragonhelm:c=>{if(!head)return;const G=mt(0xf0c040),D=mt(0xb8620e),R=mt(0xb8240e),E=bas(0xff3a10),T=mt(0xfff0c8),g=new THREE.Group();g.position.set(0,0,0);head.add(g);
-      const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),G,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;cap.scale.set(1,1,1.02);
-      const bk=put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),G,0,.58,-.02,g);bk.material.side=THREE.DoubleSide;
-      const sn=EMB.ell(g,G,0,.86,.5,.5,.22,.56);sn.rotation.x=-.08;                       // museau
-      EMB.ell(g,D,0,.77,.62,.42,.1,.36);                                                  // lèvre / dessous du museau
+    // casque en tête de dragon : le visage apparaît dans la gueule ouverte — long museau avec crocs au-dessus du front, mâchoire inférieure le long des joues,
+    // yeux rouges sous de grosses arcades, cornes courbées vers l'arrière, crête et collerette d'écailles
+    dragonhelm:c=>{if(!head)return;const G=mt(0xf0c040),D=mt(0xb8620e),R=mt(0xb8240e),E=bas(0xff3a10),T=mt(0xfff0c8),K=bas(0x1a0a06),g=new THREE.Group();head.add(g);
+      const UP=new THREE.Vector3(0,1,0),seg=(m,ax,ay,az,bx,by,bz,r0,r1)=>{const A=new THREE.Vector3(ax,ay,az),B=new THREE.Vector3(bx,by,bz),d=B.clone().sub(A),L=d.length();
+        const o=put(r1>0?new THREE.CylinderGeometry(r1,r0,L,8):new THREE.ConeGeometry(r0,L,8),m,0,0,0,g);o.position.copy(A).lerp(B,.5);o.quaternion.setFromUnitVectors(UP,d.normalize());return o;};
+      const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),G,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;
+      put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),G,0,.58,-.02,g);
+      for(let r=0;r<3;r++)for(let k=0;k<9;k++){const a=Math.PI*.62+k/8*Math.PI*.76,R0=.6-r*.05,y=.78+r*.14,rr=Math.sqrt(Math.max(.05,.62*.62-(y-.58)*(y-.58)));   // écailles
+        const sc=put(new THREE.SphereGeometry(.07,6,4,0,TAU,0,Math.PI/2),D,Math.sin(a)*rr,y,Math.cos(a)*rr-.02,g);sc.lookAt(sc.position.x*3,y+.6,sc.position.z*3-.06);}
+      // museau (mâchoire supérieure) qui avance au-dessus du visage
+      const mz=put(new THREE.CylinderGeometry(.15,.33,.64,12),G,0,.86,.62,g);mz.rotation.x=Math.PI/2;mz.scale.set(1.2,1,.62);
+      EMB.ell(g,G,0,.88,.94,.3,.2,.2);                                                       // bout du nez
       for(const sd of[-1,1]){
-        put(new THREE.SphereGeometry(.065,10,8),E,.2*sd,.97,.52,g);                        // yeux
-        const br=put(new THREE.ConeGeometry(.06,.2,5),D,.21*sd,1.04,.47,g);br.rotation.set(-1.2,0,.5*sd);   // arcade
-        put(new THREE.SphereGeometry(.03,6,5),bas(0x1a0a06),.08*sd,.9,.77,g);              // naseaux
-        for(let k=0;k<3;k++){const f=put(new THREE.ConeGeometry(.03,.12,5),T,(.07+k*.1)*sd,.68,.72-k*.07,g);f.rotation.x=Math.PI;}   // crocs
-        const h1=put(new THREE.ConeGeometry(.1,.6,8),T,.27*sd,1.15,-.16,g);h1.rotation.set(-.95,0,.35*sd);   // cornes
-        const h2=put(new THREE.ConeGeometry(.045,.24,6),T,.3*sd,1.24,-.42,g);h2.rotation.set(-1.9,0,.3*sd);
-        const ch=EMB.ell(g,G,.56*sd,.4,.08,.1,.42,.36);ch.rotation.z=.12*sd;              // joues
-        for(let k=0;k<3;k++){const fn=put(new THREE.ConeGeometry(.05,.3-k*.05,4),R,.6*sd,.62-k*.16,-.12-k*.04,g);fn.rotation.set(-1.3,0,-.7*sd);}}   // nageoires
-      for(let k=0;k<5;k++){const sp=put(new THREE.ConeGeometry(.05,.2-k*.02,4),R,0,1.17-k*.09,.22-k*.2,g);sp.rotation.x=-.4-k*.25;}},   // crête
+        EMB.ell(g,D,.08*sd,.96,.99,.08,.06,.08);put(new THREE.SphereGeometry(.028,6,5),K,.085*sd,.95,1.04,g);   // naseaux
+        for(let k=0;k<5;k++){const t=k/4,z=.4+t*.5,rr=.33-.18*t,f=put(new THREE.ConeGeometry(.032,.13-t*.03,5),T,rr*1.05*sd,.86-rr*.58-.05,z,g);f.rotation.x=Math.PI;}   // crocs du haut
+        put(new THREE.SphereGeometry(.075,10,8),E,.26*sd,1.0,.46,g);                        // yeux
+        const br=EMB.ell(g,D,.27*sd,1.08,.46,.22,.08,.16);br.rotation.z=-.35*sd;             // arcades
+        // mâchoire inférieure le long des joues
+        seg(G,.5*sd,.42,-.05,.36*sd,.04,.5,.07,.07);
+        for(let k=0;k<3;k++){const t=k/2,f=put(new THREE.ConeGeometry(.03,.12,5),T,(.47-.11*t)*sd,.2-.14*t+.08,.12+.33*t,g);}   // crocs du bas
+        // cornes recourbées vers l'arrière
+        seg(T,.24*sd,1.12,.12,.34*sd,1.36,-.22,.1,.075);seg(T,.34*sd,1.36,-.22,.4*sd,1.38,-.62,.075,0);
+        seg(T,.36*sd,.95,.05,.5*sd,1.0,-.2,.05,0);
+        for(let k=0;k<3;k++){const fn=put(new THREE.ConeGeometry(.05,.32-k*.05,4),R,.6*sd,.66-k*.16,-.14-k*.04,g);fn.rotation.set(-1.3,0,-.7*sd);}}   // collerette
+      EMB.ell(g,G,0,.06,.58,.5,.1,.14);                                                      // menton de la mâchoire
+      for(let k=0;k<5;k++){const sp=put(new THREE.ConeGeometry(.05,.22-k*.02,4),R,0,1.17-k*.09,.18-k*.2,g);sp.rotation.x=-.4-k*.25;}   // crête
+      mergeGroup(g);},
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
-    dragonwings:c=>{if(!chest)return;const mem=std(c,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
-      const bone=mt(0xf0c040),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
+    dragonwings:c=>{if(!chest)return;const o=typeof c==='object'?c:{m:c,b:0xf0c040};const mem=std(o.m,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
+      const bone=mt(o.b),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
       for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.18*sd,.15,-.42);g.rotation.set(-.1,.45*sd,0);g.scale.setScalar(1.3);chest.add(g);
         const P=(x,y)=>new THREE.Vector2(x*sd,y),el=P(.5,.5),tips=[P(1.25,.95),P(1.45,.45),P(1.3,-.05),P(.95,-.35),P(.45,-.3)];
         const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(el.x,el.y);
@@ -433,7 +444,7 @@ const SKINS={
   sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:'Tenue rose et or, cape, pétales de cerisier qui tourbillonnent',cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
   shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure de samouraï bleu nuit à lacets d'argent, kabuto au croissant d'or, katana",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
   kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure de samouraï blanche et or, kabuto à cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
-  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes sombres et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
+  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes de démon et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, talisman jaune sur le front, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
   yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, cercle spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
