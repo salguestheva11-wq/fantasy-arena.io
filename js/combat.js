@@ -369,16 +369,21 @@ function cycleLock(){if(!player)return;const list=ents.filter(o=>o.team!==player
   if(!list.length){setLock(null);toast('Aucun ennemi à cibler');return;}const i=list.indexOf(locked);const nx=i===list.length-1?null:list[i+1];setLock(nx);if(!nx)toast('Ciblage annulé : visée automatique');}
 $('#tx').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();setLock(null);});
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(new V3(0,1,0),0),hitP=new V3();
+// Tir anticipé : on vise là où la cible sera quand le projectile arrivera (sinon une cible qui court l'esquive toujours)
+const PRJ_SP={mage:24,archer:34,necro:22};
+function leadAim(e,t){const sp=PRJ_SP[e.cls]&&PRJ_SP[e.cls]*(e.cls==='archer'?(e.mod&&e.mod.prjSp)||1:1);e.aim.copy(t.pos);if(!sp||!t.vel)return;
+  let T=flat(t.pos,e.pos)/sp;for(let i=0;i<2;i++)T=Math.hypot(t.pos.x+t.vel.x*T-e.pos.x,t.pos.z+t.vel.z*T-e.pos.z)/sp;T=Math.min(T,.8);
+  e.aim.x+=t.vel.x*T;e.aim.z+=t.vel.z*T;}
 function playerInput(){const e=player;
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   e.mv.set(x,0,z);if(e.mv.lengthSq()>1)e.mv.normalize();if(joyV.lengthSq()>.0004)e.mv.copy(joyV);
   if(aimQ){aimQ.t-=1/60;e.aim.set(e.pos.x+aimQ.x*aimQ.d,0,e.pos.z+aimQ.z*aimQ.d);if(cast(e,aimQ.slot)||aimQ.t<=0)aimQ=null;}
   else if(aimOv){e.aim.set(e.pos.x+aimOv.x*aimOv.d,0,e.pos.z+aimOv.z*aimOv.d);}
-  else if(locked&&!locked.dead){e.aim.copy(locked.pos);}
+  else if(locked&&!locked.dead){leadAim(e,locked);}
   else if(!touch&&mouse.has){ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hitP))e.aim.copy(hitP);}
   else{let best=null,bd=MELEE.includes(e.cls)?7.5:Math.max(16,aimShape(e,'atk').len+3);   // visée auto : jusqu'à la portée réelle de l'attaque
     for(const o of ents)if(o.team!==e.team&&!o.dead&&!hiddenFrom(o,e)){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
-    if(best)e.aim.copy(best.pos);else{const f=e.mv.lengthSq()>.01?Math.atan2(e.mv.x,e.mv.z):e.face;e.aim.set(e.pos.x+Math.sin(f)*8,0,e.pos.z+Math.cos(f)*8);}}
+    if(best)leadAim(e,best);else{const f=e.mv.lengthSq()>.01?Math.atan2(e.mv.x,e.mv.z):e.face;e.aim.set(e.pos.x+Math.sin(f)*8,0,e.pos.z+Math.cos(f)*8);}}
   if(atkHeld)cast(e,'atk');aimTick();}
 
 /* ---------- visée par glissement (comme Brawl Stars) ----------
@@ -386,7 +391,7 @@ function playerInput(){const e=player;
    Glisser depuis un bouton d'attaque ou de compétence = viser à la main : un tracé au sol montre la direction
    et la portée, l'action part au relâchement. Ramener le doigt au centre du bouton annule. */
 let aimOv=null,aimHold=0,aimDrag=true;try{aimDrag=localStorage.getItem('fa-aimdrag')!=='0';}catch(err){}
-const AIM_DEAD=12,AIM_FULL=70,ATK_HOLD=.13;   // ATK_HOLD : délai avant le tir automatique, le temps de voir si le doigt glisse pour viser
+const AIM_DEAD=12,AIM_LOCK=48,AIM_FULL=70,ATK_HOLD=.13;   // AIM_LOCK : avec une cible verrouillée, il faut un vrai glissement pour viser à la main   // ATK_HOLD : délai avant le tir automatique, le temps de voir si le doigt glisse pour viser
 let aimQ=null;   // tir visé en attente : part dès que la recharge le permet (au lieu d'être perdu)
 // Forme du tracé selon la classe et l'action : ligne (projectile, charge), cône (coup d'épée, volée), cercle (zone autour de soi), cible (zone à distance).
 function aimShape(e,slot){const m=e.mod||{range:1,s1R:1,s2R:1,volley:5};
@@ -432,7 +437,7 @@ function aimBtn(sel,slot){const b=$(sel);
     aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b};try{b.setPointerCapture(ev.pointerId);}catch(err){}
     if(slot==='atk'){const st=aimSt;setTimeout(()=>{if(aimSt===st&&!st.on){st.auto=true;atkHeld=true;}},ATK_HOLD*1000);}});   // maintenir sans glisser = attaque automatique (après un court délai)
   b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
-    if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>AIM_DEAD){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
+    if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>(locked&&!locked.dead?AIM_LOCK:AIM_DEAD)){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
   b.addEventListener('pointerup',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(true);});
   b.addEventListener('pointercancel',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(false);});}
 aimBtn('#b-atk','atk');aimBtn('#b-s1','s1');aimBtn('#b-s2','s2');
