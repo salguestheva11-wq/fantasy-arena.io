@@ -154,12 +154,13 @@ let GOLD_MC=null,SHINE_MC=null;function goldMatcap(neutral){if(neutral?SHINE_MC:
 // apparence de base d'une classe, sans skin (le Samouraï porte la même armure que ses skins, en noir et rouge)
 const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xd9a93c}}};
 const BASE_EMB={ronin:[['yoroi',{p:0x1c1418,l:0xa3201b,crest:'kuwagata'}]]};
+function medRed(side){const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0xdb1f1f});m.color.convertSRGBToLinear();if(side)m.side=THREE.DoubleSide;return m;}   // rouge du médaillon du Dragon d'or
 const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:0x9a1410,b:'gold'}],['cape',0x5a0a0a]],
-  onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
+const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
+  onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
@@ -258,7 +259,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     // casque en tête de dragon : long museau avec crocs au-dessus du front,
     // yeux rouges sous de grosses arcades, cornes courbées vers l'arrière, crête et collerette d'écailles
     dragonhelm:c=>{if(!head)return;const gold=c=>{const m=new THREE.MeshMatcapMaterial({color:c,matcap:goldMatcap()});H.mats.push(m);return m;},   // or poli (reflets métalliques)
-      G=gold(0xffffff),D=gold(0xd08a50),R=mt(0xb8240e),E=bas(0xff3a10),T=mt(0xfff0c8),K=bas(0x1a0a06),g=new THREE.Group();head.add(g);
+      G=gold(0xffffff),D=gold(0xd08a50),R=medRed(),E=R,T=mt(0xfff0c8),K=bas(0x1a0a06),g=new THREE.Group();head.add(g);
       const UP=new THREE.Vector3(0,1,0),seg=(m,ax,ay,az,bx,by,bz,r0,r1)=>{const A=new THREE.Vector3(ax,ay,az),B=new THREE.Vector3(bx,by,bz),d=B.clone().sub(A),L=d.length();
         const o=put(r1>0?new THREE.CylinderGeometry(r1,r0,L,8):new THREE.ConeGeometry(r0,L,8),m,0,0,0,g);o.position.copy(A).lerp(B,.5);o.quaternion.setFromUnitVectors(UP,d.normalize());return o;};
       const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),G,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;
@@ -280,7 +281,25 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       for(let k=0;k<5;k++){const sp=put(new THREE.ConeGeometry(.05,.22-k*.02,4),R,0,1.17-k*.09,.18-k*.2,g);sp.rotation.x=-.4-k*.25;}   // crête
       mergeGroup(g);},
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
-    dragonwings:c=>{if(!chest)return;const o=typeof c==='object'?c:{m:c,b:0xf0c040};const mem=std(o.m,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
+    // ailes de phénix : plumes de feu en éventail (or au centre, orange puis rouge au bout), pointes qui rougeoient ; une seule pièce par aile
+    phoenixwings:()=>{if(!chest)return;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
+      const C0=new THREE.Color(),C1=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),S=new THREE.Vector3(1,1,1);
+      const feather=(L,w,c0,c1)=>{const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-w*.62,L*.38,w*.12,L);sh.quadraticCurveTo(w*.6,L*.5,w*.08,L*.12);sh.lineTo(0,0);
+        const g=new THREE.ShapeGeometry(sh,8),p=g.attributes.position,col=new Float32Array(p.count*3);C0.setHex(c0);C1.setHex(c1);
+        for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+        g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;};
+      const place=(g,x,y,z,deg)=>({g,m:M.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(Z,(deg-90)*Math.PI/180),S).clone()});
+      for(const sd of[-1,1]){const grp=new THREE.Group();grp.position.set(.16*sd,.18,-.4);grp.rotation.set(-.12,.42*sd,0);grp.scale.set(1.3*sd,1.3,1.3);chest.add(grp);
+        const W=[.58,.52],items=[],tips=[];
+        for(let k=0;k<8;k++){const a=82-k*11,L=1.3-k*.06;items.push(place(feather(L,.2,0xffc838,k>4?0xd81c10:0xff3a12),W[0],W[1],0,a));
+          tips.push([W[0]+Math.cos(a*Math.PI/180)*L,W[1]+Math.sin(a*Math.PI/180)*L]);}                                  // grandes plumes
+        for(let k=0;k<6;k++){const t=.15+k*.16;items.push(place(feather(.85+k*.03,.2,0xffa424,0xe0281a),W[0]*t,W[1]*t,.012,-58+k*9));}   // plumes du bras
+        for(let k=0;k<6;k++){const t=.1+k*.17;items.push(place(feather(.42,.16,0xfff0a0,0xff9a24),W[0]*t,W[1]*t,.024,-25+k*12));}       // petites plumes dorées
+        const geo=mergeGeo(items);for(const it of items)it.g.dispose();grp.add(new THREE.Mesh(geo,mat));
+        for(const [x,y] of tips.slice(0,6)){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));
+          sp.position.set(x,y,.03);sp.scale.setScalar(.42);grp.add(sp);}
+        H.wings.push([grp,sd,grp.rotation.y]);}},
+    dragonwings:c=>{if(!chest)return;const o=typeof c==='object'?c:{m:c,b:0xf0c040};const mem=o.m==='med'?medRed(true):std(o.m,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
       const bone=o.b==='gold'?(()=>{const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap()});H.mats.push(m);return m;})():mt(o.b),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
       for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.18*sd,.15,-.42);g.rotation.set(-.1,.45*sd,0);g.scale.setScalar(1.3);chest.add(g);
         const P=(x,y)=>new THREE.Vector2(x*sd,y),el=P(.5,.5),tips=[P(1.25,.95),P(1.45,.45),P(1.3,-.05),P(.95,-.35),P(.45,-.3)];
@@ -454,7 +473,7 @@ const SKINS={
   dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, casque tête de dragon, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
   lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
-  phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
+  phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de phénix en plumes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
   kitsune:{cls:'archer',n:'Kitsune',r:1,price:500,d:'Oreilles et trois queues de renard, tenue blanche et rouge',cloth:0xf2ece4,met:0xc0392b,trim:0xc0392b},
   ombre:{cls:'archer',n:"Chasseur de l'ombre",r:2,price:900,d:'Tenue ninja noire, foulard, arc et particules violets',cloth:0x15131c,met:0x6a3aa8,trim:0x9a5aff,fx:0x9a5aff},
   spectre:{cls:'assassin',n:'Spectre pâle',r:1,price:500,d:'Tenue blanche de fantôme, foulard flottant, lueurs bleutées en orbite',cloth:0xe8eef6,met:0x7a8ca8,trim:0x9fe6ff,fx:0x9fe6ff},

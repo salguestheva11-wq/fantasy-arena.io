@@ -90,7 +90,7 @@ window.FA_EN=(()=>{const d={
 'Armure de samouraï laquée rouge, kabuto à cornes dorées, katana':'Red lacquered samurai armor, kabuto with golden horns, katana',
 'Armure de jade, lame de jade lumineuse, couronne et longue cape':'Jade armor, glowing jade blade, crown and long cape','Armure d\'or, casque tête de dragon, ailes de dragon, braises':'Golden armor, dragon-head helmet, dragon wings, embers',
 'Robe blanche, haut chapeau noir, talismans de papier en orbite':'White robe, tall black hat, orbiting paper talismans','Robe bleu nuit, cercle de lune lumineux, orbe d\'argent, étoiles':'Midnight blue robe, glowing moon ring, silver orb, stars',
-'Ailes de feu, couronne de plumes, orbe solaire, flammes':'Wings of fire, feather crown, sun orb, flames','Oreilles et trois queues de renard, tenue blanche et rouge':'Fox ears and three tails, white and red outfit',
+'Ailes de phénix en plumes de feu, couronne de plumes, orbe solaire, flammes':'Phoenix wings of fire feathers, feather crown, solar orb, flames','Oreilles et trois queues de renard, tenue blanche et rouge':'Fox ears and three tails, white and red outfit',
 'Tenue ninja noire, foulard, arc et particules violets':'Black ninja outfit, scarf, purple bow and particles','Ailes de corbeau, arc d\'or':'Crow wings, golden bow',
 'Tenue de jade':'Jade outfit','Tenue sakura':'Sakura outfit','Tenue de minuit':'Midnight outfit','Tenue impériale':'Imperial outfit','Tenue des lanternes':'Lantern outfit',
 'Sorts de flamme':'Flame spells','Sorts de jade':'Jade spells','Sorts d\'ombre':'Shadow spells','Sorts des lanternes':'Lantern spells','Aura lotus':'Lotus aura','Aura du dragon':'Dragon aura','Aura des lanternes':'Lantern aura',
