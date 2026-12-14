@@ -6,7 +6,7 @@ const QPOOL=[{ev:'win',t:'Gagne en arène',goal:1},{ev:'kill',t:'Éliminations e
   {ev:'skill',t:'Compétences',goal:25},{ev:'match',t:'Parties jouées',goal:3},{ev:'wave',t:'Vague 5 en coop',goal:5},
   {ev:'mkill',t:'Monstres vaincus',goal:30},{ev:'cls',t:'Partie en {cls}',goal:1}];
 const QIC={win:ICO.trophy,kill:ICO.skull,dodge:ICO.dodge,skill:ICO.spark,match:ICO.swords,wave:ICO.wave,mkill:ICO.monster,cls:ICO.swords};
-function toast(t){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3000);}
+function toast(t,ms=3000){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
 function genQuests(){const pool=[...QPOOL].sort(()=>Math.random()-.5).slice(0,3);
   save.quests=pool.map((q,i)=>{const c=q.ev==='cls'?pick(Object.keys(CLASSES)):null;return {ev:q.ev,goal:q.goal,c,t:q.t.replace('{cls}',c?CLASSES[c].name:''),p:0,g:[100,120,150][i],claimed:false};});save.qbonus=false;}
 function qEv(ev,n=1,c){if(!save.quests||mode==='tuto'||mode==='train')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;

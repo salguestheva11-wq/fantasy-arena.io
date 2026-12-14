@@ -73,6 +73,19 @@ function goLandscape(){if(!touch||window.Capacitor||window.FA_CG)return;   // Cr
   const d=document.documentElement;
   try{const f=document.fullscreenElement||document.webkitFullscreenElement?null:(d.requestFullscreen||d.webkitRequestFullscreen);
     Promise.resolve(f?f.call(d,{navigationUI:'hide'}):0).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(err){}}
+/* Plein écran sur navigateur mobile : les barres du navigateur (onglets, adresse) mangent une partie de l'écran.
+   - Android / iPad : le jeu passe en plein écran dès le premier toucher, et un bouton « Plein écran » permet de le refaire.
+   - iPhone : Safari n'autorise pas le plein écran pour une page ; le bouton explique comment ajouter le jeu à l'écran d'accueil,
+     d'où il s'ouvre ensuite sans aucune barre. */
+const isStandalone=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canFS=()=>{const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen);},inFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function fsBtnSync(){const b=$('#fsbtn');if(b)b.classList.toggle('hide',inFS()||isStandalone());}
+if(touch&&!window.Capacitor&&!window.FA_CG&&!isStandalone()){
+  const b=document.createElement('button');b.id='fsbtn';b.className='cur fsb';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> Plein écran';
+  const w=$('#menu .wallet');if(w)w.prepend(b);
+  b.addEventListener('click',()=>{if(canFS())goLandscape();else toast(/iPhone|iPod/.test(navigator.userAgent)?"Pour jouer en plein écran : touche Partager puis « Sur l'écran d'accueil », et ouvre le jeu depuis son icône":"Pour jouer en plein écran : ajoute le jeu à l'écran d'accueil depuis le menu du navigateur",7000);});
+  addEventListener('pointerdown',function first(ev){if(ev.target.closest&&ev.target.closest('#fsbtn'))return;removeEventListener('pointerdown',first,true);if(canFS())goLandscape();},true);
+  document.addEventListener('fullscreenchange',fsBtnSync);document.addEventListener('webkitfullscreenchange',fsBtnSync);}
 let rotOn=false;
 function rotCheck(){const on=touch&&state==='play'&&innerHeight>innerWidth*1.05;if(on===rotOn)return;rotOn=on;$('#rot').classList.toggle('hide',!on);if(on)atkHeld=false;}
 addEventListener('resize',rotCheck);addEventListener('orientationchange',()=>setTimeout(rotCheck,250));
