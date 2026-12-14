@@ -33,7 +33,7 @@ function openCos(id){const c=cosOf(id);if(!c)return;const own=save.cos.owned.inc
   const act=own?`<button class="go" data-ce="${id}">${on?'Retirer':'Équiper'}</button>`:c.pass?`<button class="go" disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button class="go" data-cb="${id}" ${save.cry<c.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${c.price}</button>`;
   $('#sheet').innerHTML=`<div class="dbox"><div class="sk360" id="sk360" style="--rc:${hex(c.c)}"><span class="sk360t">360°</span></div>
     <div class="chips sk360b"><button data-v3="idle"${au?' class="on"':''}>Repos</button><button data-v3="run">Course</button><button data-v3="atk"${au?'':' class="on"'}>Attaque</button></div><h2>${c.n}</h2><p class="sum">${COST[c.type]} · ${CLASSES[chosen].name}</p>
-    <p>${au?'Aura lumineuse au sol, autour de ton héros, pendant toute la partie.':'Couleur de tes attaques et de tes sorts, pour tous tes héros.'}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+    <p>${au?`${c.d?`<b>${c.d}</b><br>`:''}Lumineuse au sol, autour de ton héros, pendant toute la partie.`:'Couleur de tes attaques et de tes sorts, pour tous tes héros.'}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');
   skin360($('#sk360'),chosen,myLook(chosen),au?{aura:c.c}:{fx:c.c});}
 /* ---------- aperçu 3D à 360° d'un skin ----------

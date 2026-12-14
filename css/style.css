@@ -613,7 +613,7 @@ body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
 .fsb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fsb.hide{display:none}
 /* boutique : vignettes d'aura et d'effets qui scintillent, touchables pour voir l'aperçu animé */
-.cosimg.live{position:relative;padding:0;border:0;cursor:pointer;animation:cosglow 2.2s ease-in-out infinite}
+.cosimg.live{position:relative;padding:0;border:0;cursor:pointer;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--sc) 35%,#1a2244),#0c1230 75%) !important;animation:cosglow 2.2s ease-in-out infinite}
 .cosimg.live img{animation:cosbeat 2.2s ease-in-out infinite}
 .cosimg.live .tw{position:absolute;width:10px;height:10px;left:22%;top:30%;pointer-events:none;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--sc) 70%,#fff) 30%,transparent 70%);
   clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:costw 1.6s ease-in-out infinite;opacity:0}
@@ -637,3 +637,4 @@ body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
 .adcry{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#1a2a5a,#121a36);border-radius:12px;padding:12px;margin:10px 0;box-shadow:inset 0 0 0 2px #4fd1ff}
 .adcry.done{box-shadow:inset 0 0 0 2px #2f7d4f;opacity:.85}
 .adcry .adi svg{width:34px;height:34px;color:#4fd1ff}.adcry b{display:inline-flex;gap:4px;align-items:center}.adcry .sum{display:block;margin:2px 0 6px}
+.cos .cdesc{display:block;font-size:11px;line-height:1.25;color:var(--mut);margin:-2px 0 4px;text-align:center}

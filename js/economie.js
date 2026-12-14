@@ -155,7 +155,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
       const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});
       const live=ty!=='skin',im=pv?`<img src="${pv}" alt="Aperçu ${esc(c.n)}">`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`;
-      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${live?`<button class="cosimg live" data-a="cview" data-id="${c.id}" aria-label="Aperçu ${esc(c.n)}">${im}<i class="tw"></i><i class="tw t2"></i><i class="tw t3"></i><span class="cosplay">${svg(ICO.spark,'mini')} Voir</span></button>`:pv?`<span class="cosimg">${im}</span>`:im}<b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
+      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${live?`<button class="cosimg live" data-a="cview" data-id="${c.id}" aria-label="Aperçu ${esc(c.n)}">${im}<i class="tw"></i><i class="tw t2"></i><i class="tw t3"></i><span class="cosplay">${svg(ICO.spark,'mini')} Voir</span></button>`:pv?`<span class="cosimg">${im}</span>`:im}<b>${c.n}</b>${c.d?`<small class="cdesc">${c.d}</small>`:''}${btn}</div>`;}).join('')+'</div>';}}
   else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
     h+=`<div class="phero">${svg(ICO.crown)}<div class="grow"><h3>${PASS.n}</h3><div class="xpb"><i style="width:${tr>=PASS.tiers?100:Math.round(into/PASS.per*100)}%"></i></div><span class="sum">Palier ${tr} / ${PASS.tiers}${tr<PASS.tiers?` · ${into} / ${PASS.per} XP`:''}</span></div>`
       +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+`</div>`;
@@ -220,8 +220,8 @@ $('#loot').addEventListener('click',ev=>{const o=ev.target.closest('[data-open2]
 const COS=[{id:'skin_jade',type:'skin',n:'Tenue de jade',c:0x2fa37a,t:0xe0c47a,price:300},{id:'skin_sakura',type:'skin',n:'Tenue sakura',c:0xe68aa8,t:0xfaf3e8,price:300},
   {id:'skin_nuit',type:'skin',n:'Tenue de minuit',c:0x23285a,t:0x8a7cff,price:450},{id:'skin_or',type:'skin',n:'Tenue impériale',c:0xb8862b,t:0xfff1b0,price:800,leg:1},
   {id:'fx_flamme',type:'fx',n:'Sorts de flamme',c:0xff7a2a,price:350},{id:'fx_jade',type:'fx',n:'Sorts de jade',c:0x46e0a0,price:350},{id:'fx_ombre',type:'fx',n:"Sorts d'ombre",c:0x9a5aff,price:500},
-  {id:'aura_lotus',type:'aura',n:'Aura lotus',c:0xff8ad0,price:400},{id:'aura_dragon',type:'aura',n:'Aura du dragon',c:0xffb030,price:700,leg:1},
-  {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff6a2a,pass:1}];
+  {id:'aura_lotus',type:'aura',n:'Aura lotus',c:0xff6ec7,d:'Aura rose, comme une fleur de lotus',price:400},{id:'aura_dragon',type:'aura',n:'Aura du dragon',c:0xffc23a,d:'Aura dorée, comme les écailles du dragon',price:700,leg:1},
+  {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff5a1a,d:'Aura orange, comme la flamme des lanternes',pass:1}];
 const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura'};let skinTab=null;
 const cosOf=id=>COS.find(x=>x.id===id)||null,hex=c=>'#'+c.toString(16).padStart(6,'0');
 const PASS={n:'Saison 1 · Lanternes de jade',tiers:30,per:350,price:950};
@@ -320,8 +320,9 @@ const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5],assassin:[3,1,5],ronin:
 let PR=null;const PCACHE={};
 function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',')+'|'+(look.cosC?look.cosC.c+':'+look.cosC.t:'')+'|'+(look.aura||'')+'|'+(look.fxc||'');if(PCACHE[key]!=null)return PCACHE[key];
   try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
-      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
-      const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
+      // mêmes lumières que l'arène et l'aperçu 360° : les couleurs (armes, tenues) sont les mêmes qu'en jeu
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,1));const dl=new THREE.DirectionalLight(0xffe0c0,1);dl.position.set(-10,30,14);sc.add(dl);
+      const pl=new THREE.PointLight(0x3aa8ff,1.2,14);pl.position.set(0,4,2);sc.add(pl);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
     const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b,assassin:0x2a2240,ronin:0x8a1c1c,necro:0x1f3a24}[c],h=makeHero(c,col,0x4fd1ff,null,look);
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
     h.root.rotation.y=.5;if(c==='ronin'){h.arms[0].rotation.x=-1.3;h.arms[1].rotation.x=-.6;}else if(c==='assassin'){h.arms[0].rotation.x=-1.2;h.arms[1].rotation.x=-1.4;}else if(c==='necro'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
@@ -329,9 +330,9 @@ function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'
     // aperçus boutique : aura (cercle + lueurs qui montent) et effets de sorts (boule d'énergie dans la main + étincelles), dans la couleur achetée
     const extra=[],spr=(col,s,x,y,z,soft)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,blending:soft?THREE.NormalBlending:THREE.AdditiveBlending,opacity:soft?.7:1,depthWrite:false,transparent:true}));m.scale.setScalar(s);m.position.set(x,y,z);PR.sc.add(m);extra.push(m);return m;};
     if(look.aura){const r=new THREE.Mesh(new THREE.RingGeometry(.55,.85,40),new THREE.MeshBasicMaterial({color:look.aura,transparent:true,opacity:.9,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.03;PR.sc.add(r);extra.push(r);
-      spr(look.aura,4.2,0,1.2,-.9,1);spr(look.aura,2.4,0,.5,0,1);for(let k=0;k<12;k++){const a=k*2.4;spr(k%3?look.aura:0xffffff,.28+(k%3)*.14,Math.cos(a)*.75,.25+k*.18,Math.sin(a)*.4+.2);}}
+      spr(look.aura,4.2,0,1.2,-.9,1);spr(look.aura,2.4,0,.5,0,1);for(let k=0;k<12;k++){const a=k*2.4;spr(look.aura,.28+(k%3)*.14,Math.cos(a)*.75,.25+k*.18,Math.sin(a)*.4+.2);}}
     if(look.fxc){h.root.updateMatrixWorld(true);const hb=h.model&&h.model.getObjectByName('handslotr'),p=new THREE.Vector3(.45,1.2,.35);if(hb)hb.getWorldPosition(p);
-      spr(look.fxc,2.3,p.x,p.y,p.z+.15,1);spr(look.fxc,1.2,p.x,p.y,p.z+.2);spr(0xffffff,.6,p.x,p.y,p.z+.25);for(let k=0;k<10;k++){const a=k*.63,d=.45+(k%3)*.18;spr(k%4?look.fxc:0xffffff,.2+(k%3)*.1,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d*.9,p.z+.25);}}
+      spr(look.fxc,1.2,p.x,p.y,p.z+.2);spr(0xffffff,.6,p.x,p.y,p.z+.25);for(let k=0;k<10;k++){const a=k*.63,d=.45+(k%3)*.18;spr(k%4?look.fxc:0xffffff,.2+(k%3)*.1,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d*.9,p.z+.25);}}
     PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);
     for(const m of extra){PR.sc.remove(m);if(m.geometry&&!m.isSprite)m.geometry.dispose();m.material.dispose();}if(typeof freeObj==='function')freeObj(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
