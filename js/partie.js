@@ -140,7 +140,8 @@ const mapA=CARTES.mapFor(save.troBest);
   h+=`<div class="chrow"><div class="chest${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
     <div class="chinfo"><p class="sum" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>
     <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button><div class="grid" style="margin-top:12px">${items.map(it=>`<div class="lootc r${it.r}" style="--rc:${RAR[it.r].c}">${card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`)}<i class="rv"></i></div>`).join('')}</div></div>`;
-  $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
+  $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
+  document.body.classList.toggle('chestwait',!!$('#chest'));   // coffre à ouvrir avant de rejouer ou de quitter
   $('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
 /* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
 function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
@@ -164,7 +165,7 @@ function sparks(x,y,col,n,sp){for(let i=0;i<n;i++){const b=document.createElemen
   b.style.cssText=`left:${x}px;top:${y}px;--c:${col};--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d-sp*.25}px;animation-duration:${.6+Math.random()*.6}s`;document.body.appendChild(b);setTimeout(()=>b.remove(),1300);}}
 function lflash(x,y,col,k){const f=document.createElement('div');f.className='lflash';f.style.cssText=`--c:${col};--x:${x}px;--y:${y}px;--k:${k}`;document.body.appendChild(f);setTimeout(()=>f.remove(),900);}
 const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
-function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;audioOn();const best=+c.dataset.best||0,col=RAR[best].c;
+function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;document.body.classList.remove('chestwait');audioOn();const best=+c.dataset.best||0,col=RAR[best].c;
   const charge=lootFxOff?150:[450,550,750,1000,1400][best];c.style.setProperty('--sd',charge+'ms');c.classList.add('charge');sfx('click');if(best>=3)vib(20);
   setTimeout(()=>{c.classList.remove('charge');c.classList.add('open');sfx('chest');vib(best>=3?60:30);$('#chint').textContent='';$('#loot').classList.add('opened');
     const [x,y]=ctr(c);if(!lootFxOff){sparks(x,y,col,[10,16,26,40,56][best],[70,90,120,160,200][best]);lflash(x,y,col,[.25,.35,.5,.75,1][best]);if(best>=3){const e=$('#loot');e.classList.remove('jolt');void e.offsetWidth;e.classList.add('jolt');}}
@@ -183,6 +184,10 @@ $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChes
       persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or et XP doublés !';sfx('coin');}else if(Portal.kind){ad.remove();toast('Publicité indisponible pour le moment');}else{ad.disabled=false;}});}});
 $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
 $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
+/* Tant que le coffre n'est pas ouvert, les boutons Revanche / Équipement / Retour au camp le montrent au lieu de partir. */
+document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#chest');if(!c||c.dataset.o||!ev.target.closest('button'))return;
+  ev.stopImmediatePropagation();ev.preventDefault();c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');
+  sfx('click');vib(20);toast("Ouvre d'abord ton coffre !");},true);
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
 $('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});

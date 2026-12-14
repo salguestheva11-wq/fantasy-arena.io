@@ -181,13 +181,13 @@ function arrow(e,d,o){const m=add(o.frost?frostGeo:arrowGeo,o.frost?frostMat:o.p
 const daggerMat=new THREE.MeshBasicMaterial({color:0x9dff8a});
 function away(e,o){const v=new V3(o.pos.x-e.pos.x,0,o.pos.z-e.pos.z);return v.lengthSq()<.001?new V3(1,0,0):v.normalize();}
 function anim(e,type,dur){e.animT=dur;e.animD=dur;e.animType=type;}
-function meteor(e,p){const r=3.2*e.mod.s1R;
-  const tel=add(new THREE.CircleGeometry(3,40),addMat(0xff4a2a),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;runeCircle(tel,fxc(e,0xff5a2a));
-  const ball=add(G.sph(.6,14,10),new THREE.MeshBasicMaterial({color:0xfff0c0}),p.x-4,14,p.z+3);const bg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:fxc(e,0xff7a20),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));bg.scale.setScalar(4);ball.add(bg);
+function meteor(e,p){const r=3.2*e.mod.s1R,ice=e.spec==='cryo',W=(c,w=0xffffff)=>ice?w:fxc(e,c),W0=(c,w=0xffffff)=>ice?w:c;   // Cryomancien : comète blanche et glacée
+  const tel=add(new THREE.CircleGeometry(3,40),addMat(W0(0xff4a2a,0xbfe6ff)),p.x,.05,p.z);tel.rotation.x=-Math.PI/2;runeCircle(tel,W(0xff5a2a,0xdff4ff));
+  const ball=add(G.sph(.6,14,10),new THREE.MeshBasicMaterial({color:W0(0xfff0c0)}),p.x-4,14,p.z+3);const bg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:W(0xff7a20,0xe8f6ff),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));bg.scale.setScalar(4);ball.add(bg);
   fx.push({m:tel,t:0,dur:.8,upd:k=>{tel.scale.setScalar((.25+k*.75)*r/3);tel.rotation.z=k*2;tel.material.opacity=.25+k*.55;ball.position.set(p.x-4*(1-k),14*(1-k)+.5,p.z+3*(1-k));
-    spawnP(ball.position,fxc(e,0xff8a30),new V3(rnd(.5),1,rnd(.5)),.45,1.4);if(Math.random()<.6)spawnP(ball.position,0xffe0a0,new V3(rnd(2),rnd(2),rnd(2)),.3,.4,0,sparkTex);},
-    end:()=>{scene.remove(ball);ball.geometry.dispose();ball.material.dispose();bg.material.dispose();sfx('boom',e);scorch(p,r*1.1);flashLight(p,fxc(e,0xff7a30),1.8);
-      ringFx(p,.5,r+.4,fxc(e,0xff7a30),.5);burst(p,fxc(e,0xff6a20),44,9,.8,.9,.7);burst(p,0xffd080,16,5,.5,.6,.5);
+    spawnP(ball.position,W(0xff8a30,0xffffff),new V3(rnd(.5),1,rnd(.5)),.45,1.4);if(Math.random()<.6)spawnP(ball.position,W0(0xffe0a0,0xcfeeff),new V3(rnd(2),rnd(2),rnd(2)),.3,.4,0,sparkTex);},
+    end:()=>{scene.remove(ball);ball.geometry.dispose();ball.material.dispose();bg.material.dispose();sfx('boom',e);scorch(p,r*1.1);flashLight(p,W(0xff7a30,0xdff2ff),1.8);
+      ringFx(p,.5,r+.4,W(0xff7a30,0xffffff),.5);burst(p,W(0xff6a20,0xffffff),44,9,.8,.9,.7);burst(p,W0(0xffd080,0xbfe6ff),16,5,.5,.6,.5);
       if(player&&flat(player.pos,p)<9)shake=.35;
       for(const o of ents)if(o!==e&&!o.dead&&flat(p,o.pos)<r)hit(e,o,48*e.mod.s1Dmg,{kb:away({pos:p},o),kbF:1.5});}});}
 

@@ -553,3 +553,47 @@ body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],b
 .grid{padding-top:6px}
 /* icône caméra des boutons de pub : plus grande */
 [data-a=ad] svg,[data-vad] svg{width:28px!important;height:28px!important;vertical-align:-8px;margin-right:6px;fill:currentColor;stroke:none}
+/* ---------- tout ce qui lance une pub : jaune et clignotant, bien visible ---------- */
+button[data-a=ad],button[data-vad]{background:linear-gradient(#ffe45a,#e0a400)!important;color:#3a2500!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px #fff2a8,0 0 18px rgba(255,215,60,.6)!important;
+  animation:adblink 1s ease-in-out infinite;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+button[data-a=ad] svg,button[data-vad] svg{color:#3a2500}
+@keyframes adblink{0%,100%{filter:brightness(1);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px #fff2a8,0 0 10px rgba(255,215,60,.45)}
+  50%{filter:brightness(1.25);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 3px #fffbe0,0 0 30px rgba(255,215,60,.95)}}
+button[data-a=ad]:disabled,button[data-vad]:disabled{animation:none;filter:none;opacity:.85}
+@media (prefers-reduced-motion: reduce){button[data-a=ad],button[data-vad]{animation:none}}
+/* ---------- coffre au thème du jeu : coffre de temple laqué rouge, toit de pagode noir et or, médaillon de jade ---------- */
+.chest .base{height:62%;border-radius:6px;overflow:visible;
+  background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 18%,transparent 82%,rgba(0,0,0,.25)),
+    linear-gradient(transparent 26%,#1b0d0b 26% 34%,transparent 34%),
+    linear-gradient(#c8302a,#8e1712 60%,#5c0c0a);
+  box-shadow:inset 0 0 0 3px #e8b64a,inset 0 0 0 5px #5a1a10,inset 0 -6px 10px rgba(0,0,0,.35),0 6px 10px rgba(0,0,0,.45)}
+.chest .base::before{content:"";position:absolute;inset:9px 10px 8px;border:2px solid rgba(232,182,74,.75);border-radius:3px;
+  background:linear-gradient(135deg,#e8b64a 0 50%,transparent 50%) top left/14% 26% no-repeat,linear-gradient(-135deg,#e8b64a 0 50%,transparent 50%) top right/14% 26% no-repeat,
+    linear-gradient(45deg,#e8b64a 0 50%,transparent 50%) bottom left/14% 26% no-repeat,linear-gradient(-45deg,#e8b64a 0 50%,transparent 50%) bottom right/14% 26% no-repeat}
+#loot .chrow .chest .base::before{inset:6px 7px 5px}
+.chest .base::after{content:"";position:absolute;left:6%;right:6%;bottom:-6px;height:7px;background:linear-gradient(90deg,#1b0d0b 0 13%,transparent 13% 87%,#1b0d0b 87%)}
+.chest .lid{height:46%;top:-4%;background:none;box-shadow:none;border-radius:0}
+.chest .lid::before{content:"";position:absolute;inset:0;
+  clip-path:polygon(0 100%,3% 62%,12% 44%,30% 22%,50% 6%,70% 22%,88% 44%,97% 62%,100% 100%);
+  background:linear-gradient(transparent 80%,#ffd56a 80% 90%,#8a5a12 90%),repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 11%),linear-gradient(#3fcf9a,#1d8a64 45%,#0e4d3a)}
+.chest .lid{filter:drop-shadow(0 0 1.5px #ffd56a) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.chest .lid::after{content:"";position:absolute;left:50%;top:-8%;width:12%;aspect-ratio:1;transform:translateX(-50%) rotate(45deg);
+  background:linear-gradient(135deg,#ffe08a,#c98a1c);box-shadow:0 0 6px rgba(255,210,100,.7)}
+.chest .lock{width:20%;height:auto;aspect-ratio:1;margin-left:-10%;top:47%;border-radius:50%;
+  background:radial-gradient(circle,#b8ffe0 0 14%,#25b97a 16% 34%,#f7d36b 36% 60%,#a8741c 62% 70%,#f2c14e 72%);box-shadow:0 0 0 2px #5a3a08,0 0 10px rgba(79,209,140,.55)}
+.chest.open .lid{transform:translateY(-30px) rotate(-22deg)}
+/* ---------- coffre qui appelle le clic ---------- */
+.chest:not(.open):not(.charge){animation:cwig 2.4s ease-in-out infinite}
+@keyframes cwig{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-6px)}62%{transform:rotate(-7deg) scale(1.06)}68%{transform:rotate(7deg) scale(1.06)}74%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(4deg)}86%{transform:rotate(0)}}
+.chest.nudge:not(.open){animation:cnudge .6s ease-in-out}
+@keyframes cnudge{20%{transform:rotate(-12deg) scale(1.15)}40%{transform:rotate(12deg) scale(1.15)}60%{transform:rotate(-8deg) scale(1.1)}80%{transform:rotate(6deg)}}
+.chest:not(.open):not(.charge) .glow{opacity:.45;animation:cglow 1.2s ease-in-out infinite alternate}
+@keyframes cglow{to{opacity:.8}}
+.chest::after{content:"";position:absolute;left:-26px;top:50%;width:14px;height:14px;margin-top:-7px;border-right:5px solid #ffd56a;border-bottom:5px solid #ffd56a;transform:rotate(-45deg);filter:drop-shadow(0 0 4px rgba(255,213,106,.8));animation:carrow .8s ease-in-out infinite alternate;pointer-events:none}
+.chest.open::after,.chest.charge::after{display:none}
+@keyframes carrow{to{left:-18px}}
+#loot .chrow .chest{margin-left:28px}#loot.opened .chrow .chest{margin-left:4px}
+#loot #chint{color:#ffd56a;font-weight:700;animation:chint 1s ease-in-out infinite alternate}
+@keyframes chint{to{opacity:.55}}
+body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
+@media (prefers-reduced-motion: reduce){.chest:not(.open),.chest::after,#loot #chint{animation:none}}
