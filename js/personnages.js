@@ -243,7 +243,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.TorusGeometry(.34,.03,6,24),mt(0xc0392b),0,.7,0,head).rotation.x=Math.PI/2;},
     plumes:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.5,.05,6,28),mt(0xffc040),0,.7,0,head);r.rotation.x=Math.PI/2;
       for(let k=0;k<7;k++){const a=(k-3)*.32,col=k%2?0xffd060:0xff6a2a,f=EMB.ell(head,bas(col),Math.sin(a)*.42,1.05-Math.abs(k-3)*.05,Math.cos(a)*.15-.1,.14,.5,.06);f.rotation.z=-a*.8;}},
-    // casque en tête de dragon : le visage apparaît dans la gueule ouverte — long museau avec crocs au-dessus du front, mâchoire inférieure le long des joues,
+    // casque en tête de dragon : long museau avec crocs au-dessus du front,
     // yeux rouges sous de grosses arcades, cornes courbées vers l'arrière, crête et collerette d'écailles
     dragonhelm:c=>{if(!head)return;const G=mt(0xf0c040),D=mt(0xb8620e),R=mt(0xb8240e),E=bas(0xff3a10),T=mt(0xfff0c8),K=bas(0x1a0a06),g=new THREE.Group();head.add(g);
       const UP=new THREE.Vector3(0,1,0),seg=(m,ax,ay,az,bx,by,bz,r0,r1)=>{const A=new THREE.Vector3(ax,ay,az),B=new THREE.Vector3(bx,by,bz),d=B.clone().sub(A),L=d.length();
@@ -260,14 +260,10 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
         for(let k=0;k<5;k++){const t=k/4,z=.4+t*.5,rr=.33-.18*t,f=put(new THREE.ConeGeometry(.032,.13-t*.03,5),T,rr*1.05*sd,.86-rr*.58-.05,z,g);f.rotation.x=Math.PI;}   // crocs du haut
         put(new THREE.SphereGeometry(.075,10,8),E,.26*sd,1.0,.46,g);                        // yeux
         const br=EMB.ell(g,D,.27*sd,1.08,.46,.22,.08,.16);br.rotation.z=-.35*sd;             // arcades
-        // mâchoire inférieure le long des joues
-        seg(G,.5*sd,.42,-.05,.36*sd,.04,.5,.07,.07);
-        for(let k=0;k<3;k++){const t=k/2,f=put(new THREE.ConeGeometry(.03,.12,5),T,(.47-.11*t)*sd,.2-.14*t+.08,.12+.33*t,g);}   // crocs du bas
         // cornes recourbées vers l'arrière
         seg(T,.24*sd,1.12,.12,.34*sd,1.36,-.22,.1,.075);seg(T,.34*sd,1.36,-.22,.4*sd,1.38,-.62,.075,0);
         seg(T,.36*sd,.95,.05,.5*sd,1.0,-.2,.05,0);
         for(let k=0;k<3;k++){const fn=put(new THREE.ConeGeometry(.05,.32-k*.05,4),R,.6*sd,.66-k*.16,-.14-k*.04,g);fn.rotation.set(-1.3,0,-.7*sd);}}   // collerette
-      EMB.ell(g,G,0,.06,.58,.5,.1,.14);                                                      // menton de la mâchoire
       for(let k=0;k<5;k++){const sp=put(new THREE.ConeGeometry(.05,.22-k*.02,4),R,0,1.17-k*.09,.18-k*.2,g);sp.rotation.x=-.4-k*.25;}   // crête
       mergeGroup(g);},
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
