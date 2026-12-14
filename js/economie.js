@@ -137,7 +137,8 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
         return `<div class="skcard" style="--rc:${rc}"><button class="skimg" data-a="skview" data-id="${id}" aria-label="Aperçu ${k.n}">${img?`<img src="${img}" alt="">`:`<span class="sw" style="--sc:${hex(k.cloth)}">${svg(ICO.shirt)}</span>`}</button><b>${k.n}</b><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span>${btn}</div>`;}).join('')+'</div>';
     for(const ty of ['skin','fx','aura']){h+=`<h3>${svg(COSI[ty],'mini')} ${COST[ty]}</h3><div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
       const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
-      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'}"><span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span><b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
+      const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});
+      return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${pv?`<span class="cosimg"><img src="${pv}" alt="Aperçu ${esc(c.n)}"></span>`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`}<b>${c.n}</b>${btn}</div>`;}).join('')+'</div>';}}
   else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
     h+=`<div class="phero">${svg(ICO.crown)}<div class="grow"><h3>${PASS.n}</h3><div class="xpb"><i style="width:${tr>=PASS.tiers?100:Math.round(into/PASS.per*100)}%"></i></div><span class="sum">Palier ${tr} / ${PASS.tiers}${tr<PASS.tiers?` · ${into} / ${PASS.per} XP`:''}</span></div>`
       +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+`</div>`;
@@ -217,7 +218,11 @@ save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.
 save.tro=Math.max(0,save.tro|0);save.troBest=Math.max(save.tro,save.troBest|0);save.troad=Array.isArray(save.troad)?save.troad:[];
 const arenaNow=()=>save.arena&&CARTES.MAPS[save.arena]&&(save.troBest||0)>=CARTES.MAPS[save.arena].tro?save.arena:CARTES.mapFor(save.troBest);
 save.uid=save.uid||('u'+uid()+uid());save.an=save.an||{n:{},cls:{},tuto:{},days:[],ads:0,buys:[]};
-function applyCos(e){const f=cosOf(save.cos.fx),a=cosOf(save.cos.aura);e.fxCol=f?f.c:null;e.auraCol=a?a.c:null;}
+function applyCos(e){const f=cosOf(save.cos.fx),a=cosOf(save.cos.aura);e.fxCol=f?f.c:null;e.auraCol=a?a.c:null;
+  // aura au sol : disque lumineux + deux anneaux qui tournent en sens inverse (animés dans la boucle du jeu)
+  if(a&&e.h&&!e.h.aura){const add=(geo,op,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:a.c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=y;e.h.root.add(m);return m;};
+    const disc=add(new THREE.PlaneGeometry(2.6,2.6),.5,.03);disc.material.map=glowTex;disc.material.needsUpdate=true;
+    const r1=add(new THREE.RingGeometry(.78,.88,48,1,0,TAU*.8),.7,.05),r2=add(new THREE.RingGeometry(1,1.05,48,1,0,TAU*.6),.6,.06);e.h.aura={disc,r1,r2};}}
 /* ---------- statistiques ---------- */
 const NETQ=[];let flushT=0;
 function track(ev,d={}){try{const a=save.an,dd=new Date(),today=`${dd.getFullYear()}-${dd.getMonth()+1}-${dd.getDate()}`;a.n[ev]=(a.n[ev]||0)+1;
@@ -284,17 +289,25 @@ const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
 const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
 const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5],assassin:[3,1,5],ronin:[5,2,4],necro:[4,4,3]};let portraits={};
 let PR=null;const PCACHE={};
-function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',');if(PCACHE[key]!=null)return PCACHE[key];
+function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',')+'|'+(look.cosC?look.cosC.c+':'+look.cosC.t:'')+'|'+(look.aura||'')+'|'+(look.fxc||'');if(PCACHE[key]!=null)return PCACHE[key];
   try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
       const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xa8bcff,0x302030,1.15));const dl=new THREE.DirectionalLight(0xffe6c8,1.2);dl.position.set(3,5,6);sc.add(dl);
       const rim=new THREE.DirectionalLight(0x4fd1ff,.9);rim.position.set(-4,3,-4);sc.add(rim);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
     const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b,assassin:0x2a2240,ronin:0x8a1c1c,necro:0x1f3a24}[c],h=makeHero(c,col,0x4fd1ff,null,look);
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
     h.root.rotation.y=.5;if(c==='ronin'){h.arms[0].rotation.x=-1.3;h.arms[1].rotation.x=-.6;}else if(c==='assassin'){h.arms[0].rotation.x=-1.2;h.arms[1].rotation.x=-1.4;}else if(c==='necro'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
-    if(h.spin)h.spin.rotation.y=.6;PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);}
+    if(h.spin)h.spin.rotation.y=.6;
+    // aperçus boutique : aura (cercle + lueurs qui montent) et effets de sorts (boule d'énergie dans la main + étincelles), dans la couleur achetée
+    const extra=[],spr=(col,s,x,y,z,soft)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,blending:soft?THREE.NormalBlending:THREE.AdditiveBlending,opacity:soft?.7:1,depthWrite:false,transparent:true}));m.scale.setScalar(s);m.position.set(x,y,z);PR.sc.add(m);extra.push(m);return m;};
+    if(look.aura){const r=new THREE.Mesh(new THREE.RingGeometry(.55,.85,40),new THREE.MeshBasicMaterial({color:look.aura,transparent:true,opacity:.9,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.03;PR.sc.add(r);extra.push(r);
+      spr(look.aura,4.2,0,1.2,-.9,1);spr(look.aura,2.4,0,.5,0,1);for(let k=0;k<12;k++){const a=k*2.4;spr(k%3?look.aura:0xffffff,.28+(k%3)*.14,Math.cos(a)*.75,.25+k*.18,Math.sin(a)*.4+.2);}}
+    if(look.fxc){h.root.updateMatrixWorld(true);const hb=h.model&&h.model.getObjectByName('handslotr'),p=new THREE.Vector3(.45,1.2,.35);if(hb)hb.getWorldPosition(p);
+      spr(look.fxc,2.3,p.x,p.y,p.z+.15,1);spr(look.fxc,1.2,p.x,p.y,p.z+.2);spr(0xffffff,.6,p.x,p.y,p.z+.25);for(let k=0;k<10;k++){const a=k*.63,d=.45+(k%3)*.18;spr(k%4?look.fxc:0xffffff,.2+(k%3)*.1,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d*.9,p.z+.25);}}
+    PR.sc.add(h.root);PR.r.render(PR.sc,PR.c);PCACHE[key]=PR.r.domElement.toDataURL('image/png');PR.sc.remove(h.root);
+    for(const m of extra){PR.sc.remove(m);if(m.geometry&&!m.isSprite)m.geometry.dispose();m.material.dispose();}if(typeof freeObj==='function')freeObj(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
 function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
-function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,skinId:save.cos.cls[c]||null,myth:Object.keys(save.eq).filter(k=>save.eq[k]&&save.eq[k].r===4).sort()};}
+function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,cosC:sk?{c:sk.c,t:sk.t}:null,skinId:save.cos.cls[c]||null,myth:Object.keys(save.eq).filter(k=>save.eq[k]&&save.eq[k].r===4).sort()};}
 function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
   const own=owns(c),P=CLASSES[c].paid;

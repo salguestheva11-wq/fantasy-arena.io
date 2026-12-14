@@ -56,7 +56,7 @@ $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.i
 $('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
 selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;
-function clearEnts(){document.body.classList.remove('ended');$('#lvlup').classList.add('hide');netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
+function clearEnts(){document.body.classList.remove('ended');$('#lvlup').classList.add('hide');netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);freeObj(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
   document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
 function setupHud(m){const C=player.C;
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}

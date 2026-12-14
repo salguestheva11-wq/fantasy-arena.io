@@ -19,10 +19,19 @@ const scorchTex=fxTex(128,(x,n)=>{const m=n/2,g=x.createRadialGradient(m,m,0,m,m
   x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=2;for(let k=0;k<9;k++){const a=k/9*TAU+Math.random()*.4;x.beginPath();x.moveTo(m,m);let px=m,py=m;for(let j=1;j<6;j++){px=m+Math.cos(a+rnd(.25))*j*11;py=m+Math.sin(a+rnd(.25))*j*11;x.lineTo(px,py);}x.stroke();}});
 const fxL=new THREE.PointLight(0xffffff,0,13,1.6);fxL.position.y=1.6;scene.add(fxL);   // une seule lumière d'éclair, toujours présente (en ajouter en cours de partie ferait ramer)
 function flashLight(pos,c,k=1){if(fxL.intensity>k*2.2)return;fxL.color.setHex(c);fxL.position.x=pos.x;fxL.position.z=pos.z;fxL.intensity=k*2.4;}
-function spawnP(pos,c,vel,life,size,grav=0,tex){if(parts.length>420)return;
-  const s=pool.pop()||new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
-  const t=tex||(Math.random()<.3?sparkTex:glowTex);if(s.material.map!==t)s.material.map=t;s.material.rotation=Math.random()*TAU;
-  s.material.color.setHex(c);s.position.copy(pos);s.scale.setScalar(size);scene.add(s);parts.push({s,v:vel,life,max:life,size,grav,spin:t===sparkTex?rnd(6):0});}
+/* Particules : toutes dessinées d'un coup (2 nuages de points : lueurs et étincelles) au lieu d'un objet chacune.
+   Avant, chaque étincelle coûtait un dessin séparé : avec 100 à 400 particules, c'était la 1re cause de lag sur téléphone. */
+const PMAX=touch?260:480,PCOL=new THREE.Color();
+function mkPts(tex){const g=new THREE.BufferGeometry(),A=(n,k)=>{const a=new THREE.BufferAttribute(new Float32Array(PMAX*k),k);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a.array;};
+  const o={pos:A('position',3),col:A('pcol',3),sz:A('psize',1),al:A('palpha',1),ro:A('prot',1),g,n:0};
+  const m=new THREE.ShaderMaterial({uniforms:{map:{value:tex},uScale:{value:400}},blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,
+    vertexShader:'attribute vec3 pcol;attribute float psize;attribute float palpha;attribute float prot;uniform float uScale;varying vec3 vC;varying float vA;varying float vR;void main(){vC=pcol;vA=palpha;vR=prot;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=psize*uScale/-mv.z;}',
+    fragmentShader:'uniform sampler2D map;varying vec3 vC;varying float vA;varying float vR;void main(){vec2 p=gl_PointCoord-0.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+0.5;vec4 t=texture2D(map,p);gl_FragColor=linearToOutputTexel(vec4(vC*t.rgb,t.a*vA));}'});
+  o.m=m;o.P=new THREE.Points(g,m);o.P.frustumCulled=false;o.P.renderOrder=5;g.setDrawRange(0,0);scene.add(o.P);return o;}
+const PTS={glow:mkPts(glowTex),spark:mkPts(sparkTex)},PSZ=new THREE.Vector2();
+function spawnP(pos,c,vel,life,size,grav=0,tex){if(parts.length>=PMAX)return;
+  const t=tex||(Math.random()<.3?sparkTex:glowTex);PCOL.setHex(c);
+  parts.push({p:pos.clone(),v:vel,life,max:life,size,grav,spin:t===sparkTex?rnd(6):0,rot:Math.random()*TAU,r:PCOL.r,g:PCOL.g,b:PCOL.b,S:t===sparkTex?PTS.spark:PTS.glow});}
 function burst(pos,c,n,sp,y=1,size=.55,life=.55){for(let i=0;i<n;i++)spawnP(new V3(pos.x,y,pos.z),c,new V3(rnd(sp),Math.random()*sp*.6,rnd(sp)),life*(.6+Math.random()*.6),size*(.6+Math.random()*.8),4);
   const hot=Math.ceil(n/5);for(let i=0;i<hot;i++)spawnP(new V3(pos.x,y,pos.z),0xffffff,new V3(rnd(sp*1.3),Math.random()*sp*.8,rnd(sp*1.3)),life*.5,size*.45,6,sparkTex);   // éclats blancs
   spawnP(new V3(pos.x,y,pos.z),c,new V3(0,0,0),Math.min(.25,life*.5),size*(2+n/12),0,glowTex);   // éclair au centre
@@ -481,9 +490,10 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   if(h.orb)h.orb.scale.setScalar(1+Math.sin(clock*6)*.12);
   h.root.visible=!(e.ghost>0&&Math.floor(clock*16)%2);
   if(e.stun>0&&Math.random()<.3)spawnP(new V3(e.pos.x+rnd(.4),2.5,e.pos.z+rnd(.4)),0xffe07a,new V3(0,.6,0),.4,.3);
-  if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(clock*5);
+  if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.wings)for(const [g,sd,b] of h.wings)g.rotation.y=b+Math.sin(clock*3.2)*.22*sd;
+  if(h.aura){const a=h.aura,p=.5+.5*Math.sin(clock*3);a.r1.rotation.z+=dt*.8;a.r2.rotation.z-=dt*1.3;a.r1.material.opacity=.45+.35*p;a.disc.material.opacity=.35+.3*p;a.r2.scale.setScalar(1+.08*p);}if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(clock*5);
   if(h.specCol!=null&&Math.random()<h.specRate)spawnP(new V3(e.pos.x+rnd(.5),.4+Math.random()*1.8,e.pos.z+rnd(.5)),h.specCol,new V3(0,.8,0),.6,.3);
-  if(e.auraCol!=null&&Math.random()<.35)spawnP(new V3(e.pos.x+rnd(.6),.15,e.pos.z+rnd(.6)),e.auraCol,new V3(0,1.3,0),.6,.38);
+  if(e.auraCol!=null&&Math.random()<(touch?.45:.8)){const a=Math.random()*TAU,r=.55+Math.random()*.35;spawnP(new V3(e.pos.x+Math.cos(a)*r,.1+Math.random()*.4,e.pos.z+Math.sin(a)*r),e.auraCol,new V3(-Math.sin(a)*.6,1.5+Math.random(),Math.cos(a)*.6),.8,.45);}
   if(e.slow>0&&Math.random()<.25)spawnP(new V3(e.pos.x+rnd(.5),.4+Math.random()*1.8,e.pos.z+rnd(.5)),0x9fe8ff,new V3(0,.3,0),.5,.35);
   // étiquette
   tv.set(e.pos.x,2.75,e.pos.z).project(cam);
@@ -504,8 +514,11 @@ function updProj(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i],m=p.m;
     if(!p.pierce){dead=true;break;}burst(m.position,p.col,8,3,m.position.y,.5,.3);}
   if(dead){burst(m.position,p.col,10,4,m.position.y,.5,.35);ringFx({x:m.position.x,z:m.position.z},.2,1.1,p.col,.22,m.position.y);scene.remove(m);if(p.gl)p.gl.material.dispose();projs.splice(i,1);}}}
 function updFx(dt){
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){scene.remove(p.s);pool.push(p.s);parts.splice(i,1);continue;}
-    p.s.position.addScaledVector(p.v,dt);p.v.y-=p.grav*dt;if(p.spin)p.s.material.rotation+=p.spin*dt;const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.size*(.4+k*.6));}
+  PTS.glow.n=PTS.spark.n=0;const sc=renderer.getDrawingBufferSize(PSZ).y/(2*Math.tan(cam.fov*Math.PI/360));
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue;}
+    p.p.addScaledVector(p.v,dt);p.v.y-=p.grav*dt;if(p.spin)p.rot+=p.spin*dt;const k=p.life/p.max,S=p.S,j=S.n++;
+    S.pos[j*3]=p.p.x;S.pos[j*3+1]=p.p.y;S.pos[j*3+2]=p.p.z;S.col[j*3]=p.r;S.col[j*3+1]=p.g;S.col[j*3+2]=p.b;S.sz[j]=p.size*(.4+k*.6);S.al[j]=k;S.ro[j]=p.rot;}
+  for(const S of [PTS.glow,PTS.spark]){S.m.uniforms.uScale.value=sc;S.g.setDrawRange(0,S.n);if(S.n)for(const a of Object.values(S.g.attributes))a.needsUpdate=true;}
   fxL.intensity=Math.max(0,fxL.intensity-dt*9);
   if(kitFlames.length)kitTick(performance.now()/1000);
   if(BUSHG.length)bushTick(performance.now()/1000,dt);
@@ -595,7 +608,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   if(state==='play'){if(mode==='pvp'){matchT-=dt;if(matchT<=0)endGame();}
     playerInput();for(const e of ents)if(!e.isPlayer&&!e.dead&&!e.dummy&&!e.net)(e.monster?thinkMon:think)(e,dt);
     for(const e of ents)updEnt(e,dt);if(mode!=='online')separate();updProj(dt);if(net)netFrame(dt);
-    if(ents.some(e=>e.gone)){for(const e of ents)if(e.gone){scene.remove(e.h.root);e.lbl.remove();if(locked===e)setLock(null);}ents=ents.filter(e=>!e.gone);}
+    if(ents.some(e=>e.gone)){for(const e of ents)if(e.gone){scene.remove(e.h.root);freeObj(e.h.root);e.lbl.remove();if(locked===e)setLock(null);}ents=ents.filter(e=>!e.gone);}
     healsTick(dt);zoneTick(dt);visTick();
     if(mode==='coop'&&state==='play')coopTick(dt);
     if(mode==='train'&&state==='play')trainTick(dt);
@@ -610,3 +623,4 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   else{camT.lerp(player.pos,1-Math.exp(-8*dt));shake=Math.max(0,shake-dt);
     cam.position.set(camT.x+rnd(shake*.6),camT.y+19*camDist,camT.z+12.5*camDist+rnd(shake*.6));cam.lookAt(camT.x,camT.y+.8,camT.z);}
   renderer.render(scene,cam);}
+keep(waveGeo,slashGeo,orbGeo,orbMat,arrowGeo,arrowMat,footGeo,blobGeo,blobMat,bushGeo,capGeo,dotGeo);   // formes communes : jamais libérées

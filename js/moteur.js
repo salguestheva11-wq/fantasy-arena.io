@@ -111,7 +111,7 @@ function pillarMesh(kind,o){const x=o.ax,z=o.az,g=new THREE.Group();g.position.s
   else{const m=std(0xbfe8ff,{roughness:.2,metalness:.1});add(new THREE.OctahedronGeometry(o.r*1.1,0),m,0,o.r*1.2,0,g).scale.y=2.2;}}
 function wallMesh(th,o){const len=Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,g=new THREE.Group();g.position.set((o.ax+o.bx)/2,0,(o.az+o.bz)/2);g.rotation.y=-Math.atan2(o.bz-o.az,o.bx-o.ax);mapG.add(g);
   const m=std(th.wall,{roughness:.9}),cap=std(new THREE.Color(th.wall).multiplyScalar(.7).getHex(),{roughness:.9});
-  if(th.pillar==='bamboo'){for(let x=-len/2+.25;x<len/2;x+=.42){const h=2.6+Math.random()*1.6;add(new THREE.CylinderGeometry(.16,.18,h,7),std(0x8ab84f,{roughness:.6}),x,h/2,(Math.random()-.5)*.3,g);}add(new THREE.BoxGeometry(len,.12,.14),std(0x5a3a22),0,1.4,0,g);}
+  if(th.pillar==='bamboo'){const bm=std(0x8ab84f,{roughness:.6});for(let x=-len/2+.25;x<len/2;x+=.42){const h=2.6+Math.random()*1.6;add(new THREE.CylinderGeometry(.16,.18,h,7),bm,x,h/2,(Math.random()-.5)*.3,g);}add(new THREE.BoxGeometry(len,.12,.14),std(0x5a3a22),0,1.4,0,g);}
   else{add(new THREE.BoxGeometry(len,1.5,o.r*2),m,0,.75,0,g);add(new THREE.BoxGeometry(len+.1,.18,o.r*2+.18),cap,0,1.56,0,g);
     if(th.pillar==='lacquer')for(const sx of[-1,1])add(new THREE.CylinderGeometry(.22,.22,.5,8),lanternM,sx*(len/2-.3),1.9,0,g);}}
 /* Buissons dans le style des modèles KayKit : boules de feuillage lisses, plus claires en haut, avec fleurs, braises ou neige selon la carte.
@@ -124,6 +124,7 @@ const bushGeo=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.po
     const t=Math.min(1,Math.max(0,(y+.8)/1.6)),v=.45+.55*t;col[i*3]=col[i*3+1]=col[i*3+2]=v;}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;})();
 const capGeo=new THREE.SphereGeometry(1.04,10,4,0,TAU,0,Math.PI*.27),dotGeo=new THREE.IcosahedronGeometry(1,1);
+const decoMats={};function bushDeco(k,c){const key=k+c;return decoMats[key]||(decoMats[key]=k==='embers'?new THREE.MeshBasicMaterial({color:c}):k==='snow'?std(c,{roughness:.6,flatShading:true}):std(c,{roughness:.5}));}   // matériaux partagés : les fleurs d'un buisson fusionnent
 const bushMats={};function bushMat(c){return bushMats[c]||(bushMats[c]=std(c,{vertexColors:true,flatShading:true,roughness:.9}));}
 const BUSHG=[];
 function bushMesh(th,b){const st=BUSH_STYLE[mapId]||BUSH_STYLE.temple,g=new THREE.Group();g.position.set(b.x,0,b.z);mapG.add(g);
@@ -131,24 +132,45 @@ function bushMesh(th,b){const st=BUSH_STYLE[mapId]||BUSH_STYLE.temple,g=new THRE
   const n=Math.round(b.r*3.2)+2,blobs=[];
   for(let k=0;k<n;k++){const a=k/n*TAU+rr()*.6,d=k===0?0:b.r*(.35+rr()*.4),s=(k===0?1:.65+rr()*.35)*Math.min(1.25,b.r*.5);
     const x=Math.cos(a)*d,z=Math.sin(a)*d,y=s*.55,m=add(bushGeo,bushMat(rr()<.5?st.c[0]:st.c[1]),x,y,z,g);m.scale.set(s,s*.85,s);m.rotation.y=rr()*TAU;blobs.push([x,y,z,s]);
-    if(st.deco==='snow'){const c=add(capGeo,std(0xf4fbff,{roughness:.6,flatShading:true}),x,y+s*.08,z,g);c.scale.set(s,s*.85,s);}}
+    if(st.deco==='snow'){const c=add(capGeo,bushDeco('snow',0xf4fbff),x,y+s*.08,z,g);c.scale.set(s,s*.85,s);}}
   if(st.deco!=='snow')for(let k=0;k<Math.round(b.r*4);k++){const [x,y,z,s]=blobs[Math.floor(rr()*blobs.length)],a=rr()*TAU,h=.35+rr()*.55;   // petites fleurs ou braises sur le dessus
     const px=x+Math.cos(a)*s*.62*Math.sqrt(1-h*h),pz=z+Math.sin(a)*s*.62*Math.sqrt(1-h*h),c=st.dc[k%st.dc.length];
-    const mat=st.deco==='embers'?new THREE.MeshBasicMaterial({color:c}):std(c,{roughness:.5});const f=add(dotGeo,mat,px,y+h*s*.85,pz,g);f.scale.setScalar(st.deco==='embers'?.07:.09);}
+    const mat=bushDeco(st.deco,c);const f=add(dotGeo,mat,px,y+h*s*.85,pz,g);f.scale.setScalar(st.deco==='embers'?.07:.09);}
   const ring=add(new THREE.RingGeometry(b.r-.08,b.r,40),addMat(th.glow),0,.04,0,g);ring.rotation.x=-Math.PI/2;ring.material.opacity=.14;
-  BUSHG.push({g,b,ph:rr()*9,shake:0});}
+  mergeGroup(g);BUSHG.push({g,b,ph:rr()*9,shake:0});}
 function bushTick(t,dt){for(const B of BUSHG){if(B.g.parent!==mapG)continue;
     if(typeof ents!=='undefined')for(const e of ents)if(!e.dead&&e.vel&&e.vel.lengthSq()>1&&Math.hypot(e.pos.x-B.b.x,e.pos.z-B.b.z)<B.b.r){B.shake=Math.min(1,B.shake+dt*6);
         if(Math.random()<dt*6)spawnP(new THREE.Vector3(e.pos.x,.8,e.pos.z),(BUSH_STYLE[mapId]||BUSH_STYLE.temple).c[1],new THREE.Vector3((Math.random()-.5)*2,1.4,(Math.random()-.5)*2),.5,.22,3);}   // feuilles qui volent
     B.shake=Math.max(0,B.shake-dt*2);const w=Math.sin(t*1.3+B.ph)*.025+Math.sin(t*22+B.ph)*.06*B.shake;B.g.rotation.z=w;B.g.rotation.x=w*.6;B.g.scale.y=1+Math.sin(t*1.7+B.ph)*.02;}}
 const G2={ico:s=>new THREE.IcosahedronGeometry(s,0)};
+/* ---------- libérer la mémoire de la carte graphique ----------
+   Quand un personnage, un monstre ou un décor disparaît, ses formes 3D, ses matériaux et la « texture d'os » de son
+   animation restent sinon dans la carte graphique : partie après partie, le téléphone ralentit puis peut planter.
+   Les formes et matériaux partagés (modèles KayKit d'origine, formes communes) sont marqués avec keep() et gardés. */
+const KEEP_GEO=new WeakSet(),KEEP_MAT=new WeakSet();
+/* ---------- fusion de pièces : moins d'objets à dessiner = moins de lag sur téléphone ----------
+   mergeGeo assemble plusieurs formes (chacune avec sa place et, si on veut, sa couleur) en une seule.
+   mergeGroup fait ça pour toutes les pièces d'un groupe qui partagent le même matériau (le groupe peut toujours bouger). */
+function mergeGeo(items){const geos=items.map(it=>{const g=it.g.index?it.g.toNonIndexed():it.g.clone();g.applyMatrix4(it.m);
+    if(it.c!=null){const c=new THREE.Color(it.c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let j=0;j<n;j++){a[j*3]=c.r;a[j*3+1]=c.g;a[j*3+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));}return g;});
+  const out=new THREE.BufferGeometry(),names=Object.keys(geos[0].attributes).filter(k=>geos.every(g=>g.attributes[k]&&g.attributes[k].itemSize===geos[0].attributes[k].itemSize));
+  for(const k of names){let tot=0;for(const g of geos)tot+=g.attributes[k].array.length;const arr=new Float32Array(tot);let o=0;for(const g of geos){arr.set(g.attributes[k].array,o);o+=g.attributes[k].array.length;}out.setAttribute(k,new THREE.BufferAttribute(arr,geos[0].attributes[k].itemSize));}
+  for(const g of geos)g.dispose();return out;}
+function mergeGroup(g){const by=new Map();for(const c of g.children)if(c.isMesh&&!c.isInstancedMesh&&!c.isSkinnedMesh&&!c.children.length&&!c.userData.own){if(!by.has(c.material))by.set(c.material,[]);by.get(c.material).push(c);}
+  for(const [mat,l] of by){if(l.length<2)continue;const geo=mergeGeo(l.map(m=>{m.updateMatrix();return {g:m.geometry,m:m.matrix};}));
+    for(const m of l){g.remove(m);if(!KEEP_GEO.has(m.geometry))m.geometry.dispose();}g.add(new THREE.Mesh(geo,mat));}}
+function keep(...xs){for(const x of xs)if(x)(x.isMaterial?KEEP_MAT:KEEP_GEO).add(x);}
+function freeObj(root,geoOnly){if(!root)return;root.traverse(o=>{if(o.skeleton&&o.skeleton.boneTexture)o.skeleton.dispose();
+  if(o.geometry&&!KEEP_GEO.has(o.geometry))o.geometry.dispose();if(geoOnly)return;
+  const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];for(const m of ms)if(!KEEP_MAT.has(m))m.dispose();});}
 function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MAPS[id],th=M.theme;
-  while(mapG.children.length)mapG.remove(mapG.children[0]);BUSHG.length=0;
+  while(mapG.children.length){const c=mapG.children[0];mapG.remove(c);freeObj(c,true);}BUSHG.length=0;
   OBST.length=0;OBST.push(...CARTES.obstaclesOf(id));BUSHES.length=0;BUSHES.push(...CARTES.bushesOf(id));
   const K=KIT.ready&&KIT_MAPS[id];baseDeco.visible=wall.visible=rimTop.visible=!K;floorMesh.visible=!K||!!K.floor;   // vrai booléen : three.js ne cache un objet que si visible vaut exactement false
   buildKit(K?id:null);
   if(!K||!K.obst)for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
   for(const b of BUSHES)bushMesh(th,b);
+  for(const c of mapG.children)if(c.isGroup&&!BUSHG.some(B=>B.g===c))mergeGroup(c);   // piliers et murs : une pièce par matériau
   scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor);
   for(const [m] of runeMats)m.color.set(th.glow);motes.material.color.set(th.mote);coreL.color.set(th.glow);}
 /* ---------- décor en modèles 3D (packs KayKit Dungeon et Medieval Hexagon, même style que les personnages) ----------
