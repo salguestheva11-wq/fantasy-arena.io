@@ -143,12 +143,13 @@ const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',e
 // Décorations de chaque skin sur le modèle 3D : nom seul = couleur d'effet du skin, [nom, couleur] = couleur imposée
 const WTIP={dragon:0xffb030,phenix:0xfff1a0,tengu:0x6a5a9a,akuma:0xff3a20,yomi:0xb07aff};   // couleur de la pointe des ailes
 // Pièces du modèle 3D changées par le skin : cachées, recolorées (lum = lumineuse) ou allongées, pour coller à la description
-const SKIN_MOD={samourai:{hide:['Round_Shield'],len:{'1H_Sword':1.4}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x5fe0a0,1]}},
+const SKIN_MOD={samourai:{hide:['Round_Shield'],katana:{on:'1H_Sword',L:1.75,tsuba:0xd9a93c}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
-  kirin:{tint:{'2H_Sword':[0x9fe8ff,1]}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['circlet','glow',['cape',0x0f3d2c]],dragon:['horns','dragonheads','flames',['wings',0xc22a10],['cape',0x5a0a0a]],
+  kirin:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
+  akuma:{katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
+const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['horns','dragonheads','flames',['wings',0xc22a10],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
-  kitsune:['ears',['tails',0xf6efe6]],ombre:['scarf','orbit'],tengu:[['wings',0x15121c],'glow'],
+  kitsune:['ears',['tails',0xf6efe6]],ombre:['facescarf','orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:['kabuto',['cape',0x10182e]],kirin:['horns','glow','circlet'],akuma:['horns','flames',['wings',0x1a0a0a]],
   faucheuse:['glow',['scarf',0x2a2a30],'spikes'],jiangshi:['talisman','circlet'],yomi:['moon','orbit',['wings',0x2a1440]]};
@@ -221,11 +222,17 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     tails:c=>{if(!chest)return;const m=mt(c),tip=bas(0xff7a3a);for(let k=0;k<3;k++){const a=(k-1)*.55,g=new THREE.Group();g.position.set(0,-.55,-.28);g.rotation.set(-.9,0,a);g.scale.setScalar(1.35);chest.add(g);
       const t=put(new THREE.SphereGeometry(.16,10,8),m,0,.38,0,g);t.scale.set(1,2.8,1);put(new THREE.SphereGeometry(.1,8,6),tip,0,.82,0,g);}},
     cape:c=>{if(!chest)return;const cp=put(new THREE.PlaneGeometry(.78,1.35),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.8}),0,-.42,-.34,chest);cp.rotation.x=.18;H.mats.push(cp.material);},
-    moon:c=>{if(!head)return;const m=put(new THREE.TorusGeometry(.5,.06,8,32,Math.PI*1.3),bas(c),0,.85,-.42,head);m.rotation.z=-.9;
+    moon:c=>{if(!head)return;const full=true;   // Impératrice lunaire et Roi de Yomi : cercle complet derrière la tête
+      const m=put(new THREE.TorusGeometry(.5,.06,8,full?48:32,full?Math.PI*2:Math.PI*1.3),bas(c),0,.85,-.42,head);m.rotation.z=-.9;
       for(let k=0;k<3;k++)put(new THREE.OctahedronGeometry(.05),bas(0xffffff),Math.cos(k*2.1)*.75,.9+Math.sin(k*2.1)*.5,-.45,head);},
     talisman:c=>{if(!head)return;const p=put(new THREE.BoxGeometry(.24,.38,.02),bas(0xf2e2a0),0,.36,.5,head);p.rotation.x=-.12;put(new THREE.BoxGeometry(.05,.34,.025),bas(0xc0392b),0,0,.003,p);},
     talismans:c=>{const g=new THREE.Group();g.position.y=1.25;H.root.add(g);for(let k=0;k<5;k++){const a=k/5*TAU,p=put(new THREE.BoxGeometry(.13,.22,.01),bas(0xf6f0e0),Math.cos(a)*.85,Math.sin(k*1.7)*.15,Math.sin(a)*.85,g);p.rotation.y=-a;
       put(new THREE.BoxGeometry(.035,.16,.012),bas(c),0,0,.003,p);}H.spin=g;},
+    // foulard de ninja remonté sur le bas du visage (nez et bouche), noué derrière la tête
+    facescarf:c=>{if(!head)return;const m=mat0(c),g=new THREE.Group();g.position.set(0,.2,.02);head.add(g);
+      const b=put(new THREE.SphereGeometry(.5,20,12,0,Math.PI*2,Math.PI*.455,Math.PI*.19),m,0,0,0,g);b.scale.set(1.08,1.15,1.08);b.material.side=THREE.DoubleSide;
+      put(new THREE.SphereGeometry(.07,8,6),m,0,.03,-.53,g);
+      for(const sd of[-1,1]){const t=put(new THREE.BoxGeometry(.1,.32,.025),m,.06*sd,-.12,-.56,g);t.rotation.set(.35,0,.25*sd);}},
     scarf:c=>{if(!chest)return;const m=mt(c);const r=put(new THREE.TorusGeometry(.3,.08,8,20),m,0,.58,0,chest);r.rotation.x=Math.PI/2;
       for(const sd of[-1,1]){const t=put(new THREE.BoxGeometry(.12,.6,.03),m,.08*sd,.28,-.32,chest);t.rotation.set(.5,0,.15*sd);}},
     nose:c=>{if(!head)return;const n=put(new THREE.ConeGeometry(.08,.5,10),mt(0xd9341e),0,.22,.68,head);n.rotation.x=Math.PI/2+.18;},   // nez au milieu du visage, sous les yeux, pointe un peu vers le bas
@@ -240,6 +247,11 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       for(const sd of[-1,1]){const g=new THREE.Group();g.position.set(.62*sd,.62,.08);g.scale.setScalar(1.25);chest.add(g);
         EMB.ell(g,G,0,0,.05,.3,.24,.36);const sn=put(new THREE.ConeGeometry(.1,.26,8),G,0,-.02,.28,g);sn.rotation.x=Math.PI/2;
         for(const s2 of[-1,1]){put(new THREE.SphereGeometry(.035,8,6),E,.08*s2,.06,.18,g);const h=put(new THREE.ConeGeometry(.03,.22,6),mt(0xfff0c0),.08*s2,.16,-.05,g);h.rotation.x=-.7;}}},
+    // couronne de jade : bandeau doré à pointes, pierres de jade lumineuses
+    jadecrown:c=>{if(!head)return;const G=mt(0xe8c860),J=bas(0x7dffc4),cr=new THREE.Group();cr.position.y=.98;head.add(cr);
+      put(new THREE.CylinderGeometry(.4,.37,.13,20,1,true),G,0,0,0,cr).material.side=THREE.DoubleSide;
+      for(let k=0;k<7;k++){const a=k/7*TAU,big=k%2===0;put(new THREE.ConeGeometry(big?.07:.05,big?.26:.17,5),G,Math.sin(a)*.38,.14+(big?.05:0),Math.cos(a)*.38,cr);
+        if(big)put(new THREE.OctahedronGeometry(.055),J,Math.sin(a)*.405,.02,Math.cos(a)*.405,cr);}},
     kabuto:c=>{if(!head)return;const k=put(new THREE.TorusGeometry(.34,.05,6,24,Math.PI),mt(0xe8c050),0,.95,.42,head);k.rotation.set(.2,0,0);
       put(new THREE.SphereGeometry(.07,10,8),bas(c),0,.82,.5,head);},
     petals:c=>{const g=new THREE.Group();g.position.y=1.1;H.root.add(g);const m=bas(c);for(let k=0;k<8;k++){const a=k/8*TAU,p=put(new THREE.CircleGeometry(.08,6),m,Math.cos(a)*(.7+k%2*.25),Math.sin(k*2.3)*.4,Math.sin(a)*(.7+k%2*.25),g);p.rotation.set(k,k*.7,0);p.material.side=THREE.DoubleSide;}H.spin=g;},
@@ -249,10 +261,30 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
   H.spin=null;H.glow=null;H.wings=[];
   for(const [k,c] of V.emb||[])EMB[k](c);                                 // emblème propre à la classe (cimier du Samouraï…)
   if(t>=1)for(const n of['lowerarml','lowerarmr']){const b=bone(n);if(b){const r=put(new THREE.TorusGeometry(.1,.03,6,18),mt(0xd9a93c),0,.12,0,b);r.rotation.x=Math.PI/2;}}
+  // Katana : poignée tressée, garde ronde (tsuba), lame fine et légèrement courbe ; posé à la place de l'épée du modèle (même main, même sens)
+  const katana=(ref,K)=>{const g=new THREE.Group();g.position.copy(ref.position);g.quaternion.copy(ref.quaternion);g.scale.copy(ref.scale);ref.parent.add(g);
+    const L=K.L,w=.15,c=.16,N=12,cx=t=>-c*t*t,sh=new THREE.Shape();sh.moveTo(-w/2,0);
+    for(let i=1;i<=N;i++){const t=i/N*.93;sh.lineTo(-w/2+cx(t),t*L);}sh.lineTo(-w/2+cx(1)+w*.15,L);
+    for(let i=N;i>=0;i--){const t=i/N*.93;sh.lineTo(-w/2+w*(1-.35*t)+cx(t),t*L);}
+    const bg=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:false});bg.translate(0,.06,-.011);
+    const bm=K.lum?bas(K.lum):(()=>{const m=std(K.blade||0xe4eaf2,{metalness:.85,roughness:.22});H.mats.push(m);return m;})();
+    put(bg,bm,0,0,0,g);
+    put(new THREE.CylinderGeometry(.042,.046,.44,8),mat0(0x17120f),0,-.2,0,g);                       // poignée tressée
+    for(let k=0;k<4;k++)put(new THREE.OctahedronGeometry(.035),mt(0xd9c9a0),0,-.06-k*.1,.03,g);       // losanges du tressage
+    put(new THREE.SphereGeometry(.05,10,8),mt(K.tsuba),0,-.43,0,g);                                    // pommeau
+    put(new THREE.CylinderGeometry(.13,.13,.035,18),mt(K.tsuba),0,.02,0,g);                            // tsuba
+    put(new THREE.BoxGeometry(.07,.06,.04),mt(0xe8c860),0,.07,0,g);                                    // habaki
+    if(K.glow)for(const t of[.3,.55,.8]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:K.glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.75}));
+      sp.position.set(cx(t)*.6,.06+t*L,0);sp.scale.setScalar(.75);g.add(sp);}};
   const SM=S&&SKIN_MOD[look.skinId];
   if(SM)obj.traverse(o=>{if(!o.isMesh)return;if(SM.hide&&SM.hide.includes(o.name))o.visible=false;
     const tc=SM.tint&&SM.tint[o.name];if(tc){o.material=tc[1]?bas(tc[0]):mt(tc[0]);}
-    const L=SM.len&&SM.len[o.name];if(L)o.scale.y*=L;});
+    const L=SM.len&&SM.len[o.name];if(L)o.scale.y*=L;
+    const K=SM.katana;if(K&&o.name===K.on&&o.parent){o.visible=false;katana(o,K);}
+    const gc=SM.glow&&SM.glow[o.name];if(gc){o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox,sz=bb.getSize(new THREE.Vector3()),   // lame lumineuse : halos le long de la lame
+      ax=sz.x>sz.y?(sz.x>sz.z?'x':'z'):(sz.y>sz.z?'y':'z');
+      for(const t of[.35,.6,.85]){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:gc,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));
+        bb.getCenter(sp.position);sp.position[ax]=bb.min[ax]+sz[ax]*t;sp.scale.setScalar(sz[ax]*.62);o.add(sp);}}});
   if(S)for(const k of SKIN_EMB[look.skinId]||[]){const [n,c]=Array.isArray(k)?k:[k,fx];if(EMB[n])EMB[n](c);}
   else if(sp&&VOIE_EMB[sp])EMB[VOIE_EMB[sp]](fx);
   if(t>=3&&(sp||S)){if(!H.glow)EMB.glow(fx);if(!H.spin)EMB.orbit(fx);}
@@ -325,11 +357,11 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
   H.specCol=L?L.fx:null;H.specRate=t>=4?.3:.14;}
 /* ---------- skins de classe (achat en cristaux) ---------- */
 const SKINS={
-  samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Casque kabuto à cornes dorées, armure laquée rouge, longue lame sans bouclier',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
+  samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Casque kabuto à cornes dorées, armure laquée rouge, katana sans bouclier',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
   dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, têtes de dragon sur les épaules, grandes cornes, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
-  lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, croissant de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
+  lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
   phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
   kitsune:{cls:'archer',n:'Kitsune',r:1,price:500,d:'Oreilles et trois queues de renard, tenue blanche et rouge',cloth:0xf2ece4,met:0xc0392b,trim:0xc0392b},
   ombre:{cls:'archer',n:"Chasseur de l'ombre",r:2,price:900,d:'Tenue ninja noire, foulard, arc et particules violets',cloth:0x15131c,met:0x6a3aa8,trim:0x9a5aff,fx:0x9a5aff},
@@ -341,7 +373,7 @@ const SKINS={
   akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure noire et rouge, cornes de démon, ailes sombres et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, talisman jaune sur le front, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
-  yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, croissant spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
+  yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, cercle spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
   tengu:{cls:'archer',n:'Tengu céleste',r:3,price:1500,d:"Ailes de corbeau, arc d'or",cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
 function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicMaterial({color:c}),fxm=bas(S.fx||S.trim);
   P.cl.color.setHex(S.cloth);P.met.color.setHex(S.met);P.trim.color.setHex(S.trim);if(H.orb&&S.orb)H.orb.material.color.setHex(S.orb);if(H.cape)H.cape.material.color.setHex(darker(S.cloth));
@@ -362,7 +394,7 @@ function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicM
     case 'onmyoji':{const hat=add(new THREE.CylinderGeometry(.11,.16,.42,14),P.mk(0x111116),0,2.48,-.04,rig);hat.rotation.x=-.18;
       const g=new THREE.Group();g.position.y=1.4;rig.add(g);for(let k=0;k<4;k++){const a=k/4*TAU,pp=add(new THREE.BoxGeometry(.11,.18,.01),P.mk(0xf6f0e0),Math.cos(a)*.6,Math.sin(k)*.1,Math.sin(a)*.6,g);pp.rotation.y=-a;
         add(new THREE.BoxGeometry(.03,.14,.012),bas(0xc0392b),0,0,.002,pp);}H.spin=g;break;}
-    case 'lune':{const m=add(new THREE.TorusGeometry(.34,.04,8,30,Math.PI*1.25),fxm,0,2.2,-.24,rig);m.rotation.z=-Math.PI*.12;
+    case 'lune':{const m=add(new THREE.TorusGeometry(.34,.04,8,40,Math.PI*2),fxm,0,2.2,-.24,rig);m.rotation.z=-Math.PI*.12;
       add(new THREE.ConeGeometry(.03,.14,5),fxm,0,2.36,.1,rig);break;}
     case 'phenix':{wing(bas(0xff7a2a),1.1,.7);for(let k=0;k<5;k++){const f=add(new THREE.ConeGeometry(.03,.26,5),bas(k%2?0xffd060:0xff5a2a),(k-2)*.07,2.38,-.05,rig);f.rotation.z=(k-2)*.25;}break;}
     case 'kitsune':{

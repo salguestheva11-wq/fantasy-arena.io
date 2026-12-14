@@ -59,7 +59,7 @@ function skin360(box,cls,look){stop360();if(!box)return;
         else playClip(A,'idle',.2);A.mixer.update(dt);}
       for(const [g,sd,b] of h.wings||[])g.rotation.y=b+Math.sin(now/1000*3.2)*.22*sd;   // comme en partie
       if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(now/1000*5);
-      v.cam.position.set(0,2.6,6.6);v.cam.lookAt(0,1.1,0);v.r.render(v.sc,v.cam);};
+      v.cam.position.set(0,2.7,7.2);v.cam.lookAt(0,1.22,0);v.r.render(v.sc,v.cam);};
     st.raf=requestAnimationFrame(tick);}
   catch(err){console.warn('Aperçu 3D indisponible',err);}}
 function stop360(){if(!V3D||!V3D.st)return;const st=V3D.st;V3D.st=null;cancelAnimationFrame(st.raf);
