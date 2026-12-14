@@ -492,7 +492,7 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   h.rig.position.y=Math.abs(sw)*.07*amt;
   // ennemi à moitié caché (buisson, invisibilité) : il luit en violet pour qu'on le repère quand même de près
   const sh=e._semi&&player&&e.team!==player.team,em=e.flash>0?1:e.slow>0?.45:e.stun>0?.3:sh?.45+.25*Math.sin(clock*7):0,ec=e.flash>0?0xffffff:e.slow>0?0x4fb8ff:sh?0xb070ff:0xffd060;
-  for(const m of h.mats){m.emissive.setHex(ec);m.emissiveIntensity=em;}
+  for(const m of h.mats)if(m.emissive){m.emissive.setHex(ec);m.emissiveIntensity=em;}   // certaines matières (or poli, plumes) ne s'allument pas : on les saute
   if(h.orb)h.orb.scale.setScalar(1+Math.sin(clock*6)*.12);
   h.root.visible=!(e.ghost>0&&Math.floor(clock*16)%2);
   if(e.stun>0&&Math.random()<.3)spawnP(new V3(e.pos.x+rnd(.4),2.5,e.pos.z+rnd(.4)),0xffe07a,new V3(0,.6,0),.4,.3);
