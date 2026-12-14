@@ -28,8 +28,11 @@ function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.
   $('#sheet').innerHTML=`<div class="dbox"><div class="sprev big" style="--rc:${rc}">${img?`<img src="${img}" alt="Aperçu ${esc(k.n)}">`:''}</div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
 function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
-  const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>`
-    :pr.spec?`<button class="go" data-sp="${id}" data-c="${c}" ${save.gold<RESPEC?'disabled':''}>Changer · ${svg(ICO.coin,'mini')} ${RESPEC}</button>`:`<button class="go" data-sp="${id}" data-c="${c}">Choisir</button>`;
+  const has=specHas(c,id),kinfo=`<p class="sum">${svg(ICO.vkey,'mini')} Clés de voie : ${save.vkeys}</p>`;
+  const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>${(save.specOwn[c]||[]).length?`<p class="sum">${svg(ICO.vkey,'mini')} Voie débloquée : change gratuitement quand tu veux.</p>`:''}`
+    :!pr.spec?`<button class="go" data-sp="${id}" data-c="${c}">Choisir</button>`
+    :has?`<button class="go" data-sp="${id}" data-c="${c}">${svg(ICO.vkey,'mini')} Activer · gratuit</button>`
+    :`${save.vkeys>0?`<button class="go" data-vk="${id}" data-c="${c}">${svg(ICO.vkey,'mini')} Débloquer avec une clé</button>`:''}${save.adKey<AD_KEY?`<button class="go alt2" data-vad="${id}" data-c="${c}">${svg(ICO.cam,'mini')} Clé gratuite · pub ${save.adKey}/${AD_KEY}</button><p class="sum">Une seule fois : regarde ${AD_KEY} pubs pour gagner une clé de voie.</p>`:''}${kinfo}<button class="go alt" data-sp="${id}" data-c="${c}" ${save.gold<RESPEC?'disabled':''}>Changer · ${svg(ICO.coin,'mini')} ${RESPEC}</button><p class="sum">Avec l'or, l'ancienne voie n'est pas gardée.</p>`;
   const tryB=on?'':`<button class="go alt2" data-try="${c}" data-tsp="${id}">${svg(ICO.play,'mini')} Essayer cette voie</button>`;
   const pimg=portraitOf(c,{tier:3,spec:id});
   $('#sheet').innerHTML=`<div class="dbox">${pimg?`<div class="sprev${open?'':' lk'}"><img src="${pimg}" alt="Aperçu ${x.n}"><span class="sbadge">${svg(x.ic)}</span></div>`:`<div class="sbig${open?'':' locked'}">${svg(x.ic)}</div>`}<h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}${tryB}<button class="go alt" id="shx">Fermer</button></div>`;
@@ -40,8 +43,16 @@ $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.i
     if(sb.dataset.skb){if(save.cry<k.price||save.cos.owned.includes(id))return;save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');toast(`Skin ${k.n} débloqué et équipé !`);}
     else{save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');}
     persist();wallet();renderPortraits();renderCards();if(!$('#panel').classList.contains('hide'))renderPanel();openSkin(id);return;}
+  const vk=ev.target.closest('[data-vk]');if(vk){const c=vk.dataset.c,id=vk.dataset.vk,pr=save.prog[c];   // clé de voie : les deux voies restent débloquées
+    if(save.vkeys<1||pr.lvl<SPEC_L||!pr.spec||specHas(c,id))return;save.vkeys--;const L=save.specOwn[c]=save.specOwn[c]||[];for(const x of[pr.spec,id])if(!L.includes(x))L.push(x);
+    pr.spec=id;track('vkey_use',{cls:c,spec:id});persist();sfx('lvl');renderPortraits();renderCards();toast(`Voie débloquée : ${specOf(c,id).n} !`);if(!$('#panel').classList.contains('hide'))renderPanel();openSheet(c,id);return;}
+  const va=ev.target.closest('[data-vad]');if(va){if(va.disabled||save.adKey>=AD_KEY)return;va.disabled=true;const c=va.dataset.c,id=va.dataset.vad;
+    Portal.rewarded().then(ok=>{track('ad',{placement:'spec_key',ok});
+      if(ok){save.adKey++;if(save.adKey>=AD_KEY){save.vkeys++;sfx('chest');toast('Clé de voie gagnée !');}else{sfx('coin');toast(`Pub ${save.adKey}/${AD_KEY} : encore une !`);}persist();}
+      else if(Portal.kind)toast('Publicité indisponible pour le moment');
+      if(!$('#sheet').classList.contains('hide'))openSheet(c,id);});return;}
   const b=ev.target.closest('[data-sp]');if(!b||b.disabled)return;const pr=save.prog[b.dataset.c];if(pr.lvl<SPEC_L)return;
-  if(pr.spec){if(save.gold<RESPEC)return;save.gold-=RESPEC;}pr.spec=b.dataset.sp;persist();sfx('lvl');wallet();renderPortraits();renderCards();toast(`Nouvelle apparence : ${specOf(b.dataset.c,b.dataset.sp).n}`);if(!$('#panel').classList.contains('hide'))renderPanel();openSheet(b.dataset.c,b.dataset.sp);});
+  if(pr.spec&&!specHas(b.dataset.c,b.dataset.sp)){if(save.gold<RESPEC)return;save.gold-=RESPEC;}pr.spec=b.dataset.sp;persist();sfx('lvl');wallet();renderPortraits();renderCards();toast(`Nouvelle apparence : ${specOf(b.dataset.c,b.dataset.sp).n}`);if(!$('#panel').classList.contains('hide'))renderPanel();openSheet(b.dataset.c,b.dataset.sp);});
 $('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
 selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;

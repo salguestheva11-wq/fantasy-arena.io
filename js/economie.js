@@ -120,6 +120,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits. Les autres sont un peu plus forts : débloque-les avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
       +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
+    h+=`<h3>${svg(ICO.vkey,'mini')} Clés de voie</h3><p class="sum">Une clé débloque pour toujours la 2e voie d'un héros niveau ${SPEC_L} ou plus : tu passes ensuite de l'une à l'autre gratuitement.</p><div class="grid"><div class="pk">${svg(ICO.vkey)}<b>Lot de ${KEYPACK.n} clés</b><span class="sum">Tu en as ${save.vkeys}</span><button data-a="vkeys" ${save.cry<KEYPACK.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${KEYPACK.cry}</button></div></div>`;
     if(PAYW)h+=`<h3>${svg(ICO.gem,'mini')} Cristaux</h3><div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
     const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
@@ -165,6 +166,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
     case 'pack':buyPack(+id);return;
+    case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;
     case 'skview':openSkin(id);return;
     case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
@@ -197,6 +199,11 @@ function rwCell(r){if(r.gold)return `${svg(ICO.coin)}<span>${r.gold}</span>`;if(
   if(r.item!=null)return `<span style="--rc:${RAR[r.item].c};display:contents">${svg(ICO.gift)}</span><span style="color:${RAR[r.item].c}">${RAR[r.item].n.slice(0,4)}.</span>`;
   const c=cosOf(r.cos);return `<span style="--rc:${hex(c.c)};display:contents">${svg(COSI[c.type])}</span><span>${COST[c.type].split(' ')[0]}</span>`;}
 function grant(r){if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item!=null)save.bag.push(genItem(r.item));if(r.cos&&!save.cos.owned.includes(r.cos))save.cos.owned.push(r.cos);}
+/* Clés de voie : une clé débloque pour toujours une 2e voie d'un héros (niveau 15 requis) ; on passe ensuite de l'une à l'autre gratuitement.
+   La 1re clé s'obtient une seule fois en regardant 2 pubs ; ensuite par lot de 3 en boutique. Changer avec l'or (500) ne garde pas l'ancienne voie. */
+save.vkeys=save.vkeys||0;save.specOwn=save.specOwn||{};save.adKey=save.adKey||0;
+const KEYPACK={n:3,cry:150},AD_KEY=2;
+const specHas=(c,id)=>save.prog[c].spec===id||(save.specOwn[c]||[]).includes(id);
 save.cos=save.cos||{owned:[],skin:null,fx:null,aura:null};save.cos.cls=save.cos.cls||{};for(const c in CLASSES)if(!(c in save.cos.cls))save.cos.cls[c]=null;save.pass=save.pass||{xp:0,prem:false,cf:[],cp:[]};
 save.tro=Math.max(0,save.tro|0);save.troBest=Math.max(save.tro,save.troBest|0);save.troad=Array.isArray(save.troad)?save.troad:[];
 const arenaNow=()=>save.arena&&CARTES.MAPS[save.arena]&&(save.troBest||0)>=CARTES.MAPS[save.arena].tro?save.arena:CARTES.mapFor(save.troBest);
