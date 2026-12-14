@@ -354,7 +354,7 @@ for(let k=0;k<4;k++){const a=add(new THREE.RingGeometry(1.05,1.32,16,1,k*Math.PI
 {const inner=add(new THREE.RingGeometry(.82,.9,40),addMat(0xfff0b0),0,0,0,lockRing);inner.rotation.x=-Math.PI/2;inner.material.opacity=.7;}
 const reticle=add(new THREE.RingGeometry(.35,.45,24),addMat(0x9fe6ff),0,.06,0);reticle.rotation.x=-Math.PI/2;reticle.visible=false;reticle.material.opacity=.7;
 function setLock(t){if(locked&&locked.lbl)locked.lbl.classList.remove('tgt');locked=t;lockRing.visible=!!t;
-  if(t){t.lbl.classList.add('tgt');$('#tname').textContent=`Cible : ${t.name}`;sfx('click');}
+  if(t){t.lbl.classList.add('tgt');$('#tname').textContent=`Cible : ${t.name}`;sfx('click');if(typeof tutoEv==='function')tutoEv('lock');}
   $('#tcard').classList.toggle('hide',!t);$('#b-lock').classList.toggle('on',!!t);}
 function cycleLock(){if(!player)return;const list=ents.filter(o=>o.team!==player.team&&!o.dead).sort((a,b)=>flat(a.pos,player.pos)-flat(b.pos,player.pos));
   if(!list.length){setLock(null);toast('Aucun ennemi à cibler');return;}const i=list.indexOf(locked);const nx=i===list.length-1?null:list[i+1];setLock(nx);if(!nx)toast('Ciblage annulé : visée automatique');}
@@ -363,10 +363,11 @@ const ray=new THREE.Raycaster(),plane=new THREE.Plane(new V3(0,1,0),0),hitP=new 
 function playerInput(){const e=player;
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   e.mv.set(x,0,z);if(e.mv.lengthSq()>1)e.mv.normalize();if(joyV.lengthSq()>.0004)e.mv.copy(joyV);
-  if(aimOv){e.aim.set(e.pos.x+aimOv.x*aimOv.d,0,e.pos.z+aimOv.z*aimOv.d);}
+  if(aimQ){aimQ.t-=1/60;e.aim.set(e.pos.x+aimQ.x*aimQ.d,0,e.pos.z+aimQ.z*aimQ.d);if(cast(e,aimQ.slot)||aimQ.t<=0)aimQ=null;}
+  else if(aimOv){e.aim.set(e.pos.x+aimOv.x*aimOv.d,0,e.pos.z+aimOv.z*aimOv.d);}
   else if(locked&&!locked.dead){e.aim.copy(locked.pos);}
   else if(!touch&&mouse.has){ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hitP))e.aim.copy(hitP);}
-  else{let best=null,bd=MELEE.includes(e.cls)?7.5:16;for(const o of ents)if(o.team!==e.team&&!o.dead&&!hiddenFrom(o,e)){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
+  else{let best=null,bd=MELEE.includes(e.cls)?7.5:Math.max(16,aimShape(e,'atk').len+3);   // visée auto : jusqu'à la portée réelle de l'attaquefor(const o of ents)if(o.team!==e.team&&!o.dead&&!hiddenFrom(o,e)){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
     if(best)e.aim.copy(best.pos);else{const f=e.mv.lengthSq()>.01?Math.atan2(e.mv.x,e.mv.z):e.face;e.aim.set(e.pos.x+Math.sin(f)*8,0,e.pos.z+Math.cos(f)*8);}}
   if(atkHeld)cast(e,'atk');aimTick();}
 
@@ -375,7 +376,8 @@ function playerInput(){const e=player;
    Glisser depuis un bouton d'attaque ou de compétence = viser à la main : un tracé au sol montre la direction
    et la portée, l'action part au relâchement. Ramener le doigt au centre du bouton annule. */
 let aimOv=null,aimHold=0,aimDrag=true;try{aimDrag=localStorage.getItem('fa-aimdrag')!=='0';}catch(err){}
-const AIM_DEAD=16,AIM_FULL=70;
+const AIM_DEAD=12,AIM_FULL=70,ATK_HOLD=.13;   // ATK_HOLD : délai avant le tir automatique, le temps de voir si le doigt glisse pour viser
+let aimQ=null;   // tir visé en attente : part dès que la recharge le permet (au lieu d'être perdu)
 // Forme du tracé selon la classe et l'action : ligne (projectile, charge), cône (coup d'épée, volée), cercle (zone autour de soi), cible (zone à distance).
 function aimShape(e,slot){const m=e.mod||{range:1,s1R:1,s2R:1,volley:5};
   return ({guerrier:{atk:{t:'cone',len:2.9,ang:1.25},s1:{t:'self',r:3.9},s2:{t:'line',len:8.6,w:1.5}},
@@ -410,15 +412,15 @@ function aimTick(){if(aimHold>0){aimHold-=1/60;if(aimHold<=0&&!aimSt)aimOv=null;
 function aimRelease(fire){const st=aimSt;if(!st)return;if(st.on&&fire)aimTick();aimSt=null;aimG.visible=false;st.btn.classList.remove('aiming');
   if(st.slot==='atk')atkHeld=false;
   if(!player||!fire)return;
-  if(!st.on){if(st.slot!=='atk')cast(player,st.slot);return;}          // appui bref : visée automatique
+  if(!st.on){if(st.slot==='atk'&&st.auto)return;if(st.slot==='atk'&&mode==='online'){atkHeld=true;setTimeout(()=>{if(!aimSt)atkHeld=false;},160);return;}cast(player,st.slot);return;}          // appui bref : visée automatique (un tir, même très bref)
   const l=Math.hypot(st.dx,st.dy);if(l<AIM_DEAD){aimOv=null;toast('Visée annulée');return;}
   if(aimOv){player.aim.set(player.pos.x+aimOv.x*aimOv.d,0,player.pos.z+aimOv.z*aimOv.d);
     if(mode==='online'){aimHold=.35;if(st.slot==='atk'){atkHeld=true;setTimeout(()=>{if(!aimSt)atkHeld=false;},160);}else cast(player,st.slot);}
-    else{cast(player,st.slot);aimHold=.12;}}}
+    else{if(!cast(player,st.slot))aimQ={slot:st.slot,x:aimOv.x,z:aimOv.z,d:aimOv.d,t:.6};aimHold=.12;}}}
 function aimBtn(sel,slot){const b=$(sel);
   b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!player||aimSt)return;
     aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b};try{b.setPointerCapture(ev.pointerId);}catch(err){}
-    if(slot==='atk')atkHeld=true;});                               // maintenir sans glisser = attaque automatique
+    if(slot==='atk'){const st=aimSt;setTimeout(()=>{if(aimSt===st&&!st.on){st.auto=true;atkHeld=true;}},ATK_HOLD*1000);}});   // maintenir sans glisser = attaque automatique (après un court délai)
   b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
     if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>AIM_DEAD){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
   b.addEventListener('pointerup',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(true);});

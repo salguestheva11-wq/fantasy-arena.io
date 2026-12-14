@@ -90,7 +90,16 @@ function renderItem(spec,r){const N=256,O=128;
   x.drawImage(big,0,0,O,O);return cv.toDataURL('image/png');}
 function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<span>${svg(ic)}${t}</span>`);};
   f('hp',ICO.heart,`+${st.hp||0}`);f('atk',ICO.sword,`+${st.atk||0} %`);f('def',ICO.shield,`−${st.def||0} %`);f('spd',ICO.boot,`+${st.spd||0} %`);return o.join('');}
-function card(it,btns){const r=RAR[it.r],u=itemImg(it);return `<div class="it${it.r===4?' myth':''}" style="--rc:${r.c}"><div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
+/* « Recommandé » : l'objet rend le héros joué plus fort que ce qu'il porte à cet emplacement.
+   Valeur d'un équipement = vie (rapportée à la vie de la classe) + dégâts + réduction des dégâts + un peu de vitesse
+   (avec les plafonds du jeu : 40 % de défense, 35 % de vitesse), plus un bonus si le pouvoir est celui de la classe jouée. */
+function gearVal(eq,c){const b={atk:0,hp:0,def:0,spd:0};let pw=0;for(const k in eq){const it=eq[k];if(!it)continue;for(const x in it.st)b[x]+=it.st[x];if(it.pw&&it.pw.c===c)pw+=8+it.r*2;}
+  return b.hp/CLASSES[c].hp*100+b.atk+Math.min(b.def,40)*1.2+Math.min(b.spd,35)*.5+pw;}
+// recommandé seulement s'il bat l'objet porté ET qu'aucun objet du sac pour le même emplacement n'est meilleur (un seul conseil par emplacement)
+function isRec(it,c=chosen){if(!it||Object.values(save.eq).includes(it))return false;const v=x=>gearVal(Object.assign({},save.eq,{[it.slot]:x}),c),mine=v(it);
+  if(mine<=gearVal(save.eq,c)+.5)return false;
+  for(const o of save.bag)if(o!==it&&o.slot===it.slot){const ov=v(o);if(ov>mine||(ov===mine&&save.bag.indexOf(o)<save.bag.indexOf(it)))return false;}return true;}
+function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 function wallet(){for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';

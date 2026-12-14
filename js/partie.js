@@ -62,7 +62,7 @@ function setupHud(m){const C=player.C;
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
   $('#b-atk .k').textContent=touch?'':'Clic';
   for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
-  scoreSig='';camT.copy(player.pos);atkHeld=false;aimSt=null;aimOv=null;
+  scoreSig='';camT.copy(player.pos);atkHeld=false;aimSt=null;aimOv=null;aimQ=null;
   ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
   const tt=m==='tuto'||m==='train';$('#top').classList.toggle('hide',tt);$('#tuto').classList.toggle('hide',!tt);$('#tskip').classList.toggle('hide',!tt);
   $('#tskip').textContent=m==='train'?'Quitter l\'entraînement':'Passer le tutoriel';
@@ -133,12 +133,12 @@ const mapA=CARTES.mapFor(save.troBest);
   save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
   refillMarket();persist();wallet();renderCards();renderQuests();
   const lv=pr.lvl>before,t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0)renderPortraits();
-  let h=`<h3 class="eh">Récompenses</h3><div class="rchips"><span class="rchip xp"><b>XP</b>+${xp}</span><span class="rchip">${svg(ICO.coin)}+${gold}</span>${troGain!=null?`<span class="rchip${troGain<0?' neg':''}">${svg(ICO.trophy)}${troGain>0?'+':''}${troGain}</span>`:''}${ptGain>0?`<button class="rchip" data-open2="pass">${svg(ICO.crown)}Passe : palier ${passTier()}</button>`:''}</div>
+  let h=`<h3 class="eh">Récompenses</h3><div class="rchips"><span class="rchip xp"><b>XP</b>+${xp}</span><span class="rchip">${svg(ICO.coin)}+${gold}</span>${troGain!=null?`<span class="rchip${troGain<0?' neg':''}">${svg(ICO.trophy)}${troGain>0?'+':''}${troGain}</span>`:''}${ptGain>0?`<button class="rchip" data-open2="pass">${svg(ICO.crown)}Palier ${passTier()}</button>`:''}</div>
     <div class="lvline"><span>${esc(player.C.name)}</span><b>niv. ${before}${lv?` → ${pr.lvl}`:''}</b>${lv?'<em>Niveau supérieur !</em>':''}</div>${xpBar(pr)}`;
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice espec">Niveau ${SPEC_L} : choisis ta spécialisation ! <button class="go sm" data-open2="cls">Choisir</button></div>`;
   const best=Math.max(...items.map(i=>i.r));
-  h+=`<div class="chest${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
-    <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum ctr codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}
+  h+=`<div class="chrow"><div class="chest${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
+    <div class="chinfo"><p class="sum" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>
     <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button><div class="grid" style="margin-top:12px">${items.map(it=>`<div class="lootc r${it.r}" style="--rc:${RAR[it.r].c}">${card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`)}<i class="rv"></i></div>`).join('')}</div></div>`;
   $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
   $('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}

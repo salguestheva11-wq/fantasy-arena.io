@@ -528,3 +528,26 @@ body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],b
 @keyframes ljolt{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
 @media (prefers-reduced-motion: reduce){.lootc{opacity:1}.lootc.fly,.lootc.landed>.it,.chest.charge,.chest.open{animation:none}}
 .lootc{scroll-margin-bottom:96px;scroll-margin-top:12px}
+/* ---------- récompenses de fin de partie : version compacte ---------- */
+#loot .eh{font-size:17px;margin-bottom:6px}
+#loot .rchips{gap:6px;margin-bottom:6px}
+#loot .rchip{padding:3px 10px 3px 6px;font-size:15px;gap:4px}#loot .rchip svg{width:17px;height:17px}#loot .rchip.xp b{font-size:10px;padding:1px 4px}
+#loot .lvline b{font-size:15px}#loot .lvline em{font-size:12px}#loot .lvline span{font-size:13px}
+#loot .bl{font-size:11px}
+#loot .notice.espec{padding:6px 10px;margin:6px 0;font-size:13px}
+#loot .chrow{display:flex;align-items:center;gap:14px;margin:8px 0 2px}
+#loot .chrow .chest{width:96px;height:72px;margin:6px 4px;flex:none}
+#loot .chinfo{flex:1;min-width:0}#loot .chinfo .sum{margin:0 0 3px;font-size:12px}#loot .chinfo .odds{justify-content:flex-start;gap:4px;margin:2px 0 0}#loot .chinfo .odds span{padding:2px 7px;font-size:10.5px}
+#loot.opened .chrow{justify-content:center;margin:2px 0}#loot.opened .chinfo{display:none}
+#citems .eh{margin:4px 0 6px}#citems .adb{margin-bottom:2px}
+#citems .grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;margin-top:8px!important}
+#citems .it{padding:8px 10px}#citems .it .ih{margin-bottom:5px;gap:8px}
+@media (max-height:500px){#loot .chrow .chest{width:84px;height:63px}}
+#loot .rchips{flex-wrap:nowrap;overflow:hidden}#loot .rchip{white-space:nowrap}
+@media (max-height:500px){.eflag{padding:3px 34px 5px}#end h2#etitle{font-size:28px}#esub{font-size:13px;margin-top:2px}.ebox{gap:6px}#loot .lvline{margin-top:2px}}
+/* badge « Recommandé » sur les objets qui améliorent le héros joué */
+.it{position:relative}
+.it.rec{box-shadow:inset 0 0 0 2px var(--rc),0 0 0 2px #5fe08a,0 0 16px rgba(95,224,138,.35)}
+.recb{position:absolute;top:-9px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 5px;border-radius:999px;background:linear-gradient(#7af0a0,#2fb565);color:#05301a;font:400 11px var(--disp);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.recb svg{width:12px;height:12px}
+.grid{padding-top:6px}

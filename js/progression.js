@@ -29,6 +29,7 @@ function checkDaily(){const now=new Date(),today=dstr(now),y=new Date(now);y.set
 const TSTEPS=[
   {k:'move',t:()=>touch?"Pose ton pouce sur la moitié gauche de l'écran et glisse pour te déplacer":'Déplace-toi avec ZQSD, WASD ou les flèches'},
   {k:'hit',n:3,t:()=>touch?'Appuie sur le gros bouton pour frapper le mannequin':'Vise le mannequin avec la souris et clique pour le frapper',b:'#b-atk'},
+  {k:'lock',t:()=>touch?'Touche le bouton cible : tes attaques visent le mannequin toutes seules':'Appuie sur Tab : tes attaques visent le mannequin toutes seules',b:'#b-lock'},
   {k:'s1',t:()=>`Utilise ta compétence 1 : ${player.C.s1.name}${touch?'':' (clic droit ou touche 1)'}`,b:'#b-s1'},
   {k:'s2',t:()=>`Utilise ta compétence 2 : ${player.C.s2.name}${touch?'':' (touche 2)'}`,b:'#b-s2'},
   {k:'dodge',t:()=>`Esquive en te déplaçant${touch?' (bouton flèche)':' (Espace)'}`,b:'#b-dodge'}];
