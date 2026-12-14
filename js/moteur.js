@@ -24,15 +24,20 @@ const wrap=$('#game');
 const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?2.4:2),PR_MIN=touch?1:1,PR_START=Math.min(PR_MAX,2);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(PR_START);
-let gfx={pr:PR_START,acc:0,n:0,good:0,prevPr:0,prevAvg:0,capT:0,skip:2};
-function gfxTick(dt){if(document.hidden)return;gfx.acc+=dt;gfx.n++;if(gfx.acc<1.5)return;
-  const avg=gfx.acc/gfx.n*1000;gfx.acc=0;gfx.n=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-1.5);
-  // Baisse sans effet : l'écran est bridé (mode économie d'énergie, 30 images/s) → on revient en arrière.
-  if(gfx.prevPr&&avg>gfx.prevAvg*.9){gfx.pr=gfx.prevPr;gfx.prevPr=0;gfx.capT=30;renderer.setPixelRatio(gfx.pr);gfx.skip=1;return;}
+let gfx={pr:PR_START,t:0,n:0,slow:0,sum:0,good:0,prevPr:0,prevSlow:0,capT:0,skip:2};
+/* Résolution automatique. Avant, elle baissait au moindre ralentissement (chargement d'une partie, écran de fin…)
+   et ne remontait presque jamais sur un téléphone à 60 images/s : la qualité baissait à chaque partie.
+   Maintenant : on ne mesure qu'en combat, on ignore les à-coups de chargement, et on remonte dès que ça redevient fluide. */
+function gfxTick(dt){if(document.hidden||(typeof state!=='undefined'&&state!=='play')){gfx.t=gfx.n=gfx.slow=gfx.sum=0;return;}
+  if(dt>.2)return;gfx.t+=dt;gfx.n++;gfx.sum+=dt;if(dt>.024)gfx.slow++;if(gfx.t<2)return;
+  const sf=gfx.slow/gfx.n,avg=gfx.sum/gfx.n*1000;gfx.t=gfx.n=gfx.slow=gfx.sum=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-2);
+  // Baisse sans effet (écran bridé à 30 images/s en mode économie d'énergie) → on revient en arrière et on n'insiste plus.
+  if(gfx.prevPr&&sf>gfx.prevSlow*.7){gfx.pr=gfx.prevPr;gfx.prevPr=0;gfx.capT=40;renderer.setPixelRatio(gfx.pr);gfx.skip=1;return;}
   gfx.prevPr=0;
-  if(avg>19&&gfx.pr>PR_MIN&&!gfx.capT){gfx.prevPr=gfx.pr;gfx.prevAvg=avg;gfx.pr=Math.max(PR_MIN,+(gfx.pr*.85).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}
-  else if(avg<14.5&&gfx.pr<PR_MAX){if(++gfx.good>=3){gfx.pr=Math.min(PR_MAX,+(gfx.pr*1.1).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}}
+  if(sf>.3&&gfx.pr>PR_MIN&&!gfx.capT){gfx.prevPr=gfx.pr;gfx.prevSlow=sf;gfx.pr=Math.max(PR_MIN,+(gfx.pr*.88).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}
+  else if(sf<.06&&avg<19&&gfx.pr<PR_MAX){if(++gfx.good>=2){gfx.pr=Math.min(PR_MAX,+(gfx.pr*1.12).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}}
   else gfx.good=0;}
+function gfxReset(){gfx.skip=2;gfx.prevPr=0;gfx.good=0;if(gfx.pr<PR_START){gfx.pr=PR_START;renderer.setPixelRatio(gfx.pr);}}   // chaque nouvelle partie repart en pleine qualité
 renderer.outputEncoding=THREE.sRGBEncoding;
 wrap.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
