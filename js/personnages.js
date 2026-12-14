@@ -309,8 +309,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
         const rim=put(new THREE.TorusGeometry(.6,.05,6,20,Math.PI*1.1),m,0,.55,.1,head);rim.rotation.set(0,0,-Math.PI*.05);rim.scale.set(1.15,1.2,1);}
       if(chest){const cg=new THREE.CylinderGeometry(.46,.74,1.5,24,6,true,Math.PI/2-.15,Math.PI+.3),pa=cg.attributes.position;
         for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y<-.74){const a=Math.atan2(pa.getX(i),pa.getZ(i));pa.setY(i,y+(Math.round(a*6)%2?.16:0));}}   // bas en dents de scie
-        cg.computeVertexNormals();put(cg,m,0,-.3,-.04,chest);
-        const col=put(new THREE.TorusGeometry(.42,.07,6,20),m,0,.5,0,chest);col.rotation.x=Math.PI/2;col.scale.set(1,1.2,1);}},
+        cg.computeVertexNormals();put(cg,m,0,-.3,-.04,chest);}},
     dragonhelm:c=>{if(!head)return;const gold=c=>{const m=new THREE.MeshMatcapMaterial({color:c,matcap:goldMatcap()});H.mats.push(m);return m;},   // or poli (reflets métalliques)
       G=gold(0xffffff),D=gold(0xd08a50),R=medRed(),E=R,T=mt(0xfff0c8),K=bas(0x1a0a06),g=new THREE.Group();head.add(g);
       const UP=new THREE.Vector3(0,1,0),seg=(m,ax,ay,az,bx,by,bz,r0,r1)=>{const A=new THREE.Vector3(ax,ay,az),B=new THREE.Vector3(bx,by,bz),d=B.clone().sub(A),L=d.length();

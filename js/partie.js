@@ -42,12 +42,21 @@ function openCos(id){const c=cosOf(id);if(!c)return;const own=save.cos.owned.inc
 let V3D=null;
 /* sol de l'aperçu des skins : cercle doré gravé avec les armes de la classe (épées croisées, arc, bâtons, dagues, katanas, faux) */
 const FLOOR_EMB={};
-function floorEmblem(cls){if(FLOOR_EMB[cls])return FLOOR_EMB[cls];const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),C=N/2;
+/* ban=false : le sol (cercle doré seul) ; ban=true : l'étendard du fond, avec les armes de la classe */
+function floorEmblem(cls,ban){const key=ban?'ban:'+cls:'sol';if(FLOOR_EMB[key])return FLOOR_EMB[key];const N=512,cv=document.createElement('canvas');cv.width=N;cv.height=ban?N*2:N;const x=cv.getContext('2d'),C=N/2;
   const G='#e8c050',D='#8a6a20';x.lineJoin=x.lineCap='round';
-  x.strokeStyle=G;x.globalAlpha=1;x.lineWidth=9;x.beginPath();x.arc(C,C,236,0,Math.PI*2);x.stroke();x.lineWidth=3;x.beginPath();x.arc(C,C,214,0,Math.PI*2);x.stroke();
+  if(ban){   // tissu indigo à pointe, bordure dorée, barre de suspension en haut
+    const cloth=()=>{x.beginPath();x.moveTo(56,60);x.lineTo(456,60);x.lineTo(456,840);x.lineTo(256,990);x.lineTo(56,840);x.closePath();};
+    const gr=x.createLinearGradient(0,60,0,990);gr.addColorStop(0,'#232a66');gr.addColorStop(1,'#12153a');cloth();x.fillStyle=gr;x.fill();
+    x.save();x.translate(256,525);x.scale(.86,.88);x.translate(-256,-525);cloth();x.restore();x.strokeStyle=G;x.lineWidth=6;x.stroke();
+    x.fillStyle=G;x.fillRect(24,34,464,26);for(const px of[24,488]){x.beginPath();x.arc(px,47,20,0,Math.PI*2);x.fill();}
+    x.strokeStyle=D;x.lineWidth=3;x.strokeRect(24,34,464,26);
+    const at=(ang,f)=>{x.save();x.translate(C,470);x.scale(.86,.86);x.rotate(ang);f();x.restore();};drawWeapons(x,cls,at,G,D);}
+  else{x.strokeStyle=G;x.globalAlpha=1;x.lineWidth=9;x.beginPath();x.arc(C,C,236,0,Math.PI*2);x.stroke();x.lineWidth=3;x.beginPath();x.arc(C,C,214,0,Math.PI*2);x.stroke();
   for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r1=i%2?218:212,r2=232;x.beginPath();x.moveTo(C+Math.cos(a)*r1,C+Math.sin(a)*r1);x.lineTo(C+Math.cos(a)*r2,C+Math.sin(a)*r2);x.stroke();}   // graduations
-  x.globalAlpha=1;
-  const at=(ang,f)=>{x.save();x.translate(C,C+128);x.scale(.56,.56);x.rotate(ang);f();x.restore();},   /* armes devant le héros (côté caméra) */poly=(pts)=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=G;x.fill();x.strokeStyle=D;x.lineWidth=3;x.stroke();},
+  }
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return FLOOR_EMB[key]=t;}
+function drawWeapons(x,cls,at,G,D){const poly=(pts)=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=G;x.fill();x.strokeStyle=D;x.lineWidth=3;x.stroke();},
     bar=(x0,y0,x1,y1,w)=>{x.strokeStyle=D;x.lineWidth=w+4;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke();x.strokeStyle=G;x.lineWidth=w;x.stroke();},
     dot=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fillStyle=G;x.fill();x.strokeStyle=D;x.lineWidth=3;x.stroke();};
   const sword=L=>{poly([[0,-L],[13,-L+28],[11,40],[-11,40],[-13,-L+28]]);bar(-46,46,46,46,12);bar(0,52,0,100,12);dot(0,110,12);},
@@ -59,8 +68,7 @@ function floorEmblem(cls){if(FLOOR_EMB[cls])return FLOOR_EMB[cls];const N=512,cv
   ({guerrier:()=>X(()=>sword(200)),ronin:()=>X(katana,.55),assassin:()=>X(dagger,.7),mage:()=>X(()=>staff('orb'),.5),necro:()=>{at(-.5,scythe);at(.5,()=>staff('skull'));},
     archer:()=>{at(0,()=>{x.strokeStyle=D;x.lineWidth=15;x.beginPath();x.arc(0,40,190,Math.PI*1.18,Math.PI*1.82);x.stroke();x.strokeStyle=G;x.lineWidth=11;x.stroke();
       const a0=Math.PI*1.18,a1=Math.PI*1.82;x.strokeStyle=G;x.lineWidth=3;x.beginPath();x.moveTo(Math.cos(a0)*190,40+Math.sin(a0)*190);x.lineTo(Math.cos(a1)*190,40+Math.sin(a1)*190);x.stroke();});
-      X(()=>{bar(0,-170,0,170,6);poly([[0,-196],[14,-166],[-14,-166]]);poly([[0,150],[12,182],[0,172],[-12,182]]);},.32);}})[cls]?.();
-  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return FLOOR_EMB[cls]=t;}
+      X(()=>{bar(0,-170,0,170,6);poly([[0,-196],[14,-166],[-14,-166]]);poly([[0,150],[12,182],[0,172],[-12,182]]);},.32);}})[cls]?.();}
 const ATK_ANIM={guerrier:'slash',ronin:'slash',assassin:'slash',mage:'cast',necro:'cast',archer:'shoot'};
 function skin360(box,cls,look,cx){stop360();if(!box)return;
   try{if(!V3D){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -68,12 +76,13 @@ function skin360(box,cls,look,cx){stop360();if(!box)return;
       const sn=new THREE.DirectionalLight(0xffe0c0,.85);sn.position.set(-10,30,14);sc.add(sn);const pl=new THREE.PointLight(0x3aa8ff,1.2,14);pl.position.set(0,4,2);sc.add(pl);
       const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),std(0x141830));fl.rotation.x=-Math.PI/2;sc.add(fl);
       const em=new THREE.Mesh(new THREE.PlaneGeometry(3.15,3.15),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));em.position.y=.006;em.rotation.z=0;fl.add(em);em.rotation.x=0;em.position.set(0,0,.006);fl.em=em;
+      const bn=new THREE.Group(),bm=new THREE.MeshBasicMaterial({transparent:true,alphaTest:.05,color:0xb8b8c0});for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.PlaneGeometry(1.05,2.05),bm);b.position.set(1.3*sd,1.6,-1.6);b.rotation.y=-.18*sd;bn.add(b);}sc.add(bn);bn.material=bm;fl.ban=bn;   // deux étendards en arrière-plan, de chaque côté du héros
       const cam=new THREE.PerspectiveCamera(32,1,.1,60);V3D={r,sc,cam,fl};}
     const W=box.clientWidth||240,H=box.clientHeight||280,v=V3D;v.r.setSize(W,H);v.cam.aspect=W/H;v.cam.updateProjectionMatrix();
     const h=makeHero(cls,0x2f6fd0,0x4fd1ff,null,look);v.sc.add(h.root);
     box.querySelector('img')?.remove();box.prepend(v.r.domElement);
     const st={h,box,mode:cx&&cx.fx!=null?'atk':'idle',ang:.5,drag:null,idleT:0,last:performance.now(),raf:0,atkT:0,fxo:[],n:0};V3D.st=st;
-    v.fl.visible=!cx;if(v.fl.em){v.fl.em.material.map=floorEmblem(cls);v.fl.em.material.needsUpdate=true;}   // sans le sol clair : la vraie couleur des auras et des sorts ressort sur le fond sombre
+    v.fl.visible=!cx;if(v.fl.em){v.fl.em.material.map=floorEmblem(cls);v.fl.em.material.needsUpdate=true;v.fl.ban.visible=!cx;v.fl.ban.material.map=floorEmblem(cls,true);v.fl.ban.material.needsUpdate=true;}   // sans le sol clair : la vraie couleur des auras et des sorts ressort sur le fond sombre
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;   // jamais d'anneau lumineux sous le héros dans l'aperçu (on dirait une aura)
     if(cx&&cx.aura!=null)st.aura=auraMesh(h.root,cx.aura);
     if(cx)st.cx=cx;
