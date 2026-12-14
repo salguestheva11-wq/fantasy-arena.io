@@ -163,13 +163,13 @@ function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quad
   for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
 const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],shine:['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']},samourai:{},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
-  onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
+  onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},kitsune:{hide:['Rogue_Cape']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','flames','orbit','phoenixcrest'],
-  kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowbeak','tokin',['yuigesa',0xf4f1ea]],
-  spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
+  kitsune:['foxears','foxtails'],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowbeak','tokin',['yuigesa',0xf4f1ea]],
+  spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns',['spikes','black']],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
   faucheuse:['glow',['scarf',0x2a2a30],'spikes'],jiangshi:['circlet'],yomi:['moon','orbit',['wings',0x2a1440]]};
 /* Recolore la texture « palette » du modèle : les tissus prennent la couleur principale, le doré la couleur
@@ -216,7 +216,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.SphereGeometry(.09,10,8),mt(c),0,.95,.72,head);},
     circlet:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.53,.035,6,32),mt(0xd9a93c),0,.72,0,head);r.rotation.x=Math.PI/2;
       put(new THREE.OctahedronGeometry(.08),bas(c),0,.72,.54,head);},
-    spikes:c=>{if(!head)return;for(let k=0;k<5;k++){const a=(k-2)*.38;const s=put(new THREE.ConeGeometry(.05,.3,5),bas(c),Math.sin(a)*.42,1.08,Math.cos(a)*.2,head);s.rotation.z=-a*.6;}},
+    spikes:c=>{if(!head)return;const sm=c==='black'?(()=>{const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0x17141c});H.mats.push(m);return m;})():bas(c);for(let k=0;k<5;k++){const a=(k-2)*.38;const s=put(new THREE.ConeGeometry(.05,.3,5),sm,Math.sin(a)*.42,1.08,Math.cos(a)*.2,head);s.rotation.z=-a*.6;}},
     flames:c=>{if(!chest)return;for(const sd of[-1,1])for(let k=0;k<3;k++){const f=put(new THREE.ConeGeometry(.06,.3,6),bas(c),(.36+k*.08)*sd,.32,(k-1)*.08,chest);f.rotation.z=-(k-1)*.3*sd;}},
     crystals:c=>{if(!chest)return;for(const sd of[-1,1])for(let k=0;k<2;k++){const f=put(new THREE.OctahedronGeometry(.09),bas(c),(.38+k*.1)*sd,.34+k*.06,0,chest);f.scale.y=1.8;f.rotation.z=-.4*sd;}},
     leaves:c=>{if(!chest)return;for(const sd of[-1,1]){const f=put(new THREE.ConeGeometry(.1,.3,4),bas(c),.42*sd,.3,0,chest);f.rotation.z=-1.1*sd;f.scale.z=.3;}},
@@ -239,6 +239,22 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
         let bm;if(hot)bm=new THREE.MeshBasicMaterial({vertexColors:true});else{bm=std(0xffffff,{vertexColors:true,metalness:.15,roughness:.55});H.mats.push(bm);}
         g.add(new THREE.Mesh(mergeGeo(body),bm));g.add(new THREE.Mesh(mergeGeo(tips),new THREE.MeshBasicMaterial({vertexColors:true})));
         H.wings.push([g,sd,g.rotation.y]);}fg.dispose();},
+    foxtails:()=>{if(!chest)return;const mat=new THREE.MeshLambertMaterial({vertexColors:true});H.mats.push(mat);
+      const OR=new THREE.Color(0xf07a1e),DK=new THREE.Color(0xc4520e),WH=new THREE.Color(0xfbf6ee),items=[],M=new THREE.Matrix4();
+      const tail=(spread,lift,len)=>{   // tube à rayon variable le long d'une courbe en S (fin à la base, gonflé, pointe blanche)
+        const pts=[new THREE.Vector3(0,0,0),new THREE.Vector3(spread*.25,.18,-.32),new THREE.Vector3(spread*.62,.55+lift,-.52),new THREE.Vector3(spread*.9,.98+lift,-.38),new THREE.Vector3(spread*1.0,1.2+lift,-.12)].map(v=>v.multiplyScalar(len));
+        const cv=new THREE.CatmullRomCurve3(pts),N=22,R=12,pos=[],col=[],idx=[],fr=cv.computeFrenetFrames(N,false);
+        for(let i=0;i<=N;i++){const t=i/N,P=cv.getPointAt(t),rad=(.035+.17*Math.pow(Math.sin(Math.min(1,t*1.08)*Math.PI*.95),1.4))*len*(1+.06*Math.sin(t*30)),
+            c=t>.78?WH:t<.15?DK.clone().lerp(OR,t/.15):OR;
+          for(let j=0;j<=R;j++){const a=j/R*Math.PI*2,n=fr.normals[i].clone().multiplyScalar(Math.cos(a)).add(fr.binormals[i].clone().multiplyScalar(Math.sin(a)));
+            const fluff=1+.08*Math.sin(a*3+i);pos.push(P.x+n.x*rad*fluff,P.y+n.y*rad*fluff,P.z+n.z*rad*fluff);const cc=c.clone().convertSRGBToLinear();col.push(cc.r,cc.g,cc.b);}}
+        for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;idx.push(a,b,a+1,b,b+1,a+1);}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+      for(const [sp,lf,ln] of[[-1.05,.12,.95],[0,.2,1.08],[1.05,.12,.95]])items.push({g:tail(sp,lf,ln),m:M.clone()});
+      const geo=mergeGeo(items);for(const it of items)it.g.dispose();const tm=new THREE.Mesh(geo,mat);tm.position.set(0,-.5,-.3);tm.scale.setScalar(.95);chest.add(tm);H.tails=tm;},
+    foxears:()=>{if(!head)return;const o=std(0xf07a1e,{roughness:.7}),w=bas(0xfbf6ee),k=bas(0x2a1a14);o.color.convertSRGBToLinear();H.mats.push(o);
+      for(const sd of[-1,1]){const e=put(new THREE.ConeGeometry(.17,.48,4),o,.3*sd,1.14,-.05,head);e.rotation.set(0,Math.PI/4,-.28*sd);e.scale.z=.55;
+        const i=put(new THREE.ConeGeometry(.09,.26,4),w,0,-.04,.05,e);i.scale.z=.5;put(new THREE.ConeGeometry(.06,.1,4),k,0,.17,0,e);}},
     tails:c=>{if(!chest)return;const m=mt(c),tip=bas(0xff7a3a);for(let k=0;k<3;k++){const a=(k-1)*.55,g=new THREE.Group();g.position.set(0,-.55,-.28);g.rotation.set(-.9,0,a);g.scale.setScalar(1.35);chest.add(g);
       const t=put(new THREE.SphereGeometry(.16,10,8),m,0,.38,0,g);t.scale.set(1,2.8,1);put(new THREE.SphereGeometry(.1,8,6),tip,0,.82,0,g);}},
     cape:c=>{if(!chest)return;const cp=put(new THREE.PlaneGeometry(.78,1.35),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.8}),0,-.42,-.34,chest);cp.rotation.x=.18;H.mats.push(cp.material);},
@@ -508,7 +524,7 @@ const SKINS={
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
   lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
   phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de phénix en plumes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
-  kitsune:{cls:'archer',n:'Kitsune',r:1,price:500,d:'Oreilles et trois queues de renard, tenue blanche et rouge',cloth:0xf2ece4,met:0xc0392b,trim:0xc0392b},
+  kitsune:{cls:'archer',n:'Kitsune',r:1,price:500,d:'Oreilles et trois queues de renard orange au bout blanc, cheveux roux, tenue blanche et rouge',hairK:0xe8762a,cloth:0xf2ece4,met:0xc0392b,trim:0xc0392b},
   ombre:{cls:'archer',n:"Chasseur de l'ombre",r:2,price:900,d:'Tenue ninja noire, foulard, arc et particules violets',cloth:0x15131c,met:0x6a3aa8,trim:0x9a5aff,fx:0x9a5aff},
   spectre:{cls:'assassin',n:'Spectre pâle',r:1,price:500,d:'Tenue blanche de fantôme, foulard flottant, lueurs bleutées en orbite',cloth:0xe8eef6,met:0x7a8ca8,trim:0x9fe6ff,fx:0x9fe6ff},
   oni:{cls:'assassin',n:'Oni écarlate',r:2,price:900,d:'Tenue rouge sang, cornes de démon et pointes noires',cloth:0x9a1414,met:0x1a1012,trim:0xffb02a,fx:0xff4a2a},
