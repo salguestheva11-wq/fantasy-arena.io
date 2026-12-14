@@ -156,6 +156,8 @@ const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword
 const BASE_EMB={ronin:[['yoroi',{p:0x1c1418,l:0xa3201b,crest:'kuwagata'}]]};
 function medRed(side){const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0xdb1f1f});m.color.convertSRGBToLinear();if(side)m.side=THREE.DoubleSide;return m;}   // rouge du médaillon du Dragon d'or
 // plume de feu (dégradé de couleur de la base à la pointe) : ailes et coiffe du phénix
+const PHX_PAL={w:.2,big:[0xffc838,0xff3a12,0xd81c10],arm:[0xffa424,0xe0281a],sm:[0xfff0a0,0xff9a24],glow:0xff6a1a},
+  CROW_PAL={w:.17,big:[0x0a0a10,0x26304a,0x1c2236],arm:[0x0c0c12,0x1e2638],sm:[0x14141c,0x2c3550],glow:0};   // corbeau : noir à reflets bleu nuit
 function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-w*.62,L*.38,w*.12,L);sh.quadraticCurveTo(w*.6,L*.5,w*.08,L*.12);sh.lineTo(0,0);
   const g=new THREE.ShapeGeometry(sh,8),p=g.attributes.position,col=new Float32Array(p.count*3),C0=new THREE.Color(c0),C1=new THREE.Color(c1);
   for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,p.getY(i)/L)),c=C0.clone().lerp(C1,Math.pow(t,1.3)).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
@@ -166,7 +168,7 @@ const SKIN_MOD={dragon:{hide:['Knight_Helmet'],gold:['1H_Sword','Round_Shield'],
   akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
 const SKIN_EMB={samourai:['plume',['cape',0x7a1410]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',{m:'med',b:'gold'}],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['phoenixwings','flames','orbit','phoenixcrest'],
-  kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
+  kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:['crowwings','crowbeak','tokin',['yuigesa',0xf4f1ea]],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
   shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['dragonwings',{m:0x6a0c12,b:0x1a1218}]],
   faucheuse:['glow',['scarf',0x2a2a30],'spikes'],jiangshi:['circlet'],yomi:['moon','orbit',['wings',0x2a1440]]};
@@ -180,10 +182,11 @@ function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-
 const hexHsl=c=>rgb2hsl(((c>>16)&255)/255,((c>>8)&255)/255,(c&255)/255);
 function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
   try{const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(src.image,0,0,N,N);
-    const img=x.getImageData(0,0,N,N),p=img.data,C=hexHsl(col.cloth),T=hexHsl(col.trim),M=col.met!=null?hexHsl(col.met):null;
+    const img=x.getImageData(0,0,N,N),p=img.data,C=hexHsl(col.cloth),T=hexHsl(col.trim),M=col.met!=null?hexHsl(col.met):null,H0=col.hairK!=null?hexHsl(col.hairK):null;
     const cl=v=>Math.min(.96,Math.max(.03,v));
     for(let i=0;i<p.length;i+=4){const [h,s,l]=rgb2hsl(p[i]/255,p[i+1]/255,p[i+2]/255);let o=null;
       const warm=h>.02&&h<.12;
+      if(H0&&warm&&l<.56&&s>.25){o=hsl2rgb(H0[0],H0[1],cl(H0[2]+(l-.4)*.35));p[i]=o[0]*255;p[i+1]=o[1]*255;p[i+2]=o[2]*255;continue;}   // cheveux → noir plume
       if(warm&&(l>.6||s<.6))continue;                                   // peau, cuir, bois
       if(h>=.11&&h<=.18&&s>.45)o=hsl2rgb(T[0],Math.max(.35,T[1]),cl(T[2]+(l-.6)*.9));   // doré → ornement
       else if(s>.18)o=hsl2rgb(C[0],C[1]*.95,cl(C[2]+(l-.45)*.8));         // tissu → couleur principale
@@ -196,7 +199,7 @@ function recolorTex(src,key,col){if(TEXC[key])return TEXC[key];
 function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=look.tier||0,
     sp=t>=2&&look.spec&&SPEC_LOOK[look.spec]?look.spec:null,L=sp?SPEC_LOOK[sp]:null,S=look.skinId&&SKINS[look.skinId]&&SKINS[look.skinId].cls===cls?SKINS[look.skinId]:null;
   const O=!S&&look.cosC?look.cosC:null,base=L?{cloth:L.cloth,trim:L.trim,met:L.met}:V.col||null;   // O : couleur de tenue achetée en boutique (tissu + ornements)
-  const col=S?{cloth:S.cloth,trim:S.trim,met:S.met,metS:S.metS}:O?Object.assign({},base||{},{cloth:O.c,trim:O.t||(base&&base.trim)||0xd9a93c,met:O.c,metS:.7}):base;
+  const col=S?{cloth:S.cloth,trim:S.trim,met:S.met,metS:S.metS,hairK:S.hairK}:O?Object.assign({},base||{},{cloth:O.c,trim:O.t||(base&&base.trim)||0xd9a93c,met:O.c,metS:.7}):base;
   if(col){const key=V.m+'|'+cls+'|'+(S?'skin:'+look.skinId:(O?'cos:'+O.c+':'+O.t+':':'')+(sp||'base'));
     obj.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map=recolorTex(o.material.map,key,col);});}
   const fx=(S&&(S.fx||S.trim))||(L&&L.fx)||CLS_FX[cls];
@@ -301,18 +304,33 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       for(let k=0;k<9;k++){const a=(k-4)*17,L=.95-Math.abs(k-4)*.09;items.push({g:featherGeo(L,.24,0xffc838,Math.abs(k-4)>2?0xd81c10:0xff3a12),m:M.compose(new THREE.Vector3(0,0,-Math.abs(k-4)*.02),Q.setFromAxisAngle(Z,-a*Math.PI/180),new THREE.Vector3(1,1,1)).clone()});}
       const geo=mergeGeo(items);for(const it of items)it.g.dispose();g.add(new THREE.Mesh(geo,vm));
       const r=put(new THREE.TorusGeometry(.565,.05,6,28),bas(0xffc838),0,.5,-.12,head);r.rotation.x=Math.PI/2;r.scale.set(1.13,1.21,1);},
-    phoenixwings:()=>{if(!chest)return;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
+    crowwings:()=>EMB.phoenixwings(CROW_PAL),
+    // karasu tengu : bec de corbeau noir et luisant, tokin (petit chapeau noir des yamabushi) sur le front
+    crowbeak:()=>{if(!head)return;const k=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0x3a3a46});H.mats.push(k);
+      const g=new THREE.Group();g.position.set(0,.3,.46);head.add(g);
+      const up=put(new THREE.ConeGeometry(.17,.62,4),k,0,0,.26,g);up.rotation.x=Math.PI/2+.28;up.rotation.y=Math.PI/4;up.scale.set(1.15,1,.75);   // bec supérieur, crochu vers le bas
+      const tip=put(new THREE.ConeGeometry(.055,.16,4),k,0,-.11,.55,g);tip.rotation.x=Math.PI*.82;tip.rotation.y=Math.PI/4;                        // pointe recourbée
+      const lo=put(new THREE.ConeGeometry(.11,.38,4),k,0,-.12,.18,g);lo.rotation.x=Math.PI/2+.12;lo.rotation.y=Math.PI/4;lo.scale.set(1.1,1,.55);},   // bec inférieur
+    tokin:()=>{if(!head)return;const k=std(0x0e0e12,{metalness:.2,roughness:.45});H.mats.push(k);
+      const t=put(new THREE.CylinderGeometry(.13,.16,.16,12),k,0,.92,.24,head);t.rotation.x=.45;
+      for(let i=0;i<12;i++){const a=i/12*Math.PI*2,r=put(new THREE.BoxGeometry(.02,.17,.02),k,Math.cos(a)*.155,0,Math.sin(a)*.155,t);}   // plis du tokin
+      const cord=bas(0xd9341e);for(const sd of[-1,1]){const c=put(new THREE.TorusGeometry(.42,.014,5,20,1.1),cord,0,.62,.05,head);c.rotation.set(Math.PI/2,0,sd>0?-.25:Math.PI-.85);}},
+    // yuigesa : pompons des moines des montagnes sur la poitrine (2 colonnes de 3)
+    yuigesa:c=>{if(!chest)return;const m=bas(c||0xf2f0ea),cr=bas(0xd9341e);
+      for(const sd of[-1,1]){put(new THREE.CylinderGeometry(.012,.012,.5,5),cr,.15*sd,-.12,.36,chest);
+        for(let k=0;k<3;k++){const b=put(new THREE.IcosahedronGeometry(.075,1),m,.15*sd,.08-k*.2,.4,chest);b.scale.z=.8;}}},
+    phoenixwings:pal=>{if(!chest)return;const P=pal||PHX_PAL;const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(mat);
       const C0=new THREE.Color(),C1=new THREE.Color(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),S=new THREE.Vector3(1,1,1);
       const feather=featherGeo;
       const place=(g,x,y,z,deg)=>({g,m:M.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(Z,(deg-90)*Math.PI/180),S).clone()});
       for(const sd of[-1,1]){const grp=new THREE.Group();grp.position.set(.16*sd,.18,-.4);grp.rotation.set(-.12,.42*sd,0);grp.scale.set(1.3*sd,1.3,1.3);chest.add(grp);
         const W=[.58,.52],items=[],tips=[];
-        for(let k=0;k<8;k++){const a=82-k*11,L=1.3-k*.06;items.push(place(feather(L,.2,0xffc838,k>4?0xd81c10:0xff3a12),W[0],W[1],0,a));
+        for(let k=0;k<8;k++){const a=82-k*11,L=1.3-k*.06;items.push(place(feather(L,P.w,P.big[0],k>4?P.big[2]:P.big[1]),W[0],W[1],0,a));
           tips.push([W[0]+Math.cos(a*Math.PI/180)*L,W[1]+Math.sin(a*Math.PI/180)*L]);}                                  // grandes plumes
-        for(let k=0;k<6;k++){const t=.15+k*.16;items.push(place(feather(.85+k*.03,.2,0xffa424,0xe0281a),W[0]*t,W[1]*t,.012,-58+k*9));}   // plumes du bras
-        for(let k=0;k<6;k++){const t=.1+k*.17;items.push(place(feather(.42,.16,0xfff0a0,0xff9a24),W[0]*t,W[1]*t,.024,-25+k*12));}       // petites plumes dorées
+        for(let k=0;k<6;k++){const t=.15+k*.16;items.push(place(feather(.85+k*.03,P.w,P.arm[0],P.arm[1]),W[0]*t,W[1]*t,.012,-58+k*9));}   // plumes du bras
+        for(let k=0;k<6;k++){const t=.1+k*.17;items.push(place(feather(.42,.16,P.sm[0],P.sm[1]),W[0]*t,W[1]*t,.024,-25+k*12));}       // petites plumes dorées
         const geo=mergeGeo(items);for(const it of items)it.g.dispose();grp.add(new THREE.Mesh(geo,mat));
-        for(const [x,y] of tips.slice(0,6)){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));
+        if(P.glow)for(const [x,y] of tips.slice(0,6)){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:P.glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));
           sp.position.set(x,y,.03);sp.scale.setScalar(.42);grp.add(sp);}
         H.wings.push([grp,sd,grp.rotation.y]);}},
     dragonwings:c=>{if(!chest)return;const o=typeof c==='object'?c:{m:c,b:0xf0c040};const mem=o.m==='med'?medRed(true):std(o.m,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
@@ -501,7 +519,7 @@ const SKINS={
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
   yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, cercle spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
-  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Ailes de corbeau, arc d'or",cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
+  tengu:{cls:'archer',n:'Karasu Tengu',r:3,price:1500,d:"Ailes et bec de corbeau, tokin et pompons de moine des montagnes, arc d'or",hairK:0x0c0c12,cloth:0x1a1a24,met:0xf0c040,trim:0xd9341e,fx:0xffd060}};
 function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicMaterial({color:c}),fxm=bas(S.fx||S.trim);
   P.cl.color.setHex(S.cloth);P.met.color.setHex(S.met);P.trim.color.setHex(S.trim);if(H.orb&&S.orb)H.orb.material.color.setHex(S.orb);if(H.cape)H.cape.material.color.setHex(darker(S.cloth));
   const helm=(c,ry=.26)=>add(new THREE.SphereGeometry(ry,18,12,0,TAU,0,Math.PI*.55),P.mk(c,{metalness:.6,roughness:.35}),0,2.12,-.01,rig);
