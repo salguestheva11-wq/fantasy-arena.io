@@ -17,6 +17,10 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 #game{position:fixed;inset:0;touch-action:none}
 #game canvas{display:block;width:100%;height:100%}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.edgear{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.edgear i{position:absolute;left:-18px;top:-15px;width:36px;height:30px;background:#ff5a4a;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%);animation:edgep 1s ease-in-out infinite}
+.edgear.mon i{background:#c58bff}
+@keyframes edgep{50%{transform:translateX(-4px)}}
 .lbl{position:absolute;left:0;top:0;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap}
 .lbl b{display:block;color:#ffb4aa}
 .lbl.me b{color:#9fe6ff}

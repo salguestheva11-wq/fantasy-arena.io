@@ -554,6 +554,24 @@ function visTick(){for(const e of ents){if(e.monster)continue;const hid=player&&
     if(hid!==!!e._hid){e._hid=hid;if(hid)e.h.root.visible=false;}if(hid){e.h.root.visible=false;e.lbl.style.display='none';}
     const semi=!hid&&(e.invis>0||inBushE(e))&&!e.dead;if(semi!==!!e._semi){e._semi=semi;for(const m of e.h.mats){m.transparent=semi||m.userData.tr;m.opacity=semi?.45:1;}}}}
 
+/* ---------- flèches au bord de l'écran : montrent où sont les ennemis hors de vue ---------- */
+// Pas pour un ennemi caché (buisson, invisibilité) : la flèche trahirait sa cachette. En Horde, seulement les 5 monstres les plus proches.
+const EDGE=[],EDGE_V=new THREE.Vector3();
+function edgeTick(){let n=0;
+  if(state==='play'&&player&&!player.dead){cam.updateMatrixWorld();const list=[];
+    for(const e of ents){if(e===player||e.dead||e._hid||e.dummy||e.out||e.team===player.team)continue;
+      EDGE_V.set(e.pos.x,1,e.pos.z).project(cam);let x=EDGE_V.x,y=EDGE_V.y;const back=EDGE_V.z>1;if(back){x=-x;y=-y;}
+      if(!back&&Math.abs(x)<.96&&Math.abs(y)<.96)continue;                 // déjà visible à l'écran
+      list.push([flat(e.pos,player.pos),x,y,e]);}
+    list.sort((a,b)=>a[0]-b[0]);
+    for(const [d,x,y,e] of list.slice(0,mode==='coop'?5:6)){
+      let a=EDGE[n];if(!a){a=document.createElement('div');a.className='edgear';a.innerHTML='<i></i>';labels.appendChild(a);EDGE[n]=a;}n++;
+      const m=touch?40:32,hw=W/2-m,hh=H/2-m,px=x*W/2,py=-y*H/2,k=Math.min(hw/Math.max(Math.abs(px),1e-3),hh/Math.max(Math.abs(py),1e-3));
+      const s=d<14?1.15:d<24?.95:.75;                                         // plus grosse quand l'ennemi est proche
+      a.style.display='';a.style.opacity=d<24?'1':'.7';a.classList.toggle('mon',!!e.monster);
+      a.style.transform=`translate(${W/2+px*k}px,${H/2+py*k}px) rotate(${Math.atan2(py,px)}rad) scale(${s})`;}}
+  for(let i=n;i<EDGE.length;i++)if(EDGE[i].style.display!=='none')EDGE[i].style.display='none';}
+
 /* ---------- zone finale : se resserre dans les combats longs ---------- */
 const ZONE_T0=62,ZONE_T1=18,ZONE_MIN=5;let zoneR=R,zoneDmgT=0,zoneWarn=0;
 const zoneMat=addMat(0xb04aff);zoneMat.opacity=.28;const zoneWall=add(new THREE.CylinderGeometry(1,1,5,72,1,true),zoneMat,0,2.5,0);zoneWall.visible=false;
@@ -622,5 +640,5 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   if(state==='menu'){menuA+=dt*.08;camT.set(0,0,0);cam.position.set(Math.sin(menuA)*30,19,Math.cos(menuA)*30);cam.lookAt(0,0,0);}
   else{camT.lerp(player.pos,1-Math.exp(-8*dt));shake=Math.max(0,shake-dt);
     cam.position.set(camT.x+rnd(shake*.6),camT.y+19*camDist,camT.z+12.5*camDist+rnd(shake*.6));cam.lookAt(camT.x,camT.y+.8,camT.z);}
-  renderer.render(scene,cam);}
+  edgeTick();renderer.render(scene,cam);}
 keep(waveGeo,slashGeo,orbGeo,orbMat,arrowGeo,arrowMat,footGeo,blobGeo,blobMat,bushGeo,capGeo,dotGeo);   // formes communes : jamais libérées
