@@ -29,6 +29,29 @@ function genPow(r){if(r<1||(r===1&&Math.random()<.5))return null;const cs=Object
 function applyPow(e){const m=e.mod;for(const k in save.eq){const pw=save.eq[k]&&save.eq[k].pw;if(!pw||pw.c!==e.cls)continue;   // pouvoirs des objets équipés pour cette classe
   if(pw.y==='cd')m.cd[pw.k]*=Math.max(.3,1-pw.v);else if(pw.y==='mul')m[pw.k]*=1+pw.v;else m[pw.k]+=pw.v;}
   m.life=Math.min(m.life,.3);m.whirlHeal=Math.min(m.whirlHeal,.35);m.drain=Math.min(m.drain,.8);for(const k in m.cd)m.cd[k]=Math.max(.45,m.cd[k]);}   // plafonds pour garder l'équilibre
+/* ---------- coffres, garantie et forge ----------
+   Coffre de fin de partie : commun, d'argent ou d'or selon la chance du combat (victoire, éliminations).
+   Garantie : au bout de PITY coffres sans objet légendaire ou mythique, le coffre suivant en contient un.
+   Forge : 3 objets de même rareté → 1 objet de la rareté au-dessus ; amélioration d'un objet avec de l'or (+1 à +5). */
+const CHEST=[{n:'Coffre du temple',c:'#e06a4a'},{n:"Coffre d'argent",c:'#d6e0ee'},{n:"Coffre d'or",c:'#ffc23a'}],PITY=25,UP_MAX=5,FUSE_G=[60,150,400,900];
+const chestTier=l=>l>=1.8?2:l>=1.3?1:0;
+const pityLeft=()=>Math.max(1,PITY-(save.pity||0));
+function rollChest(n,l,lvl){const items=Array.from({length:n},()=>genItem(rollR(l,lvl)));save.pity=(save.pity||0)+1;let forced=false;
+  if(!items.some(x=>x.r>=3)&&save.pity>=PITY){items[0]=genItem(3,items[0].slot);forced=true;}
+  if(items.some(x=>x.r>=3))save.pity=0;return {items,forced};}
+const upCost=it=>Math.round([40,90,200,420,800][it.r]*(1+(it.up||0)*.8));
+function upgradeItem(it){if(!it||(it.up||0)>=UP_MAX||save.gold<upCost(it))return false;save.gold-=upCost(it);it.b=it.b||Object.assign({},it.st);it.up=(it.up||0)+1;
+  for(const k in it.b)it.st[k]=Math.max(1,Math.round(it.b[k]*(1+.12*it.up)));return true;}
+const itPow=it=>Object.values(it.st).reduce((a,b)=>a+b,0);
+function fuseCands(r){return save.bag.filter(x=>x.r===r&&!x.up).sort((a,b)=>itPow(a)-itPow(b));}
+function fuseItems(r){const c=fuseCands(r);if(r>=4||c.length<3||save.gold<FUSE_G[r])return null;save.gold-=FUSE_G[r];
+  for(const x of c.slice(0,3))save.bag.splice(save.bag.indexOf(x),1);const it=genItem(r+1);save.bag.push(it);if(r+1>=3)save.pity=0;return it;}
+/* fenêtre de révélation d'un objet (forge) : lueur et étincelles de la couleur de sa rareté */
+function revealItem(it,title){const r=it.r,col=RAR[r].c;
+  $('#sheet').innerHTML=`<div class="dbox fpop r${r}" style="--rc:${col}"><div class="fglow"></div><h2>${title}</h2><p class="frar" style="color:${col}">${RAR[r].n} !</p>
+    <div class="fcard">${card(it,'')}</div><button class="go" data-feq="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button class="go alt" id="shx">Garder dans le sac</button></div>`;
+  $('#sheet').classList.remove('hide');sfx(['click','coin','kill','lvl','boom'][r]);if(r>=3){sfx('lvl');vib(50);}
+  if(typeof sparks==='function'&&!lootFxOff){const c=$('#sheet .fcard');if(c){const [x,y]=ctr(c);sparks(x,y,col,[8,14,24,40,56][r],[60,80,110,150,190][r]);if(r>=2)lflash(x,y,col,[0,0,.35,.6,.9][r]);}}}
 function genItem(r,slot){slot=slot||pick(Object.keys(SLOTS));const S=SLOTS[slot],q=.9+Math.random()*.2,st={};
   for(const k in S.st)st[k]=Math.max(1,Math.round(S.st[k]*RAR[r].m*q));
   const it={id:uid(),slot,r,st,name:pick(S.names)+' '+pick(SUF[r]),price:Math.round((PRICE[r]||0)*q)},pw=genPow(r);if(pw)it.pw=pw;return it;}
@@ -99,7 +122,7 @@ function gearVal(eq,c){const b={atk:0,hp:0,def:0,spd:0};let pw=0;for(const k in 
 function isRec(it,c=chosen){if(!it||Object.values(save.eq).includes(it))return false;const v=x=>gearVal(Object.assign({},save.eq,{[it.slot]:x}),c),mine=v(it);
   if(mine<=gearVal(save.eq,c)+.5)return false;
   for(const o of save.bag)if(o!==it&&o.slot===it.slot){const ov=v(o);if(ov>mine||(ov===mine&&save.bag.indexOf(o)<save.bag.indexOf(it)))return false;}return true;}
-function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
+function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}${it.up?` <b class="iup">+${it.up}</b>`:''}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 /* ---------- rappel des récompenses de la route des trophées ---------- */
 function roadReady(){const b=save.troBest||0;return CARTES.ROAD.filter(r=>!r.map&&b>=r.t&&!(save.troad||[]).includes(r.t));}
@@ -135,8 +158,17 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     const lv=save.prog[chosen].lvl;
     h+=`<h3>${svg(ICO.gift,'mini')} Chances de butin · ${CLASSES[chosen].name} niv. ${lv}</h3><p class="sum">Plus ta classe monte en niveau, plus les objets légendaires et mythiques tombent souvent. Gagner et éliminer des adversaires les augmente aussi.</p>
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
+  else if(tab==='forge'){const left=pityLeft();
+    h+=`<div class="pity"><b>${svg(ICO.star,'mini')} Garantie légendaire</b><div class="pbar"><i style="width:${Math.round((save.pity||0)/PITY*100)}%"></i></div><small>Objet légendaire garanti dans ${left} coffre${left>1?'s':''} au plus tard</small></div>`;
+    h+=`<h3>${svg(ICO.up,'mini')} Fusion</h3><p class="sum">Fusionne 3 objets de même rareté de ton sac (les moins forts, jamais ceux améliorés) pour obtenir 1 objet de la rareté au-dessus.</p><div class="fuse">`;
+    for(let r=0;r<4;r++){const n=fuseCands(r).length,ok=n>=3&&save.gold>=FUSE_G[r];
+      h+=`<div class="frow"><span class="fr" style="--rc:${RAR[r].c}"><b>3 × ${RAR[r].n}</b><small>${Math.min(n,3)}/3 dans ton sac</small></span><span class="farrow">→</span><span class="fr" style="--rc:${RAR[r+1].c}"><b>1 × ${RAR[r+1].n}</b></span><button data-a="fuse" data-id="${r}" ${ok?'':'disabled'}>${coin(FUSE_G[r])}</button></div>`;}
+    h+=`</div><h3>${svg(ICO.star,'mini')} Amélioration</h3><p class="sum">Renforce un objet équipé avec de l'or : +12 % de statistiques par niveau, jusqu'à +${UP_MAX}.</p><div class="grid">`;
+    let any=false;for(const k in SLOTS){const it=save.eq[k];if(!it)continue;any=true;const mx=(it.up||0)>=UP_MAX;
+      h+=card(it,mx?`<span class="sum">${svg(ICO.check,'mini')} Niveau max</span>`:`<button data-a="upg" data-id="${k}" ${save.gold<upCost(it)?'disabled':''}>${svg(ICO.up,'mini')} +${(it.up||0)+1} · ${coin(upCost(it))}</button>`);}
+    h+=any?'</div>':`</div><div class="empty">${svg(ICO.bag)}<span>Équipe d'abord des objets</span></div>`;}
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
-    h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat.</p>`;}
+    h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat et à la forge.</p>`;}
   else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
     h+=`<div class="notice">Skins : uniquement des apparences. ${APP?'Gagne des cristaux avec la série de connexion et le passe de saison. Les cristaux achetés sur le site sont aussi valables ici avec ton compte.':PAY?(save.acc?'Paiement sécurisé par Stripe.':'<b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.'):'Gagne des cristaux avec la série de connexion et le passe de saison.'}</div>`;
     {const A=adCry(),done=A.n>=AD_CRY.n;
@@ -192,6 +224,8 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
+    case 'fuse':{const it=fuseItems(+id);if(it){persist();renderPanel();revealItem(it,'Fusion réussie !');}return;}
+    case 'upg':{const it=save.eq[id];if(upgradeItem(it)){sfx('coin');toast(`${it.name} +${it.up} !`);}break;}
     case 'pack':buyPack(+id);return;
     case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;

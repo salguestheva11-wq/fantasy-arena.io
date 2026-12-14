@@ -638,3 +638,21 @@ body.chestwait #end .ebar .go{filter:grayscale(.75) brightness(.7)}
 .adcry.done{box-shadow:inset 0 0 0 2px #2f7d4f;opacity:.85}
 .adcry .adi svg{width:34px;height:34px;color:#4fd1ff}.adcry b{display:inline-flex;gap:4px;align-items:center}.adcry .sum{display:block;margin:2px 0 6px}
 .cos .cdesc{display:block;font-size:11px;line-height:1.25;color:var(--mut);margin:-2px 0 4px;text-align:center}
+
+/* ---------- coffres d'argent et d'or, garantie, forge ---------- */
+.chest.t1 .base{filter:grayscale(.9) brightness(1.35) contrast(1.05)}.chest.t1 .lid{filter:grayscale(.9) brightness(1.4) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.chest.t2 .base{filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.15)}.chest.t2 .lid{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.2) drop-shadow(0 0 3px #ffd56a) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.chname{margin:0 0 2px;font-weight:800;font-size:15px;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.cpity{color:#ffd27a!important;font-size:12px}
+.iup{color:#7dffb0;font-size:.95em}
+.pity{background:rgba(255,255,255,.05);border:1px solid rgba(255,194,58,.35);border-radius:12px;padding:10px 12px;margin:6px 0 10px}
+.pity b{display:flex;gap:6px;align-items:center;color:#ffc23a}.pity small{opacity:.8}
+.pbar{height:10px;border-radius:6px;background:rgba(0,0,0,.35);margin:7px 0 5px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ff9a2e,#ffd56a);border-radius:6px}
+.fuse{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.frow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border-radius:12px;padding:8px 10px}
+.fr{display:flex;flex-direction:column;border-left:4px solid var(--rc);padding-left:8px;min-width:0}.fr b{color:var(--rc)}.fr small{opacity:.7;font-size:11px}
+.frow .fr:first-child{flex:1}.farrow{opacity:.6;font-weight:800}.frow button{margin-left:auto;white-space:nowrap}
+.fpop{position:relative;overflow:hidden;text-align:center}.fpop h2{position:relative}.fpop .frar{font-weight:900;font-size:20px;margin:0 0 8px;position:relative;text-shadow:0 0 12px var(--rc)}
+.fpop .fglow{position:absolute;inset:-30%;background:radial-gradient(circle,var(--rc) 0%,transparent 55%);opacity:.35;animation:lspin 6s linear infinite;pointer-events:none}
+.fpop.r3 .fglow,.fpop.r4 .fglow{opacity:.6}.fpop .fcard{position:relative;max-width:260px;margin:0 auto 12px;animation:copen .5s cubic-bezier(.3,1.7,.5,1)}
+.fpop .fcard .ib:empty{display:none}

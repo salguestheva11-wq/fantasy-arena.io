@@ -140,6 +140,7 @@ function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_
   $('#sheet').innerHTML=`<div class="dbox">${pimg?`<div class="sprev${open?'':' lk'}"><img src="${pimg}" alt="Aperçu ${x.n}"><span class="sbadge">${svg(x.ic)}</span></div>`:`<div class="sbig${open?'':' locked'}">${svg(x.ic)}</div>`}<h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}${tryB}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
+  const fq=ev.target.closest('[data-feq]');if(fq){equipItem(fq.dataset.feq);persist();renderPortraits();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();toast('Objet équipé !');return;}
   const tb=ev.target.closest('[data-try]');if(tb){startTrial(tb.dataset.try,tb.dataset.tsp||null);return;}
   if(ev.target.closest('[data-rall]')){claimRoad();$('#sheet').classList.add('hide');return;}
   if(ev.target.closest('[data-rgo]')){$('#sheet').classList.add('hide');openPanel('tro');return;}
@@ -248,7 +249,7 @@ const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
-  const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  const lootLvl=pr.lvl,ct=chestTier(luck),{items,forced}=rollChest(n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;lastXp=xp;lastPr=pr;lastLv=before;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
   save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
@@ -258,8 +259,8 @@ const mapA=CARTES.mapFor(save.troBest);
     <div class="lvline"><span>${esc(player.C.name)}</span><b>niv. ${before}${lv?` → ${pr.lvl}`:''}</b>${lv?'<em>Niveau supérieur !</em>':''}</div>${xpBar(pr)}`;
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice espec">Niveau ${SPEC_L} : choisis ta spécialisation ! <button class="go sm" data-open2="cls">Choisir</button></div>`;
   const best=Math.max(...items.map(i=>i.r));
-  h+=`<div class="chrow"><div class="chest${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
-    <div class="chinfo"><p class="sum" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>
+  h+=`<div class="chrow"><div class="chest t${ct}${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
+    <div class="chinfo"><p class="chname" style="color:${CH.c}">${CH.n}</p><p class="sum" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum cpity">${forced?`${svg(ICO.star,'mini')} Garantie atteinte : un objet légendaire t'attend !`:`${svg(ICO.star,'mini')} Légendaire garanti dans ${pityLeft()} coffre${pityLeft()>1?'s':''}`}</p><p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>
     <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button><div class="grid" style="margin-top:12px">${items.map(it=>`<div class="lootc r${it.r}" style="--rc:${RAR[it.r].c}">${card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`)}<i class="rv"></i></div>`).join('')}</div></div>`;
   $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
   document.body.classList.toggle('chestwait',!!$('#chest'));   // coffre à ouvrir avant de rejouer ou de quitter
