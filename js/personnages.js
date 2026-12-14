@@ -143,11 +143,11 @@ const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',e
 // Décorations de chaque skin sur le modèle 3D : nom seul = couleur d'effet du skin, [nom, couleur] = couleur imposée
 const WTIP={dragon:0xffb030,phenix:0xfff1a0,tengu:0x6a5a9a,akuma:0xff3a20,yomi:0xb07aff};   // couleur de la pointe des ailes
 // Pièces du modèle 3D changées par le skin : cachées, recolorées (lum = lumineuse) ou allongées, pour coller à la description
-const SKIN_MOD={samourai:{hide:['Round_Shield'],katana:{on:'1H_Sword',L:1.75,tsuba:0xd9a93c}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
+const SKIN_MOD={dragon:{hide:['Knight_Helmet']},samourai:{hide:['Round_Shield'],katana:{on:'1H_Sword',L:1.75,tsuba:0xd9a93c}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
   kirin:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
   akuma:{katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragoncrest','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
+const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:['facescarf','orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
@@ -243,16 +243,22 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.TorusGeometry(.34,.03,6,24),mt(0xc0392b),0,.7,0,head).rotation.x=Math.PI/2;},
     plumes:c=>{if(!head)return;const r=put(new THREE.TorusGeometry(.5,.05,6,28),mt(0xffc040),0,.7,0,head);r.rotation.x=Math.PI/2;
       for(let k=0;k<7;k++){const a=(k-3)*.32,col=k%2?0xffd060:0xff6a2a,f=EMB.ell(head,bas(col),Math.sin(a)*.42,1.05-Math.abs(k-3)*.05,Math.cos(a)*.15-.1,.14,.5,.06);f.rotation.z=-a*.8;}},
-    // dragon doré couché sur le casque : crâne, museau, mâchoire, yeux rouges, grandes cornes et crête
-    dragoncrest:c=>{if(!head)return;const G=mt(0xffa41a),D=mt(0xb8620e),E=bas(0xff2a08),g=new THREE.Group();g.position.set(0,1.14,.06);g.scale.setScalar(1.7);head.add(g);
-      EMB.ell(g,G,0,0,0,.42,.3,.5);                                                     // crâne
-      const sn=EMB.ell(g,G,0,-.04,.32,.26,.18,.34);sn.rotation.x=.12;                   // museau
-      EMB.ell(g,D,0,-.12,.3,.22,.08,.3);                                                // mâchoire
-      for(const sd of[-1,1]){put(new THREE.SphereGeometry(.055,8,6),E,.13*sd,.07,.2,g);  // yeux
-        put(new THREE.SphereGeometry(.025,6,5),bas(0x1a0a06),.06*sd,-.0,.48,g);           // naseaux
-        const h=put(new THREE.ConeGeometry(.06,.5,8),mt(0xfff0c0),.13*sd,.2,-.18,g);h.rotation.set(-1.05,0,.32*sd);   // grandes cornes vers l'arrière
-        const h2=put(new THREE.ConeGeometry(.035,.22,6),mt(0xfff0c0),.2*sd,.06,-.05,g);h2.rotation.set(-.9,0,.9*sd);}
-      for(let k=0;k<4;k++){const sp=put(new THREE.ConeGeometry(.035,.14-k*.02,4),D,0,.15-k*.02,-.08-k*.13,g);sp.rotation.x=-.5;}},   // crête
+    // casque en tête de dragon : calotte dorée, museau au-dessus du front (crocs, naseaux, yeux rouges), cornes, crête, joues à nageoires
+    dragonhelm:c=>{if(!head)return;const G=mt(0xf0c040),D=mt(0xb8620e),R=mt(0xb8240e),E=bas(0xff3a10),T=mt(0xfff0c8),g=new THREE.Group();g.position.set(0,0,0);head.add(g);
+      const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),G,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;cap.scale.set(1,1,1.02);
+      const bk=put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),G,0,.58,-.02,g);bk.material.side=THREE.DoubleSide;
+      const sn=EMB.ell(g,G,0,.86,.5,.5,.22,.56);sn.rotation.x=-.08;                       // museau
+      EMB.ell(g,D,0,.77,.62,.42,.1,.36);                                                  // lèvre / dessous du museau
+      for(const sd of[-1,1]){
+        put(new THREE.SphereGeometry(.065,10,8),E,.2*sd,.97,.52,g);                        // yeux
+        const br=put(new THREE.ConeGeometry(.06,.2,5),D,.21*sd,1.04,.47,g);br.rotation.set(-1.2,0,.5*sd);   // arcade
+        put(new THREE.SphereGeometry(.03,6,5),bas(0x1a0a06),.08*sd,.9,.77,g);              // naseaux
+        for(let k=0;k<3;k++){const f=put(new THREE.ConeGeometry(.03,.12,5),T,(.07+k*.1)*sd,.68,.72-k*.07,g);f.rotation.x=Math.PI;}   // crocs
+        const h1=put(new THREE.ConeGeometry(.1,.6,8),T,.27*sd,1.15,-.16,g);h1.rotation.set(-.95,0,.35*sd);   // cornes
+        const h2=put(new THREE.ConeGeometry(.045,.24,6),T,.3*sd,1.24,-.42,g);h2.rotation.set(-1.9,0,.3*sd);
+        const ch=EMB.ell(g,G,.56*sd,.4,.08,.1,.42,.36);ch.rotation.z=.12*sd;              // joues
+        for(let k=0;k<3;k++){const fn=put(new THREE.ConeGeometry(.05,.3-k*.05,4),R,.6*sd,.62-k*.16,-.12-k*.04,g);fn.rotation.set(-1.3,0,-.7*sd);}}   // nageoires
+      for(let k=0;k<5;k++){const sp=put(new THREE.ConeGeometry(.05,.2-k*.02,4),R,0,1.17-k*.09,.22-k*.2,g);sp.rotation.x=-.4-k*.25;}},   // crête
     // ailes de dragon : os dorés et membrane, qui battent comme les autres ailes
     dragonwings:c=>{if(!chest)return;const mem=std(c,{metalness:.1,roughness:.6,side:THREE.DoubleSide});H.mats.push(mem);mem.side=THREE.DoubleSide;
       const bone=mt(0xf0c040),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cyl=new THREE.CylinderGeometry(.025,.035,1,6);
@@ -386,7 +392,7 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
 const SKINS={
   samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Casque kabuto à cornes dorées, armure laquée rouge, katana sans bouclier',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
-  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, dragon sur le casque, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
+  dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, casque tête de dragon, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
   lune:{cls:'mage',n:'Impératrice lunaire',r:2,price:900,d:"Robe bleu nuit, cercle de lune lumineux, orbe d'argent, étoiles",cloth:0x3a4f8a,met:0xdfe8ff,trim:0xbfd4ff,fx:0xcfe0ff,orb:0xe8f0ff},
   phenix:{cls:'mage',n:'Sage du phénix',r:3,price:1500,d:'Ailes de feu, couronne de plumes, orbe solaire, flammes',cloth:0xb32a12,met:0xffc040,trim:0xffe08a,fx:0xff7a2a,orb:0xffb040},
@@ -396,7 +402,7 @@ const SKINS={
   oni:{cls:'assassin',n:'Oni écarlate',r:2,price:900,d:'Tenue rouge sang, cornes de démon et pointes noires',cloth:0x9a1414,met:0x1a1012,trim:0xffb02a,fx:0xff4a2a},
   sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:'Tenue rose et or, cape, pétales de cerisier qui tourbillonnent',cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
   shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure bleu nuit et argent, casque à croissant d'or, cape",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
-  kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure blanche et or, cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xe8c050,trim:0x5fd0ff,fx:0x7fe0ff},
+  kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure blanche et or, cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
   akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure noire et rouge, cornes de démon, ailes sombres et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, talisman jaune sur le front, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
