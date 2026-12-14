@@ -223,7 +223,7 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.BoxGeometry(.035,.16,.012),bas(c),0,0,.003,p);}H.spin=g;},
     scarf:c=>{if(!chest)return;const m=mt(c);const r=put(new THREE.TorusGeometry(.3,.08,8,20),m,0,.58,0,chest);r.rotation.x=Math.PI/2;
       for(const sd of[-1,1]){const t=put(new THREE.BoxGeometry(.12,.6,.03),m,.08*sd,.28,-.32,chest);t.rotation.set(.5,0,.15*sd);}},
-    nose:c=>{if(!head)return;const n=put(new THREE.ConeGeometry(.08,.5,10),mt(0xd9341e),0,.42,.72,head);n.rotation.x=Math.PI/2;},
+    nose:c=>{if(!head)return;const n=put(new THREE.ConeGeometry(.08,.5,10),mt(0xd9341e),0,.22,.68,head);n.rotation.x=Math.PI/2+.18;},   // nez au milieu du visage, sous les yeux, pointe un peu vers le bas
     kabuto:c=>{if(!head)return;const k=put(new THREE.TorusGeometry(.34,.05,6,24,Math.PI),mt(0xe8c050),0,.95,.42,head);k.rotation.set(.2,0,0);
       put(new THREE.SphereGeometry(.07,10,8),bas(c),0,.82,.5,head);},
     petals:c=>{const g=new THREE.Group();g.position.y=1.1;H.root.add(g);const m=bas(c);for(let k=0;k<8;k++){const a=k/8*TAU,p=put(new THREE.CircleGeometry(.08,6),m,Math.cos(a)*(.7+k%2*.25),Math.sin(k*2.3)*.4,Math.sin(a)*(.7+k%2*.25),g);p.rotation.set(k,k*.7,0);p.material.side=THREE.DoubleSide;}H.spin=g;},
@@ -350,8 +350,7 @@ function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicM
       for(let k=-1;k<=1;k++){const g=new THREE.Group();g.position.set(0,.95,-.2);g.rotation.set(-.9,0,k*.5);rig.add(g);add(new THREE.ConeGeometry(.11,.7,10),P.mk(0xf2a24a),0,.35,0,g);add(new THREE.ConeGeometry(.06,.18,8),P.mk(0xfaf6f0),0,.72,0,g);}break;}
     case 'ombre':{add(new THREE.BoxGeometry(.34,.12,.08),P.mk(0x0e0d14),0,2.02,.15,rig);if(P.bw)for(const ch of P.bw.children)ch.material=fxm;
       for(const sh of P.shs){const sp=add(new THREE.ConeGeometry(.04,.18,5),P.met,0,.12,0,sh);}break;}
-    case 'tengu':{wing(P.mk(0x111118),1.15,.75);const no=add(new THREE.ConeGeometry(.045,.3,8),P.mk(0xd9341e),0,2.1,.32,rig);no.rotation.x=Math.PI/2;
-      add(new THREE.BoxGeometry(.3,.12,.06),P.mk(0xd9341e),0,2.14,.18,rig);if(P.bw&&P.bw.children[0])P.bw.children[0].material=gold;break;}}
+    case 'tengu':{wing(P.mk(0x111118),1.15,.75);if(P.bw&&P.bw.children[0])P.bw.children[0].material=gold;break;}}   // un seul nez : celui posé sur le visage du vrai modèle
   if(S.fx&&H.specCol==null){H.specCol=S.fx;H.specRate=.12;}}
 const MON={imp:{n:'Squelette',hp:70,speed:6,dmg:9,range:1.6,cd:1.1,scale:.8,col:0x6a2a8a},
   brute:{n:'Squelette guerrier',hp:180,speed:4.3,dmg:17,range:2,cd:1.6,scale:1.25,col:0x8a3a2a},
