@@ -127,7 +127,7 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
     const l=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),glowM(0xffa04a));l.scale.y=1.3;g.add(l);rbox(g,.3,.06,.3,dark,0,.36,0);rbox(g,.3,.06,.3,dark,0,-.36,0);
     rglow(g,0xff9a4a,1.8,0,0,0,.5);if(!LOWGFX){const pl=new THREE.PointLight(0xff9a4a,.55,6);g.add(pl);}}
   // socles des classes (figurines)
-  Object.keys(CLASSES).forEach((c,i,a)=>{const x=(i-(a.length-1)/2)*1.6,g=ract(sc,'cls:'+c,x,0,3.5,1.25,{n:CLASSES[c].name});g.rotation.y=-x*.06;
+  Object.keys(CLASSES).forEach((c,i,a)=>{const x=(i-(a.length-1)/2)*1.6,g=ract(sc,'cls:'+c,x,0,3.5,0,{n:CLASSES[c].name});ROOM.lbls[ROOM.lbls.length-1].off.set(0,0,.62);g.rotation.y=-x*.06;
     rcyl(g,.48,.55,.34,stone,0,.17,0,20);const r=new THREE.Mesh(new THREE.TorusGeometry(.5,.03,6,32),glowM(0x4fd1ff,.9));r.rotation.x=Math.PI/2;r.position.y=.35;g.add(r);g.userData.ring=r;
     g.userData.ap=[x,2.65];RCOL.push([x,3.5,.55]);});
   // marque au sol là où l'on a touché
@@ -193,7 +193,7 @@ function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
   // icônes au-dessus des objets ; le nom n'apparaît que quand le héros est tout près
   const v=new THREE.Vector3();for(const L of R.lbls){L.g.updateMatrixWorld();v.copy(L.off).applyMatrix4(L.g.matrixWorld).project(cam);
     const fig=L.act.startsWith('cls:'),vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(!fig||L.act===near||L.el.classList.contains('lock'));
-    L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,-100%)`;
+    L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${fig?'4px':'-100%'})`;   // figurines : nom sous le socle
     L.el.classList.toggle('near',L.act===near);}}
 /* appelé par la boucle du jeu au menu : dessine la chambre à la place de l'arène */
 function roomRender(dt){if(!roomWanted()||$('#menu').classList.contains('hide'))return false;if(!ROOM.built)roomBuild();roomTick(dt);renderer.render(ROOM.sc,ROOM.cam);return true;}
@@ -232,6 +232,10 @@ addEventListener('keydown',ev=>{if(!roomActive()||ev.target.closest&&ev.target.c
   else if(k==='enter'||k===' '||k==='e'){const a=roomNear();if(a){ev.preventDefault();roomFace(a);roomAct(a);}}});
 addEventListener('keyup',ev=>{delete ROOM.keys[ev.key.toLowerCase()];});
 addEventListener('blur',()=>{ROOM.keys={};});
+/* menu déroulant à droite (les boutons Passe, Boutique, Son…) */
+const rmenuSet=on=>{$('#menu').classList.toggle('mopen',on);if(!on&&roomWanted())$('#info').classList.add('hide');$('#rmenu').setAttribute('aria-expanded',on);};
+$('#rmenu').addEventListener('click',ev=>{ev.stopPropagation();audioOn();sfx('click');rmenuSet(!$('#menu').classList.contains('mopen'));});
+document.addEventListener('click',ev=>{if(!$('#menu').classList.contains('mopen'))return;const t=ev.target;if(t.closest('#info'))return;if(t.closest('.tiles')&&t.closest('#infob'))return;if(!t.closest('#rmenu'))rmenuSet(false);});
 /* bouton « Menu simple » / « Chambre 3D » */
 function roomSync(){const on=roomWanted();$('#menu').classList.toggle('room',on);const b=$('#roomt');if(b)b.innerHTML=on?`${svg(ICO.chart)}Menu simple`:`${svg(ICO.crown)}Chambre 3D`;}
 $('#roomt').addEventListener('click',()=>{save.room=!roomWanted();persist();roomSync();sfx('click');});

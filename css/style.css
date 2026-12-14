@@ -691,7 +691,28 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 .rlbl .bdg{position:absolute;top:22px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e53935;border:2px solid #fff;font-size:12px;line-height:16px;font-weight:800;text-align:center}
 .rlbl .bdg:empty{display:none}
 .rlbl.fig i{width:30px;height:30px;border-width:2px;background:rgba(20,20,40,.9);animation:none;box-shadow:none}.rlbl.fig i svg{width:16px;height:16px}
-.rlbl.fig:not(.lock) i{display:none}.rlbl.fig .nm{font-size:12px}
+.rlbl.fig:not(.lock) i{display:none}.rlbl.fig .nm{font-size:12px;order:0;transform:translateY(4px) scale(.8)}.rlbl.fig.near .nm{transform:none}
 @keyframes rbob{50%{transform:translateY(-5px)}}
 @media (max-height:500px){.rlbl i{width:38px;height:38px}.rlbl i svg{width:20px;height:20px}.rlbl.big i{width:50px;height:50px}.rlbl.big i svg{width:26px;height:26px}.rlbl .nm{font-size:12px}}
 #menu.room .mtop,#menu.room .tiles{pointer-events:none}#menu.room .mtop>*,#menu.room .tiles>*{pointer-events:auto}
+/* chambre : menu déroulant à droite à la place de la rangée d'icônes du bas */
+#rmenu{display:none}
+#menu.room #rmenu{display:grid;place-items:center;position:fixed;right:max(12px,env(safe-area-inset-right));top:max(54px,calc(env(safe-area-inset-top) + 48px));width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(#4a3a8a,#2a1f5a);border:2px solid rgba(190,160,255,.7);box-shadow:0 3px 0 rgba(0,0,0,.35);color:#fff;z-index:4}
+#rmenu svg{width:24px;height:24px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round}
+#menu.room.mopen #rmenu{background:linear-gradient(#ffd55a,#d38a12);border-color:#fff3c0}
+#menu.room .tiles{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(104px,calc(env(safe-area-inset-top) + 98px));margin:0;display:flex;flex-direction:column;gap:4px;
+  padding:6px;border-radius:14px;background:rgba(14,12,36,.94);border:2px solid rgba(160,130,255,.5);box-shadow:0 8px 24px rgba(0,0,0,.5);max-height:calc(100vh - 120px);overflow:auto;
+  opacity:0;transform:translateY(-8px) scale(.96);transform-origin:top right;pointer-events:none!important;transition:opacity .18s,transform .18s;z-index:4}
+#menu.room.mopen .tiles{opacity:1;transform:none;pointer-events:auto!important}
+#menu.room.mopen .tiles>*{pointer-events:auto}
+#menu.room:not(.mopen) .tiles>*{pointer-events:none}
+#menu.room .tiles .tile{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:0;padding:4px 12px 4px 4px;font-size:13px;background:none;box-shadow:none;border-radius:10px;width:auto;text-align:left}
+#menu.room .tiles .tile:hover{background:rgba(255,255,255,.08)}
+#menu.room .tiles .tile svg{width:32px;height:32px;padding:6px;flex:none}
+#menu.room .tiles .tile br{display:none}
+#menu.room #info{position:fixed;right:max(170px,calc(env(safe-area-inset-right) + 170px));top:max(104px,calc(env(safe-area-inset-top) + 98px));width:min(360px,calc(100vw - 200px));z-index:4;max-height:calc(100vh - 120px);overflow:auto}
+@media (max-height:500px){#menu.room .tiles .tile{font-size:12px;padding:2px 10px 2px 2px}#menu.room .tiles .tile svg{width:28px;height:28px;padding:5px}#menu.room .tiles{gap:1px;padding:4px}}
+/* pages : sans le compteur de trophées, or et diamants plus petits */
+.phead #ptro{display:none}
+.phead .wallet{gap:5px}.phead .wallet .cur{font-size:12px;padding:3px 8px}.phead .wallet .cur::before{width:12px;height:12px;margin-right:4px}
