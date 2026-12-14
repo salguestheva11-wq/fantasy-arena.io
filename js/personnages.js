@@ -143,15 +143,15 @@ const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',e
 // Décorations de chaque skin sur le modèle 3D : nom seul = couleur d'effet du skin, [nom, couleur] = couleur imposée
 const WTIP={dragon:0xffb030,phenix:0xfff1a0,tengu:0x6a5a9a,akuma:0xff3a20,yomi:0xb07aff};   // couleur de la pointe des ailes
 // Pièces du modèle 3D changées par le skin : cachées, recolorées (lum = lumineuse) ou allongées, pour coller à la description
-const SKIN_MOD={dragon:{hide:['Knight_Helmet']},samourai:{hide:['Round_Shield'],katana:{on:'1H_Sword',L:1.75,tsuba:0xd9a93c}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
+const SKIN_MOD={dragon:{hide:['Knight_Helmet']},samourai:{hide:['Round_Shield','Knight_Helmet','Knight_Cape'],katana:{on:'1H_Sword',L:1.75,tsuba:0xd9a93c}},jade:{hide:['Knight_Helmet'],tint:{'1H_Sword':[0x9fffd6,1]},len:{'1H_Sword':1.25},glow:{'1H_Sword':0x5fffb0}},
   onmyoji:{hide:['Mage_Hat']},phenix:{hide:['Mage_Hat']},ombre:{tint:{'2H_Crossbow':[0x8a4ae0]}},tengu:{tint:{'2H_Crossbow':[0xf0c040]}},
-  kirin:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
-  akuma:{katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
-const SKIN_EMB={samourai:['kabuto',['cape',0x6a0f0c]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
+  kirin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050,lum:0xbff4ff,glow:0x7fe0ff}},shogun:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0xe8c050}},
+  akuma:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword',L:1.95,tsuba:0x9a1010,blade:0x2a2228,glow:0xff4a1a}},jiangshi:{},faucheuse:{}};
+const SKIN_EMB={samourai:[['yoroi',{p:0xa3201b,l:0xe8c050,crest:'kuwagata'}]],jade:['jadecrown','glow',['cape',0x0f3d2c]],dragon:['dragonhelm','flames',['dragonwings',0x9a1410],['cape',0x5a0a0a]],
   onmyoji:['talismans','eboshi'],lune:['moon','circlet','orbit'],phenix:['wings','flames','orbit','plumes'],
   kitsune:['ears',['tails',0xf6efe6]],ombre:[['facescarf',0x1a181f],'orbit'],tengu:[['wings',0x15121c],'glow'],
   spectre:['glow','orbit',['scarf',0xdff4ff]],oni:['horns','spikes'],sakura:['petals',['cape',0x6a1f3a],'circlet'],
-  shogun:['kabuto',['cape',0x10182e]],kirin:['horns','glow','circlet'],akuma:['horns','flames',['wings',0x1a0a0a]],
+  shogun:[['yoroi',{p:0x1c2a4a,l:0xc8d2e4,crest:'moon'}]],kirin:[['yoroi',{p:0xf4f1ea,l:0xe8c050,crest:'kirin'}],'glow'],akuma:[['yoroi',{p:0x1a1218,l:0xb01010,crest:'oni'}],'flames',['wings',0x1a0a0a]],
   faucheuse:['glow',['scarf',0x2a2a30],'spikes'],jiangshi:['talisman','circlet'],yomi:['moon','orbit',['wings',0x2a1440]]};
 /* Recolore la texture « palette » du modèle : les tissus prennent la couleur principale, le doré la couleur
    d'ornement, le métal est légèrement teinté. La peau, le cuir et le bois ne changent pas. Résultat mis en cache. */
@@ -285,6 +285,36 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       put(new THREE.CylinderGeometry(.4,.37,.13,20,1,true),G,0,0,0,cr).material.side=THREE.DoubleSide;
       for(let k=0;k<7;k++){const a=k/7*TAU,big=k%2===0;put(new THREE.ConeGeometry(big?.07:.05,big?.26:.17,5),G,Math.sin(a)*.38,.14+(big?.05:0),Math.cos(a)*.38,cr);
         if(big)put(new THREE.OctahedronGeometry(.055),J,Math.sin(a)*.405,.02,Math.cos(a)*.405,cr);}},
+    // armure de samouraï : kabuto (bol, visière, couvre-nuque à lamelles, rabats, cimier), épaulières sode, jupe kusazuri et ceinture
+    yoroi:o=>{const lac=c=>{const m=std(c,{metalness:.25,roughness:.38});H.mats.push(m);return m;},P=lac(o.p),L=lac(o.l),Gd=mt(0xe8c050),
+      bx=(g,m,w,h,d,x,y,z,rx,ry,rz)=>{const b=put(new THREE.BoxGeometry(w,h,d),m,x,y,z,g);b.rotation.order='YXZ';b.rotation.set(rx||0,ry||0,rz||0);return b;};
+      if(head){const g=new THREE.Group();head.add(g);
+        const bowl=put(new THREE.SphereGeometry(.63,24,12,0,TAU,0,Math.PI*.45),P,0,.6,0,g);bowl.material.side=THREE.DoubleSide;
+        for(let k=0;k<8;k++){const a=k/8*TAU,r=put(new THREE.TorusGeometry(.63,.012,4,20,Math.PI*.45),Gd,0,.6,0,g);r.rotation.set(0,a,Math.PI/2);}   // nervures du bol
+        put(new THREE.CylinderGeometry(.72,.72,.035,20,1,false,-Math.PI*.42,Math.PI*.84),P,0,.74,0,g);                              // visière
+        for(let i=0;i<3;i++){const y=.66-i*.15,r0=.64+i*.06;
+          put(new THREE.CylinderGeometry(r0,r0+.07,.15,22,1,true,Math.PI*.32,Math.PI*1.36),P,0,y,-.02,g).material.side=THREE.DoubleSide;   // couvre-nuque
+          put(new THREE.CylinderGeometry(r0+.075,r0+.075,.028,22,1,true,Math.PI*.32,Math.PI*1.36),L,0,y-.075,-.02,g).material.side=THREE.DoubleSide;}
+        for(const sd of[-1,1])bx(g,P,.05,.26,.26,.62*sd,.64,.34,0,.7*sd,0);                                                          // rabats fukigaeshi
+        put(new THREE.SphereGeometry(.06,10,8),Gd,0,.8,.66,g);                                                                       // attache du cimier
+        if(o.crest==='kuwagata')for(const sd of[-1,1])bx(g,Gd,.07,.62,.025,.16*sd,1.08,.64,-.15,0,-.38*sd);
+        if(o.crest==='moon'){const m=put(new THREE.TorusGeometry(.34,.05,6,28,Math.PI),Gd,0,1.13,.64,g);m.rotation.z=Math.PI;}
+        if(o.crest==='kirin'){for(const sd of[-1,1]){const h=put(new THREE.ConeGeometry(.06,.5,6),Gd,.12*sd,1.02,.5,g);h.rotation.set(-.6,0,-.25*sd);
+            const h2=put(new THREE.ConeGeometry(.035,.2,5),Gd,.17*sd,1.06,.42,g);h2.rotation.set(-.2,0,-.9*sd);}
+          put(new THREE.OctahedronGeometry(.07),bas(0x7fe0ff),0,.84,.69,g);}
+        if(o.crest==='oni')for(const sd of[-1,1]){const h=put(new THREE.ConeGeometry(.1,.62,8),L,.42*sd,1.06,.2,g);h.rotation.set(-.25,0,-.6*sd);
+          put(new THREE.ConeGeometry(.06,.16,6),Gd,.62*sd,1.32,.12,g).rotation.set(-.25,0,-.6*sd);}
+        mergeGroup(g);}
+      if(chest){const g=new THREE.Group();chest.add(g);
+        for(const sd of[-1,1])for(let k=0;k<3;k++){const x=(.47+k*.025)*sd,y=.24-k*.13;
+          bx(g,P,.05,.12,.34,x,y,0,0,0,.2*sd);bx(g,L,.055,.022,.35,x+.005*sd,y-.065,0,0,0,.2*sd);}                                    // épaulières sode
+        for(let k=0;k<3;k++)bx(g,L,.5-k*.04,.025,.03,0,-.02-k*.11,.37);                                                             // laçage du plastron
+        mergeGroup(g);}
+      const hp=bone('hips');if(hp){const g=new THREE.Group();hp.add(g);
+        put(new THREE.CylinderGeometry(.43,.43,.08,22,1,true),L,0,.2,0,g).material.side=THREE.DoubleSide;                          // ceinture
+        for(const a of[-2.6,-1.55,-.5,.5,1.55,2.6])for(let k=0;k<3;k++){const R=.44+k*.03,sx=Math.sin(a),cz=Math.cos(a);
+          bx(g,P,.3,.12,.04,sx*R,.1-k*.13,cz*R,.18,a,0);bx(g,L,.31,.022,.045,sx*(R+.012),.04-k*.13,cz*(R+.012),.18,a,0);}           // jupe kusazuri
+        mergeGroup(g);}},
     kabuto:c=>{if(!head)return;const k=put(new THREE.TorusGeometry(.34,.05,6,24,Math.PI),mt(0xe8c050),0,.95,.42,head);k.rotation.set(.2,0,0);
       put(new THREE.SphereGeometry(.07,10,8),bas(c),0,.82,.5,head);},
     petals:c=>{const g=new THREE.Group();g.position.y=1.1;H.root.add(g);const m=bas(c);for(let k=0;k<8;k++){const a=k/8*TAU,p=put(new THREE.CircleGeometry(.08,6),m,Math.cos(a)*(.7+k%2*.25),Math.sin(k*2.3)*.4,Math.sin(a)*(.7+k%2*.25),g);p.rotation.set(k,k*.7,0);p.material.side=THREE.DoubleSide;}H.spin=g;},
@@ -390,7 +420,7 @@ function dress(H,cls,look,P){const t=look.tier||0,L=look.spec&&t>=3?SPEC_LOOK[lo
   H.specCol=L?L.fx:null;H.specRate=t>=4?.3:.14;}
 /* ---------- skins de classe (achat en cristaux) ---------- */
 const SKINS={
-  samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Casque kabuto à cornes dorées, armure laquée rouge, katana sans bouclier',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
+  samourai:{cls:'guerrier',n:'Samouraï écarlate',r:1,price:500,d:'Armure de samouraï laquée rouge, kabuto à cornes dorées, katana',cloth:0xa3201b,met:0x9a1c16,trim:0xd9a93c,metS:.9},
   jade:{cls:'guerrier',n:'Général de jade',r:2,price:900,d:'Armure de jade, lame de jade lumineuse, couronne et longue cape',cloth:0x1f6b4f,met:0x3fbf8f,trim:0xe8c860,fx:0x5fe0a0},
   dragon:{cls:'guerrier',n:"Dragon d'or",r:3,price:1500,d:"Armure d'or, casque tête de dragon, ailes de dragon, braises",cloth:0x8a1010,met:0xf0c040,trim:0xff6a2a,fx:0xffa030},
   onmyoji:{cls:'mage',n:'Onmyōji',r:1,price:500,d:'Robe blanche, haut chapeau noir, talismans de papier en orbite',cloth:0xf4f1ea,met:0x1a1a22,trim:0xc0392b},
@@ -401,9 +431,9 @@ const SKINS={
   spectre:{cls:'assassin',n:'Spectre pâle',r:1,price:500,d:'Tenue blanche de fantôme, foulard flottant, lueurs bleutées en orbite',cloth:0xe8eef6,met:0x7a8ca8,trim:0x9fe6ff,fx:0x9fe6ff},
   oni:{cls:'assassin',n:'Oni écarlate',r:2,price:900,d:'Tenue rouge sang, cornes de démon et pointes noires',cloth:0x9a1414,met:0x1a1012,trim:0xffb02a,fx:0xff4a2a},
   sakura:{cls:'assassin',n:'Lame de sakura',r:3,price:1500,d:'Tenue rose et or, cape, pétales de cerisier qui tourbillonnent',cloth:0xf08ab0,met:0xf0c040,trim:0xffe08a,fx:0xffb0d0},
-  shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure bleu nuit et argent, casque à croissant d'or, cape",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
-  kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure blanche et or, cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
-  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure noire et rouge, cornes de démon, ailes sombres et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
+  shogun:{cls:'ronin',n:"Shogun d'acier",r:1,price:500,d:"Armure de samouraï bleu nuit à lacets d'argent, kabuto au croissant d'or, katana",cloth:0x1c2a4a,met:0xb8c4d8,trim:0xe8c050,metS:.4},
+  kirin:{cls:'ronin',n:'Kirin céleste',r:2,price:900,d:"Armure de samouraï blanche et or, kabuto à cornes de kirin, lame lumineuse",cloth:0xf2efe6,met:0xf6f3ec,metS:.35,trim:0xe8c050,fx:0x7fe0ff},
+  akuma:{cls:'ronin',n:'Akuma',r:3,price:1500,d:'Armure de samouraï noire et rouge, kabuto à cornes de démon, ailes sombres et flammes',cloth:0x16101a,met:0x9a1010,trim:0xff4a1a,fx:0xff5a1a},
   faucheuse:{cls:'necro',n:'Faucheuse',r:1,price:500,d:"Robe noire, foulard d'ombre, lueur d'os",cloth:0x1a1a20,met:0x26262e,trim:0xe8e2d0,fx:0xe8e2d0,metS:.3},
   jiangshi:{cls:'necro',n:'Jiangshi',r:2,price:900,d:'Robe de mandarin bleue, talisman jaune sur le front, couronne',cloth:0x203a6a,met:0x2a1a1a,trim:0xe8c050,fx:0xf2e2a0},
   yomi:{cls:'necro',n:'Roi de Yomi',r:3,price:1500,d:"Robe violette, cercle spectral, âmes vertes en orbite, ailes d'ombre",cloth:0x4a1a6a,met:0x2a2030,trim:0x5dff7a,fx:0x5dff7a},
