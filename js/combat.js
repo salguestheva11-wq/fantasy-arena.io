@@ -367,7 +367,8 @@ function playerInput(){const e=player;
   else if(aimOv){e.aim.set(e.pos.x+aimOv.x*aimOv.d,0,e.pos.z+aimOv.z*aimOv.d);}
   else if(locked&&!locked.dead){e.aim.copy(locked.pos);}
   else if(!touch&&mouse.has){ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hitP))e.aim.copy(hitP);}
-  else{let best=null,bd=MELEE.includes(e.cls)?7.5:Math.max(16,aimShape(e,'atk').len+3);   // visée auto : jusqu'à la portée réelle de l'attaquefor(const o of ents)if(o.team!==e.team&&!o.dead&&!hiddenFrom(o,e)){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
+  else{let best=null,bd=MELEE.includes(e.cls)?7.5:Math.max(16,aimShape(e,'atk').len+3);   // visée auto : jusqu'à la portée réelle de l'attaque
+    for(const o of ents)if(o.team!==e.team&&!o.dead&&!hiddenFrom(o,e)){const d=flat(o.pos,e.pos);if(d<bd){bd=d;best=o;}}
     if(best)e.aim.copy(best.pos);else{const f=e.mv.lengthSq()>.01?Math.atan2(e.mv.x,e.mv.z):e.face;e.aim.set(e.pos.x+Math.sin(f)*8,0,e.pos.z+Math.cos(f)*8);}}
   if(atkHeld)cast(e,'atk');aimTick();}
 
