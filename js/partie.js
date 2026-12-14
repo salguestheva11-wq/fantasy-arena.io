@@ -14,7 +14,7 @@ function openCharBuy(c){const C=CLASSES[c],P=C.paid,own=owns(c),img=portraitOf(c
   const sk=['atk','s1','s2'].map(k=>`<li>${svg(ICON[C[k].icon])}<span><b>${k==='atk'?'Attaque':C[k].name}</b></span></li>`).join('');
   const base=CLASSES.guerrier,cmp=(v,ref,u='')=>`${v}${u}${v>ref?` <span style="color:#6dff9a">▲</span>`:''}`;
   const act=own?`<p class="bigtxt">${svg(ICO.check,'mini')} Débloqué</p><button class="go" data-cbuy="${c}" data-cur="play">Choisir</button>`
-    :`<div class="row"><button class="go" data-cbuy="${c}" data-cur="cry" ${save.cry<P.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${P.cry} cristaux</button><button class="go alt2" data-cbuy="${c}" data-cur="gold" ${save.gold<P.gold?'disabled':''}>${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')} or</button></div><p class="sum">Tu as ${svg(ICO.gem,'mini')} ${save.cry} et ${svg(ICO.coin,'mini')} ${save.gold.toLocaleString('fr-FR')}.</p>`;
+    :`<div class="row"><button class="go" data-cbuy="${c}" data-cur="cry" ${save.cry<P.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${P.cry} cristaux</button><button class="go alt2" data-cbuy="${c}" data-cur="gold" ${save.gold<P.gold?'disabled':''}>${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')} or</button></div><button class="go alt2" data-try="${c}">${svg(ICO.play,'mini')} Essayer gratuitement</button><p class="sum">Tu as ${svg(ICO.gem,'mini')} ${save.cry} et ${svg(ICO.coin,'mini')} ${save.gold.toLocaleString('fr-FR')}.</p>`;
   $('#sheet').innerHTML=`<div class="dbox">${img?`<div class="sprev big" style="--rc:#b070ff"><img src="${img}" alt="${C.name}"></div>`:''}<h2>${C.name}</h2><p class="sum">${C.desc}</p>
     <ul class="bon"><li>${svg(ICO.heart)}<span>Vie ${cmp(C.hp,base.hp)}</span></li><li>${svg(ICO.boot)}<span>Vitesse ${cmp(C.speed,base.speed)}</span></li>${sk}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
@@ -30,10 +30,12 @@ function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.
 function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
   const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>`
     :pr.spec?`<button class="go" data-sp="${id}" data-c="${c}" ${save.gold<RESPEC?'disabled':''}>Changer · ${svg(ICO.coin,'mini')} ${RESPEC}</button>`:`<button class="go" data-sp="${id}" data-c="${c}">Choisir</button>`;
+  const tryB=on?'':`<button class="go alt2" data-try="${c}" data-tsp="${id}">${svg(ICO.play,'mini')} Essayer cette voie</button>`;
   const pimg=portraitOf(c,{tier:3,spec:id});
-  $('#sheet').innerHTML=`<div class="dbox">${pimg?`<div class="sprev${open?'':' lk'}"><img src="${pimg}" alt="Aperçu ${x.n}"><span class="sbadge">${svg(x.ic)}</span></div>`:`<div class="sbig${open?'':' locked'}">${svg(x.ic)}</div>`}<h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').innerHTML=`<div class="dbox">${pimg?`<div class="sprev${open?'':' lk'}"><img src="${pimg}" alt="Aperçu ${x.n}"><span class="sbadge">${svg(x.ic)}</span></div>`:`<div class="sbig${open?'':' locked'}">${svg(x.ic)}</div>`}<h2>${x.n}</h2><p class="sum">${CLASSES[c].name}</p><ul class="bon">${x.d.map(t=>`<li>${svg(ICO.up)}<span>${t}</span></li>`).join('')}</ul>${act}${tryB}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
+  const tb=ev.target.closest('[data-try]');if(tb){startTrial(tb.dataset.try,tb.dataset.tsp||null);return;}
   const sb=ev.target.closest('[data-skb],[data-skq]');if(sb){if(sb.disabled)return;const id=sb.dataset.skb||sb.dataset.skq,k=SKINS[id];
     if(sb.dataset.skb){if(save.cry<k.price||save.cos.owned.includes(id))return;save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');toast(`Skin ${k.n} débloqué et équipé !`);}
     else{save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');}
@@ -51,7 +53,8 @@ function setupHud(m){const C=player.C;
   for(const k of['#b-lock','#b-dodge','#b-s1','#b-s2'])$(k+' .k').style.display=touch?'none':'';
   scoreSig='';camT.copy(player.pos);atkHeld=false;aimSt=null;aimOv=null;
   ['#menu','#end'].forEach(x=>$(x).classList.add('hide'));['#hud','#pad'].forEach(x=>$(x).classList.remove('hide'));
-  $('#top').classList.toggle('hide',m==='tuto');$('#tuto').classList.toggle('hide',m!=='tuto');$('#tskip').classList.toggle('hide',m!=='tuto');
+  const tt=m==='tuto'||m==='train';$('#top').classList.toggle('hide',tt);$('#tuto').classList.toggle('hide',!tt);$('#tskip').classList.toggle('hide',!tt);
+  $('#tskip').textContent=m==='train'?'Quitter l\'entraînement':'Passer le tutoriel';
   if(touch)$('#joy').classList.remove('hide');}
 /* Téléphone (version web) : le combat se joue à l'horizontale. Plein écran + verrouillage en paysage quand le navigateur
    l'accepte (Android) ; sinon un écran « Tourne ton téléphone » couvre le jeu et le met en pause (voir loop). */
@@ -62,9 +65,19 @@ function goLandscape(){if(!touch||window.Capacitor||window.FA_CG)return;   // Cr
 let rotOn=false;
 function rotCheck(){const on=touch&&state==='play'&&innerHeight>innerWidth*1.05;if(on===rotOn)return;rotOn=on;$('#rot').classList.toggle('hide',!on);if(on)atkHeld=false;}
 addEventListener('resize',rotCheck);addEventListener('orientationchange',()=>setTimeout(rotCheck,250));
+/* ---------- terrain d'entraînement : essayer un personnage payant ou une voie avant de l'acheter ----------
+   Le héros est prêté (niveau 15 pour une voie, sinon niveau 10 ou le sien s'il est plus haut), sans équipement.
+   Deux mannequins et quelques squelettes faibles servent de cibles. Aucune récompense, aucune quête. */
+let trial=null,trainT=0;
+function startTrial(c,sp){trial={c,sp};$('#sheet').classList.add('hide');$('#panel').classList.add('hide');start('train');}
+function exitTrial(){const t=trial;$('#tuto').classList.remove('mini');clearEnts();player=null;state='menu';['#hud','#pad','#joy','#tuto','#tskip'].forEach(x=>$(x).classList.add('hide'));
+  $('#menu').classList.remove('hide');wallet();renderCards();if(t){if(t.sp)openSheet(t.c,t.sp);else openCharBuy(t.c);}}
+function trainTick(dt){if(ents.filter(e=>e.monster&&!e.summon&&!e.dead).length>=3)return;trainT-=dt;if(trainT>0)return;trainT=2.5;
+  const e=makeEnt('monstre','Squelette',false,0,'mon','imp');e.atkM=.35;const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*11,0,Math.sin(a)*11));ents.push(e);
+  e.lbl.querySelector('b').textContent='Squelette';burst(e.pos,0x9a4aff,18,5,1,.8,.6);}
 function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
-  const pr=save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
-  const sk=cosOf(save.cos.skin);player=makeEnt(chosen,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,myLook(chosen));applyStats(player,pr.lvl,pr.spec,bonus());applyCos(player);ents=[player];
+  const tr=m==='train'&&trial,pc=tr?trial.c:chosen,pr=tr?{lvl:trial.sp?Math.max(SPEC_L,save.prog[pc].lvl):Math.max(10,save.prog[pc].lvl),spec:trial.sp}:save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
+  const sk=tr?null:cosOf(save.cos.skin);player=makeEnt(pc,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,tr?{tier:tierOf(pr.lvl,pr.spec),spec:pr.spec}:myLook(chosen));applyStats(player,pr.lvl,pr.spec,tr?null:bonus());if(!tr)applyCos(player);ents=[player];
   if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
     for(const [c,n,col] of [[others[0],'Ryu',0xa8322a],[others[1],'Mei',0x2e7d5b],[pick(Object.keys(CLASSES)),'Kaito',0x7a3d9a]]){
       const l=Math.max(1,Math.min(MAXL,pr.lvl+Math.round(rnd(2)))),bs=l>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,n,null,null,{tier:tierOf(l,bs),spec:bs,skinId:botSkin(c)});applyStats(e,l,bs);
@@ -72,13 +85,15 @@ function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?
     ents.forEach((e,i)=>{spawn(e,i);e.lives=LIVES;e.out=false;});}
   else if(m==='coop'){for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
     ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,3)));coop={wave:0,cleared:0,pause:2.5,queue:[],spawnT:0};banner('Prépare-toi : les monstres arrivent !',2.5);}
+  else if(m==='train'){for(const x of[-3.2,3.2]){const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=d.hp=2000;ents.push(d);place(d,new V3(x,0,-3));}
+    place(player,new V3(0,0,5));trainT=1.5;}
   else{const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=600;ents.push(d);place(player,new V3(0,0,6));place(d,new V3(0,0,-3));tuto={i:0,c:0,dist:0,done:false};}
   for(const e of ents)e.lbl.querySelector('b').textContent=e.dummy?'Mannequin':`${e.name} · niv. ${e.lvl}`;
   ents.forEach(e=>e.ghost=0);healsReset(m!=='tuto');
   setupHud(m);
-  matchT=MATCH;  state='play';if(m==='tuto')showTuto();score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
+  matchT=MATCH;  state='play';if(m==='tuto')showTuto();if(m==='train'){const sp=trial.sp?specOf(trial.c,trial.sp):null;showTuto(`Entraînement : ${sp?sp.n:CLASSES[trial.c].name}`);$('#tuto').classList.remove('mini');$('#tuto').insertAdjacentHTML('beforeend','<small>Essaie l\'attaque, les 2 compétences et l\'esquive</small>');setTimeout(()=>{if(mode==='train')$('#tuto').classList.add('mini');},4000);}score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
 let matchStart=0,lastGold=0;
-function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';atkHeld=false;
+function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')return;state='end';atkHeld=false;
   const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck,troGain=null;
   const row=(pos,name,sub,right,me,out)=>{const li=document.createElement('li');li.className=(me?'me':'')+(out?' out':'');
     li.innerHTML=`<span class="medal m${pos}">${pos}</span><span class="rn"><b></b><small></small></span><span class="rk">${right}</span>`;
@@ -137,7 +152,7 @@ $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChes
 $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
 $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
-$('#tskip').addEventListener('click',()=>{save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
+$('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
 $('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});

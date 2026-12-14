@@ -9,7 +9,7 @@ const QIC={win:ICO.trophy,kill:ICO.skull,dodge:ICO.dodge,skill:ICO.spark,match:I
 function toast(t){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3000);}
 function genQuests(){const pool=[...QPOOL].sort(()=>Math.random()-.5).slice(0,3);
   save.quests=pool.map((q,i)=>{const c=q.ev==='cls'?pick(Object.keys(CLASSES)):null;return {ev:q.ev,goal:q.goal,c,t:q.t.replace('{cls}',c?CLASSES[c].name:''),p:0,g:[100,120,150][i],claimed:false};});save.qbonus=false;}
-function qEv(ev,n=1,c){if(!save.quests||mode==='tuto')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;
+function qEv(ev,n=1,c){if(!save.quests||mode==='tuto'||mode==='train')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;
   q.p=ev==='wave'?Math.max(q.p,n):q.p+n;if(q.p>=q.goal){toast(`Quête terminée : ${q.t}`);sfx('coin');}}}
 function renderQuests(){const el=$('#quests');if(!save.quests){el.innerHTML='';return;}const done=save.quests.filter(q=>q.claimed).length;
   el.innerHTML=`<div class="qhead"><b>Quêtes du jour</b><span>${svg(ICO.gift,'mini')} ${save.qbonus?'Bonus reçu':`${done}/3 → objet épique`}</span></div><div class="qgrid">`

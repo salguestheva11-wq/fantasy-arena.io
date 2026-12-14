@@ -595,6 +595,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     if(ents.some(e=>e.gone)){for(const e of ents)if(e.gone){scene.remove(e.h.root);e.lbl.remove();if(locked===e)setLock(null);}ents=ents.filter(e=>!e.gone);}
     healsTick(dt);zoneTick(dt);visTick();
     if(mode==='coop'&&state==='play')coopTick(dt);
+    if(mode==='train'&&state==='play')trainTick(dt);
     if(mode==='tuto'&&tuto&&!tuto.done&&TSTEPS[tuto.i].k==='move'){tuto.dist+=player.vel.length()*dt;if(tuto.dist>6)tutoEv('move');}
     bannerT-=dt;
     const sig=mode==='coop'?`${coop.wave}|${monLeft()}|${player.kills}`:ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}

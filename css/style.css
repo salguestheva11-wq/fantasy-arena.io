@@ -483,3 +483,6 @@ button.rchip{background:linear-gradient(#ffd55a,#d38a12);color:#3a2200}
 @keyframes rphone{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 /* version CrazyGames : pas de comptes, de guilde ni de statistiques serveur */
 body.cg [data-open=guild],body.cg [data-open=acc],body.cg .tabs [data-t=guild],body.cg .tabs [data-t=acc],body.cg .tabs [data-t=stats]{display:none!important}
+/* terrain d entrainement : consigne sous le titre */
+#tuto small{display:block;margin-top:4px;font-size:13px;color:#cfe0ff;font-weight:700}
+#tuto.mini{top:8px;padding:6px 12px;opacity:.85;transition:top .4s,padding .4s}#tuto.mini b{font-size:14px}#tuto.mini small{display:none}
