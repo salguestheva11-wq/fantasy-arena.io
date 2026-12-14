@@ -25,8 +25,45 @@ function buyChar(c,cur){const P=CLASSES[c].paid;
   selCls(c);persist();wallet();renderPortraits();renderCards();toast(`${CLASSES[c].name} débloqué !`);openCharBuy(c);if(!$('#panel').classList.contains('hide'))renderPanel();}
 function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.cos.cls[k.cls]===id,img=portraitOf(k.cls,{tier:0,skinId:id}),rc=RAR[k.r].c;
   const act=own?`<button class="go" data-skq="${id}">${on?'Retirer':'Équiper'}</button>`:`<button class="go" data-skb="${id}" ${save.cry<k.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${k.price}</button>`;
-  $('#sheet').innerHTML=`<div class="dbox"><div class="sprev big" style="--rc:${rc}">${img?`<img src="${img}" alt="Aperçu ${esc(k.n)}">`:''}</div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
-  $('#sheet').classList.remove('hide');}
+  $('#sheet').innerHTML=`<div class="dbox"><div class="sk360" id="sk360" style="--rc:${rc}">${img?`<img src="${img}" alt="Aperçu ${esc(k.n)}">`:''}<span class="sk360t">360°</span></div>
+    <div class="chips sk360b"><button data-v3="idle" class="on">Repos</button><button data-v3="run">Course</button><button data-v3="atk">Attaque</button></div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');
+  skin360($('#sk360'),k.cls,Object.assign({},myLook(k.cls),{skinId:id}));}
+/* ---------- aperçu 3D à 360° d'un skin ----------
+   Même modèle, mêmes matières (mates sur téléphone), même éclairage et mêmes animations qu'en partie.
+   Le personnage tourne tout seul ; on le fait pivoter en glissant le doigt. Un seul moteur de rendu, réutilisé. */
+let V3D=null;
+const ATK_ANIM={guerrier:'slash',ronin:'slash',assassin:'slash',mage:'cast',necro:'cast',archer:'shoot'};
+function skin360(box,cls,look){stop360();if(!box)return;
+  try{if(!V3D){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,2));
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85));   // les lumières de l'arène
+      const sn=new THREE.DirectionalLight(0xffe0c0,.85);sn.position.set(-10,30,14);sc.add(sn);const pl=new THREE.PointLight(0x3aa8ff,1.2,14);pl.position.set(0,4,2);sc.add(pl);
+      const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),std(0x2a2f48));fl.rotation.x=-Math.PI/2;sc.add(fl);
+      const cam=new THREE.PerspectiveCamera(32,1,.1,60);V3D={r,sc,cam,fl};}
+    const W=box.clientWidth||240,H=box.clientHeight||280,v=V3D;v.r.setSize(W,H);v.cam.aspect=W/H;v.cam.updateProjectionMatrix();
+    const h=makeHero(cls,0x2f6fd0,0x4fd1ff,null,look);v.sc.add(h.root);
+    box.querySelector('img')?.remove();box.prepend(v.r.domElement);
+    const st={h,box,mode:'idle',ang:.5,drag:null,idleT:0,last:performance.now(),raf:0,atkT:0};V3D.st=st;
+    const el=v.r.domElement;el.style.touchAction='none';
+    el.onpointerdown=ev=>{st.drag={x:ev.clientX,a:st.ang};st.idleT=2.5;try{el.setPointerCapture(ev.pointerId);}catch(e){}};
+    el.onpointermove=ev=>{if(st.drag){st.ang=st.drag.a+(ev.clientX-st.drag.x)*.012;st.idleT=2.5;}};
+    el.onpointerup=el.onpointercancel=()=>{st.drag=null;};
+    $('#sheet').querySelectorAll('[data-v3]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();st.mode=b.dataset.v3;st.atkT=0;
+      $('#sheet').querySelectorAll('[data-v3]').forEach(x=>x.classList.toggle('on',x===b));});
+    const tick=now=>{if(V3D.st!==st)return;if(!document.body.contains(box)||$('#sheet').classList.contains('hide')){stop360();return;}
+      st.raf=requestAnimationFrame(tick);const dt=Math.min(.05,(now-st.last)/1000);st.last=now;
+      if(st.idleT>0)st.idleT-=dt;else if(!st.drag)st.ang+=dt*.6;h.root.rotation.y=st.ang;
+      const A=h.anim;if(A){const atk=ATK_ANIM[cls];
+        if(st.mode==='run')playClip(A,'run',.2);
+        else if(st.mode==='atk'){st.atkT-=dt;if(st.atkT<=0){st.atkT=1.1;playClip(A,atk,.06,true,.45);}}
+        else playClip(A,'idle',.2);A.mixer.update(dt);}
+      for(const [g,sd,b] of h.wings||[])g.rotation.y=b+Math.sin(now/1000*3.2)*.22*sd;   // comme en partie
+      if(h.spin)h.spin.rotation.y+=dt*2.4;if(h.glow)h.glow.material.opacity=.65+.35*Math.sin(now/1000*5);
+      v.cam.position.set(0,2.6,6.6);v.cam.lookAt(0,1.1,0);v.r.render(v.sc,v.cam);};
+    st.raf=requestAnimationFrame(tick);}
+  catch(err){console.warn('Aperçu 3D indisponible',err);}}
+function stop360(){if(!V3D||!V3D.st)return;const st=V3D.st;V3D.st=null;cancelAnimationFrame(st.raf);
+  if(st.h.anim)st.h.anim.mixer.stopAllAction();V3D.sc.remove(st.h.root);if(typeof freeObj==='function')freeObj(st.h.root);}
 function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_L,on=pr.spec===id;
   const has=specHas(c,id),kinfo=`<p class="sum">${svg(ICO.vkey,'mini')} Clés de voie : ${save.vkeys}</p>`;
   const act=!open?`<p class="sum">${svg(ICO.lock,'mini')} Niveau ${SPEC_L} · encore ${SPEC_L-pr.lvl} niveau${SPEC_L-pr.lvl>1?'x':''}</p>`:on?`<p class="bigtxt">${svg(ICO.check,'mini')} Active</p>${(save.specOwn[c]||[]).length?`<p class="sum">${svg(ICO.vkey,'mini')} Voie débloquée : change gratuitement quand tu veux.</p>`:''}`

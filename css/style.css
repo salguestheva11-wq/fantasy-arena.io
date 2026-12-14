@@ -262,6 +262,10 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .skcard .skimg{border-radius:50%;padding:0}.skcard img{width:124px;height:124px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#33467a,#0c1330);box-shadow:0 0 22px color-mix(in srgb,var(--rc) 55%,transparent);display:block}
 .skcard>button:not(.skimg){background:#1c6fb0;padding:8px 12px;border-radius:8px;font-weight:700;min-height:38px;display:inline-flex;gap:4px;align-items:center}
 .skcard>button.on{background:#2f7d4f}.skcard>button:disabled{opacity:.45}
+.sk360{position:relative;width:240px;height:280px;margin:0 auto 6px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#33467a,#0c1330 75%);box-shadow:0 0 0 2px var(--rc),0 0 28px color-mix(in srgb,var(--rc) 45%,transparent);overflow:hidden}
+.sk360 canvas{display:block;width:100%!important;height:100%!important;cursor:grab}.sk360 img{width:100%;height:100%;object-fit:contain}
+.sk360t{position:absolute;right:8px;top:6px;font-size:11px;font-weight:800;color:#cfe0ff;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:9px;pointer-events:none}
+.sk360b{justify-content:center;margin-bottom:6px}
 .sprev.big{width:200px;height:200px}.sprev.big img{box-shadow:0 0 0 3px var(--rc),0 0 30px color-mix(in srgb,var(--rc) 55%,transparent)}
 .req.ok{color:var(--gold)}
 .tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-top:14px}
