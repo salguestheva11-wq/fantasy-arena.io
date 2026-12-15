@@ -352,8 +352,12 @@ cvs.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse'||state!=='pl
 addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&ev.button===0)atkHeld=false;});
 const joy=$('#joy'),jb=$('#jbase'),jk=$('#jknob');let jid=null,jx=0,jy=0;
 joy.addEventListener('pointerdown',ev=>{if(jid!==null)return;jid=ev.pointerId;jx=ev.clientX;jy=ev.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.classList.remove('hide');jk.style.transform='';joy.setPointerCapture(jid);});
-joy.addEventListener('pointermove',ev=>{if(ev.pointerId!==jid)return;let dx=ev.clientX-jx,dy=ev.clientY-jy;const l=Math.hypot(dx,dy),m=52;if(l>m){dx*=m/l;dy*=m/l;}
-  jk.style.transform=`translate(${dx}px,${dy}px)`;joyV.set(dx/m,0,dy/m);});
+/* Joystick plus sensible : pleine vitesse dès la moitié du cercle (petite zone morte au centre),
+   et si le doigt dépasse le bord, le cercle suit le doigt : on n'est jamais « bloqué » au bord. */
+joy.addEventListener('pointermove',ev=>{if(ev.pointerId!==jid)return;let dx=ev.clientX-jx,dy=ev.clientY-jy;const m=52,l=Math.hypot(dx,dy);
+  if(l>m){const k=(l-m)/l;jx+=dx*k;jy+=dy*k;dx-=dx*k;dy-=dy*k;jb.style.left=jx+'px';jb.style.top=jy+'px';}
+  jk.style.transform=`translate(${dx}px,${dy}px)`;const L=Math.min(l,m),sp=L<5?0:Math.min(1,(L-5)/(m*.5-5));
+  if(sp)joyV.set(dx/L*sp,0,dy/L*sp);else joyV.set(0,0,0);});
 const jend=ev=>{if(ev.pointerId!==jid)return;jid=null;joyV.set(0,0,0);jb.classList.add('hide');};
 joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
 const press=(id,fn)=>$(id).addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();fn();});
