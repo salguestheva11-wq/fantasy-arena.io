@@ -671,7 +671,23 @@ function loadWeapons(){if(WEAP.g||WEAP.loading||!THREE.GLTFLoader)return;WEAP.lo
   new THREE.GLTFLoader().load('assets/models/skel_weapons.glb',g=>{WEAP.g={};g.scene.traverse(o=>{if(o.isMesh)WEAP.g[o.name]=o;});for(const f of WEAP.wait)f();WEAP.wait=[];},undefined,()=>{WEAP.loading=false;});}
 function useMonModel(H){const V=MON_MODEL[H.kind],M=MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
   const go=()=>attachMon(H,M);if(M.gltf)go();else{M.waiting.push({mon:go});loadModel(V.m);}}
-function attachMon(H,M){const V=MON_MODEL[H.kind];if(H.dead0)return;
+/* Un squelette KayKit est fait de 8 ou 9 morceaux (bras, jambes, tête, cape…) qui partagent la même texture et les mêmes os :
+   on les fusionne une fois pour toutes en un seul morceau. Le téléphone dessine alors 1 objet au lieu de 9 par monstre
+   (à la vague 10 : ~20 dessins au lieu de ~180 à chaque image). Les yeux restent à part quand ils changent de couleur (Roi squelette). */
+function mergeSkel(M,keepEyes){if(M.merged)return;M.merged=true;
+  try{const parts=[];M.gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!(keepEyes&&/Eyes/.test(o.name)))parts.push(o);});if(parts.length<2)return;
+    const p0=parts[0],par=p0.parent,names=['position','normal','uv','skinIndex','skinWeight'];
+    if(!parts.every(p=>p.parent===par&&p.skeleton.bones[0]===p0.skeleton.bones[0]&&p.bindMatrix.equals(p0.bindMatrix)&&p.geometry.index&&names.every(n=>p.geometry.attributes[n])))return;
+    const g=new THREE.BufferGeometry();let nv=0,ni=0;for(const p of parts){nv+=p.geometry.attributes.position.count;ni+=p.geometry.index.count;}
+    for(const n of names){const a0=p0.geometry.attributes[n],arr=new a0.array.constructor(nv*a0.itemSize);let o=0;
+      for(const p of parts){const a=p.geometry.attributes[n];arr.set(a.array.subarray(0,a.count*a.itemSize),o);o+=a.count*a.itemSize;}
+      g.setAttribute(n,new THREE.BufferAttribute(arr,a0.itemSize,a0.normalized));}
+    const idx=new (nv>65535?Uint32Array:Uint16Array)(ni);let io=0,vo=0;
+    for(const p of parts){const ix=p.geometry.index.array;for(let i=0;i<p.geometry.index.count;i++)idx[io++]=ix[i]+vo;vo+=p.geometry.attributes.position.count;}
+    g.setIndex(new THREE.BufferAttribute(idx,1));g.computeBoundingSphere();
+    const m=new THREE.SkinnedMesh(g,p0.material);m.name='Skeleton_Merged';m.bind(p0.skeleton,p0.bindMatrix);par.add(m);
+    for(const p of parts)par.remove(p);}catch(err){}}
+function attachMon(H,M){const V=MON_MODEL[H.kind];if(H.dead0)return;mergeSkel(M,!!V.eyes);
   const obj=THREE.SkeletonUtils.clone(M.gltf.scene);obj.scale.setScalar(M.scale);
   obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();H.mats.push(o.material);o.frustumCulled=false;
     if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes});}}});   // yeux rouges du Roi squelette
