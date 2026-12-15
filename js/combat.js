@@ -420,6 +420,7 @@ const aimCirc=add(new THREE.CircleGeometry(1,40),aimMatF,0,0,0,aimG);aimCirc.rot
 const aimRing=add(new THREE.RingGeometry(.94,1,48),aimMatE,0,0,0,aimG);aimRing.rotation.x=-Math.PI/2;
 let aimSt=null; // {slot,id,x0,y0,dx,dy,on,btn}
 function aimTick(){if(aimHold>0){aimHold-=1/60;if(aimHold<=0&&!aimSt)aimOv=null;}
+  else if(!aimSt&&!aimQ&&aimOv)aimOv=null;   // sécurité : plus aucune visée en cours → le héros ne reste jamais tourné vers une ancienne direction
   if(!aimSt||!aimSt.on||!player||player.dead){aimG.visible=false;return;}
   const e=player,sh=aimShape(e,aimSt.slot),l=Math.hypot(aimSt.dx,aimSt.dy),k=Math.min(1,l/AIM_FULL),dx=aimSt.dx/l,dz=aimSt.dy/l;
   const cancel=l<AIM_DEAD;aimMatF.color.set(cancel?0xff6a5a:0x9fe6ff);aimMatE.color.set(cancel?0xff9a8a:0xffffff);
@@ -436,7 +437,8 @@ function aimTick(){if(aimHold>0){aimHold-=1/60;if(aimHold<=0&&!aimSt)aimOv=null;
   if(!cancel)aimOv={x:dx,z:dz,d:dist};else aimOv=null;}
 function aimRelease(fire){const st=aimSt;if(!st)return;if(st.on&&fire)aimTick();aimSt=null;aimG.visible=false;st.btn.classList.remove('aiming');
   if(st.slot==='atk')atkHeld=false;
-  if(!player||!fire)return;
+  if(!fire){aimOv=null;aimHold=0;return;}   // appui interrompu (geste de l'iPhone, 2e doigt…) : on oublie la direction visée (avant : le héros restait tourné vers elle)
+  if(!player)return;
   if(!st.on){if(st.slot==='atk'&&st.auto)return;if(st.slot==='atk'&&mode==='online'){atkHeld=true;setTimeout(()=>{if(!aimSt)atkHeld=false;},160);return;}cast(player,st.slot);return;}          // appui bref : visée automatique (un tir, même très bref)
   const l=Math.hypot(st.dx,st.dy);if(l<AIM_DEAD){aimOv=null;toast('Visée annulée');return;}
   if(aimOv){player.aim.set(player.pos.x+aimOv.x*aimOv.d,0,player.pos.z+aimOv.z*aimOv.d);
