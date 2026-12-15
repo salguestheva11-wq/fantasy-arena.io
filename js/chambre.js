@@ -3,7 +3,7 @@
    (ou ZQSD / flèches sur ordinateur) et une icône ou un objet pour y aller et l'ouvrir. Pas d'écritures : chaque objet a une icône
    colorée et un rond lumineux au sol ; son nom n'apparaît que quand le héros est tout près.
    Ordinateur gaming (le portail) → modes de jeu · armoire → skins · présentoir d'armes → équipement et forge
-   coffre → marché · étagère du mur gauche → trophées · tableau du mur droit → quêtes · figurines → choix de la classe.
+   coffre → marché · étagère du mur gauche → trophées · tableau du mur droit → quêtes · porte du mur droit → entraînement · figurines → choix de la classe.
    Le bouton « Menu simple » rend l'ancien menu. */
 const ROOM={built:false,acts:[],lbls:[],t:0,chk:0,hero:null,heroK:'',figs:{},figK:{},hp:null,hr:0,hrT:null,tgt:null,pend:null,keys:{},stuck:0,camX:0,spots:[],poof:0};
 const roomWanted=()=>save.room!==false;
@@ -48,7 +48,8 @@ function skyTex(){const hr=new Date().getHours(),day=hr>=8&&hr<18,eve=(hr>=18&&h
 /* objets que l'on peut toucher : couleur, icône, nom (montré seulement de près), point où le héros vient se placer */
 const ROBJ={play:{c:'#ffc23a',i:'swords',n:'Jouer',big:1,ap:[0,-2.75]},skins:{c:'#b979ff',i:'shirt',n:'Skins',ap:[-4.3,-3.15]},
   eq:{c:'#5fb0ff',i:'sword',n:'Équipement',ap:[4.3,-3.25]},shop:{c:'#4fd88a',i:'coin',n:'Marché',ap:[3.35,1.35]},
-  tro:{c:'#ff9a4a',i:'trophy',n:'Trophées',ap:[-5.75,-1.4]},quests:{c:'#4fd1ff',i:'check',n:'Quêtes',ap:[5.75,-1.6]}};
+  tro:{c:'#ff9a4a',i:'trophy',n:'Trophées',ap:[-5.75,-1.4]},quests:{c:'#4fd1ff',i:'check',n:'Quêtes',ap:[5.75,-1.6]},
+  train:{c:'#7be36a',i:'target',n:'Entraînement',ap:[5.85,.4]}};
 const RCOL=[];   // obstacles au sol : [x, z, rayon]
 function ract(sc,act,x,y,z,ly,o={}){const g=new THREE.Group();g.position.set(x,y,z);g.userData.act=act;sc.add(g);ROOM.acts.push(g);
   const b=document.createElement('button'),fig=act.startsWith('cls:');b.className='rlbl'+(o.big?' big':'')+(fig?' fig':'');b.dataset.ract=act;
@@ -118,6 +119,17 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
   {const o=ROBJ.quests,g=ract(sc,'quests',6.85,2.3,-1.6,1.25,o);g.rotation.y=-Math.PI/2;
     rbox(g,1.7,2,.1,wood,0,0,0);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.8),new THREE.MeshBasicMaterial({map:TX.board}));p.position.z=.06;p.scale.set(.95,.95,1);g.add(p);
     for(const [x,y] of[[-.6,.78],[.6,.78]])rcyl(g,.05,.05,.06,std(0xd03030),x,y,.09,8).rotation.x=Math.PI/2;rglow(g,0x4fd1ff,2.4,0,0,.3,.25);rspot(sc,'quests',o.c,...o.ap);}
+  // porte du mur de droite → terrain d'entraînement (avec le héros choisi)
+  {const o=ROBJ.train,g=ract(sc,'train',6.93,0,.4,3.15,o);g.rotation.y=-Math.PI/2;
+    const door=std(0x5a3520),iron=std(0x3a3a44,{metalness:.6,roughness:.4});
+    rbox(g,1.5,2.6,.08,std(0x140d08),0,1.3,0);   // ouverture sombre
+    for(const sx of[-1,1])rbox(g,.18,2.75,.22,wood,.84*sx,1.375,.06);rbox(g,1.86,.2,.22,wood,0,2.78,.06);   // encadrement
+    const pan=rbox(g,1.36,2.5,.1,door,0,1.25,.07);for(const x of[-.45,-.15,.15,.45])rbox(g,.02,2.46,.02,dark,x,1.25,.13);   // planches
+    for(const y of[.55,1.95])rbox(g,1.4,.1,.04,iron,0,y,.14);rcyl(g,.07,.07,.06,gold,.48,1.2,.15,10).rotation.x=Math.PI/2;   // ferrures et poignée
+    const tg=new THREE.Group();tg.position.set(0,2.3,.17);g.add(tg);   // cible peinte au-dessus
+    for(const [r,c] of[[.24,0xd8d0c0],[.17,0xd03030],[.1,0xd8d0c0],[.04,0xd03030]]){const d=new THREE.Mesh(new THREE.CircleGeometry(r,24),std(c));d.position.z=(.24-r)*.05;tg.add(d);}
+    rbox(g,.06,2.9,.02,glowM(0x7be36a),-.96,1.45,.18);rbox(g,.06,2.9,.02,glowM(0x7be36a),.96,1.45,.18);rbox(g,1.98,.06,.02,glowM(0x7be36a),0,2.92,.18);
+    rglow(g,0x7be36a,1.8,0,1.3,.4,.3);RCOL.push([6.75,.4,.5]);rspot(sc,'train',o.c,...o.ap);}
   // fenêtre (décor) sur le mur de gauche : ciel selon l'heure
   {const g=new THREE.Group();g.position.set(-6.96,3.05,2);g.rotation.y=Math.PI/2;sc.add(g);
     ROOM.sky=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.9),new THREE.MeshBasicMaterial({map:skyTex()}));g.add(ROOM.sky);ROOM.skyH=new Date().getHours();
@@ -211,6 +223,7 @@ function roomAct(a){audioOn();sfx('click');ROOM.keys={};
   else if(a==='shop')openPanel('market');
   else if(a==='tro')openPanel('tro');
   else if(a==='quests')roomQuests();
+  else if(a==='train'){startTrial(chosen,save.prog[chosen].spec||null);trial.room=true;}
   else if(a.startsWith('cls:')){selCls(a.slice(4));renderCards();}}
 function roomModes(){const m=id=>{const b=$('#'+id);return b&&!b.classList.contains('hide')?`<button class="mode ${b.className.replace('mode','').trim()}" data-rm="${id}">${b.innerHTML}</button>`:'';};
   $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Portail des combats</h2><div class="modes">${m('play')}${m('coop')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}

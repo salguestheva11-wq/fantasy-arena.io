@@ -144,6 +144,12 @@ const VOIE_EMB={paladin:'halo',berserker:'horns',pyro:'flames',cryo:'crystals',e
 const WTIP={dragon:0xffb030,phenix:0xfff1a0,tengu:0x6a5a9a,akuma:0xff3a20,yomi:0xb07aff};   // couleur de la pointe des ailes
 // Pièces du modèle 3D changées par le skin : cachées, recolorées (lum = lumineuse) ou allongées, pour coller à la description
 // texture « matcap » d'or poli : donne un rendu métallique brillant sans dépendre des lumières (créée une seule fois, partagée)
+/* métal noir bleuté (casque corbeau du Karasu Tengu) : reflets clairs en haut, bord sombre, petite lueur bleue */
+let CROW_MC=null;function crowMatcap(){if(CROW_MC)return CROW_MC;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+  let g=x.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'#4a5068');g.addColorStop(.5,'#23263a');g.addColorStop(.85,'#101119');g.addColorStop(1,'#2a3270');x.fillStyle=g;x.fillRect(0,0,128,128);
+  g=x.createRadialGradient(46,36,1,46,36,26);g.addColorStop(0,'rgba(235,240,255,1)');g.addColorStop(.3,'rgba(170,185,235,.6)');g.addColorStop(1,'rgba(120,140,220,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+  g=x.createRadialGradient(90,96,1,90,96,20);g.addColorStop(0,'rgba(120,150,255,.5)');g.addColorStop(1,'rgba(120,150,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+  CROW_MC=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)CROW_MC.encoding=THREE.sRGBEncoding;return CROW_MC;}
 let GOLD_MC=null,SHINE_MC=null;function goldMatcap(neutral){if(neutral?SHINE_MC:GOLD_MC)return neutral?SHINE_MC:GOLD_MC;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
   let g=x.createRadialGradient(64,64,10,64,64,64);if(neutral){g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#e6e2da');g.addColorStop(.8,'#8c867c');g.addColorStop(1,'#3a3630');}else{g.addColorStop(0,'#ffe27a');g.addColorStop(.45,'#e0a42a');g.addColorStop(.8,'#8a5508');g.addColorStop(1,'#3a2002');}
   x.fillStyle=g;x.fillRect(0,0,128,128);
@@ -296,10 +302,10 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     // yeux rouges sous de grosses arcades, cornes courbées vers l'arrière, crête et collerette d'écailles
     // casque tête de corbeau (Karasu Tengu) : calotte noire luisante, grand bec crochu au-dessus du visage, yeux dorés,
     // plumes sur les joues et longue crête de plumes noir-bleu vers l'arrière
-    crowhelm:c=>{if(!head)return;const hc=typeof c==='number'?c:0x0c0c12,blk=k=>{const m=std(new THREE.Color(k).multiplyScalar(.35).getHex(),{roughness:1});H.mats.push(m);return m;},   // même noir que les cheveux : le casque se fond dans la coiffure
+    crowhelm:c=>{if(!head)return;const hc=typeof c==='number'?c:0x0c0c12,blk=k=>{const m=new THREE.MeshMatcapMaterial({matcap:crowMatcap(),color:k===hc?0xffffff:0xc8d0ff});H.mats.push(m);return m;},   // métal noir bleuté qui brille, du même noir que la tenue
       K=blk(hc),B=blk(new THREE.Color(hc).lerp(new THREE.Color(0x3a3a46),.25).getHex()),Y=bas(0xffc23a),P=bas(0x120c08),g=new THREE.Group();head.add(g);
-      const cap=put(new THREE.SphereGeometry(.62,24,14,0,TAU,0,Math.PI*.43),K,0,.58,-.02,g);cap.material.side=THREE.DoubleSide;
-      put(new THREE.SphereGeometry(.62,24,10,Math.PI*.82,Math.PI*1.36,Math.PI*.42,Math.PI*.36),K,0,.58,-.02,g);
+      const cap=put(new THREE.SphereGeometry(.6,28,16,0,TAU,0,Math.PI*.45),K,0,.55,-.01,g);cap.material.side=THREE.DoubleSide;   // posé sur le crâne, jusqu'aux sourcils
+      put(new THREE.SphereGeometry(.6,28,10,Math.PI*.92,Math.PI*1.16,Math.PI*.44,Math.PI*.36),K,0,.55,-.01,g);                // côtés et arrière jusqu'à la nuque
       const nk=put(new THREE.SphereGeometry(.6,24,8,Math.PI*.78,Math.PI*1.44,Math.PI*.7,Math.PI*.3),K,0,.6,-.05,g);nk.material.side=THREE.DoubleSide;   // protège-nuque (plus de cheveux dessous)
       // bec court au-dessus du front
       const up=put(new THREE.ConeGeometry(.17,.5,4),B,0,.88,.76,g);up.rotation.x=Math.PI/2+.18;up.rotation.y=Math.PI/4;up.scale.set(1.1,1,.65);
@@ -307,11 +313,10 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
       for(const sd of[-1,1]){put(new THREE.SphereGeometry(.085,10,8),Y,.25*sd,1.0,.47,g);put(new THREE.SphereGeometry(.042,8,6),P,.27*sd,1.0,.53,g);   // yeux dorés
         const br=EMB.ell(g,K,.27*sd,1.09,.45,.2,.07,.15);br.rotation.z=.3*sd;}              // sourcils froncés
       mergeGroup(g);
-      // plumes : crête vers l'arrière et plumes de joues, du noir des cheveux, une seule pièce
+      // plumes : crête vers l'arrière (plus de plumes sur les joues : on les prenait pour des cheveux)
       const vm=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});H.mats.push(vm);const items=[],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1);
       const add=(L,w,x,y,z,ex,ey,ez)=>items.push({g:featherGeo(L,w,hc,new THREE.Color(hc).lerp(new THREE.Color(0x2a2a36),.5).getHex()),m:M.compose(new THREE.Vector3(x,y,z),Q.setFromEuler(E.set(ex,ey,ez)),S).clone()});
       for(let k=0;k<7;k++){const a=.15+k*.24;add(.95-k*.05,.28,0,.58+Math.cos(a)*.6,-.02-Math.sin(a)*.6+.1,-.35-k*.3,0,0);}   // crête qui suit le dessus du casque
-      for(const sd of[-1,1])for(let k=0;k<4;k++)add(.42-k*.04,.18,.5*sd,.55+k*.08,.12-k*.12,-.3,(Math.PI/2)*sd,(.9+k*.15)*sd);   // joues
       const geo=mergeGeo(items);for(const it of items)it.g.dispose();head.add(new THREE.Mesh(geo,vm));},
     // capuche et grande cape noires de la Faucheuse : la capuche entoure la tête (ouverte devant), la cape tombe dans le dos jusqu'au sol, bas déchiré
     reaperhood:()=>{const m=std(0x0b0b0f,{roughness:.95});m.side=THREE.DoubleSide;H.mats.push(m);

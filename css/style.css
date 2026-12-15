@@ -728,4 +728,4 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 @keyframes evp{50%{transform:translateY(-3px) scale(1.12)}}
 .rlbl.fig{opacity:.9}
 .rlbl.fig .evo:empty{display:none}
-#menu.room .tiles .tile[data-open=eq],#menu.room .tiles .tile[data-open=market]{display:none}   /* déjà dans la chambre : présentoir d armes et coffre */
+#menu.room .tiles .tile[data-open=eq],#menu.room .tiles .tile[data-open=market],#menu.room .tiles #retuto{display:none}   /* déjà dans la chambre : présentoir d armes et coffre */

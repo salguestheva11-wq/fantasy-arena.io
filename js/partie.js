@@ -204,7 +204,7 @@ addEventListener('resize',rotCheck);addEventListener('orientationchange',()=>set
 let trial=null,trainT=0;
 function startTrial(c,sp){trial={c,sp};$('#sheet').classList.add('hide');$('#panel').classList.add('hide');start('train');}
 function exitTrial(){const t=trial;$('#tuto').classList.remove('mini');clearEnts();player=null;state='menu';['#hud','#pad','#joy','#tuto','#tskip'].forEach(x=>$(x).classList.add('hide'));
-  $('#menu').classList.remove('hide');wallet();renderCards();if(t){if(t.sp)openSheet(t.c,t.sp);else openCharBuy(t.c);}}
+  $('#menu').classList.remove('hide');wallet();renderCards();if(t&&!t.room){if(t.sp)openSheet(t.c,t.sp);else openCharBuy(t.c);}}   // venu par la porte de la chambre : on y retourne simplement
 function trainTick(dt){if(ents.filter(e=>e.monster&&!e.summon&&!e.dead).length>=3)return;trainT-=dt;if(trainT>0)return;trainT=2.5;
   const e=makeEnt('monstre','Squelette',false,0,'mon','imp');e.atkM=.35;const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*11,0,Math.sin(a)*11));ents.push(e);
   e.lbl.querySelector('b').textContent='Squelette';burst(e.pos,0x9a4aff,18,5,1,.8,.6);}

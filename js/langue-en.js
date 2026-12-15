@@ -5,7 +5,7 @@ window.FA_EN=(()=>{const d={
 // ---------- menu ----------
 'Fantasy Arena':'Fantasy Arena','Fantasy Arena.io':'Fantasy Arena.io',
 'Arène':'Arena','Combat à # · # min':'#-player battle · # min','Horde':'Horde','Coop · # vagues':'Co-op · # waves','En ligne':'Online','Vrais adversaires':'Real opponents',
-'Arbre des classes':'Class tree','Passe':'Pass','Équipement':'Gear','Skins':'Skins','Jouer':'Play','Quêtes':'Quests','Menu simple':'Simple menu','Chambre 3D':'3D room','Portail des combats':'Battle portal','Marché':'Market','Boutique':'Shop','Tutoriel':'Tutorial','Guilde':'Guild','Guildes':'Guilds','Compte':'Account','Infos':'Info',
+'Arbre des classes':'Class tree','Passe':'Pass','Équipement':'Gear','Skins':'Skins','Jouer':'Play','Quêtes':'Quests','Entraînement':'Training','Menu simple':'Simple menu','Chambre 3D':'3D room','Portail des combats':'Battle portal','Marché':'Market','Boutique':'Shop','Tutoriel':'Tutorial','Guilde':'Guild','Guildes':'Guilds','Compte':'Account','Infos':'Info',
 'Trophées':'Trophies','Classes':'Classes','Stats':'Stats','Fermer':'Close','Annuler':'Cancel','Choisir':'Choose','Choisie':'Selected','Continuer':'Continue','Retirer':'Remove','Équiper':'Equip','Récupérer':'Claim','Bloqué':'Locked','Découvrir':'Discover',
 'Langue : Français · English':'Language: Français · English','Son':'Sound','Son coupé':'Sound off',
 'Ta progression (niveaux, objets, or) est enregistrée sur cet appareil.':'Your progress (levels, items, gold) is saved on this device.',
