@@ -103,9 +103,9 @@ function loadModel(key){const M=MODELS[key];if(!M||M.gltf||M.loading||M.failed||
     const box=new THREE.Box3();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isSkinnedMesh)box.expandByObject(o);});   // taille du corps seul (sans armes ni chapeau)
     M.scale=M.height/Math.max(.01,box.max.y-box.min.y);
     for(const H of M.waiting)H.mon?H.mon():attachModel(H,M);M.waiting=[];modelLoaded(key);},
-  undefined,err=>{M.failed=true;M.loading=false;M.waiting=[];console.warn('Modèle 3D introuvable :',M.url,err);});}
+  undefined,err=>{M.failed=true;M.loading=false;for(const H of M.waiting)if(!H.mon&&H.rig)H.rig.visible=true;M.waiting=[];console.warn('Modèle 3D introuvable :',M.url,err);});}   // modèle introuvable : on remontre le corps de secours
 function useModel(H){const V=HERO_MODEL[H.cls],M=V&&MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
-  if(M.gltf)attachModel(H,M);else{M.waiting.push(H);loadModel(V.m);}}
+  if(M.gltf)attachModel(H,M);else{H.rig.visible=false;M.waiting.push(H);loadModel(V.m);}}   // pendant le chargement, on cache l'ancien corps provisoire (plus de « prototype » au démarrage)
 function attachModel(H,M){const V=HERO_MODEL[H.cls];
   const obj=THREE.SkeletonUtils.clone(M.gltf.scene);obj.scale.setScalar(M.scale);
   obj.traverse(o=>{if(V.hide.includes(o.name))o.visible=false;if(o.name==='Mage_Hat'){o.scale.setScalar(.72);o.position.y=.48;}   // chapeau du mage plus discret
