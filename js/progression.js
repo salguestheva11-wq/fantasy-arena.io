@@ -41,13 +41,29 @@ function tutoEv(k){if(mode!=='tuto'||!tuto||tuto.done)return;const st=TSTEPS[tut
     if(tuto.i>=TSTEPS.length){tuto.done=true;save.tuto=true;track('tuto_done');persist();showTuto('Bravo ! Ton premier vrai combat commence…');sfx('lvl');setTimeout(()=>{if(mode==='tuto'&&state==='play')start('pvp');},2300);}
     else showTuto();}else showTuto();}
 
+/* ---------- réserve de monstres ----------
+   Fabriquer un squelette 3D (copie du modèle, matériaux, animations) prend du temps : le faire au moment où il sort de terre
+   figeait le jeu une fraction de seconde. On les prépare donc à l'avance, un par image, pendant les pauses entre les vagues,
+   et la toute première fois on fait préparer au moteur graphique leurs « shaders » (sinon la 1re apparition gelait ~0,25 s). */
+const MPOOL={imp:[],brute:[],boss:[]};let mWarm=false;
+const monModelReady=k=>{const V=MON_MODEL[k],M=V&&MODELS[V.m];return !M||!!M.gltf||M.failed;};
+function monFromPool(kind){const h=(MPOOL[kind]&&MPOOL[kind].pop())||makeMonster(kind),A=h.anim;
+  if(A&&A.acts.spawn){A.mixer.stopAllAction();A.cur=null;A.k=null;A.dead=false;playClip(A,'spawn',0,true,1.1);A.hold=1.1;A.mixer.update(0);}   // il ressort de terre
+  return h;}
+function monPoolTick(){if(!coop)return;
+  const next=coop.pause>0?waveDef(coop.wave+1):coop.queue,need={imp:0,brute:0,boss:0};for(const k of next)need[k]++;
+  for(const k in need)if(MPOOL[k].length<need[k]&&monModelReady(k)){MPOOL[k].push(makeMonster(k));return;}}   // un seul par image
+function monWarm(){if(mWarm||!['imp','brute','boss'].every(monModelReady))return;mWarm=true;
+  const tmp=['imp','brute','boss'].map(k=>{const h=makeMonster(k);h.root.position.set(0,-40,0);scene.add(h.root);return [k,h];});
+  try{renderer.compile(scene,cam);}catch(err){}
+  for(const [k,h] of tmp){scene.remove(h.root);h.root.position.set(0,0,0);MPOOL[k].push(h);}}
 /* ---------- coopération ---------- */
 function waveDef(n){const l=[];const imps=2+Math.round(n*1.3),br=n>=3?Math.floor((n-1)/2):0;for(let i=0;i<imps;i++)l.push('imp');for(let i=0;i<br;i++)l.push('brute');if(n===5||n===10)l.push('boss');return l;}
 function spawnMon(kind){const M=MON[kind],w=coop.wave,pl=save.prog[chosen].lvl,e=makeEnt('monstre',M.n,false,0,'mon',kind);
   e.maxHp=Math.round(M.hp*(1+(w-1)*.14)*(.7+.3*save.diff)*(1+(pl-1)*.02));e.atkM=(1+(w-1)*.05)*save.diff*(1+(pl-1)*.01);
   const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*19,0,Math.sin(a)*19));e.ghost=.6;ents.push(e);
   burst(e.pos,0x9a4aff,24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}
-function coopTick(dt){const c=coop;
+function coopTick(dt){const c=coop;if(c.wave>0||c.pause<2.1)monWarm();monPoolTick();   // préparation faite pendant « Prépare-toi », avant le 1er monstre
   if(ents.filter(e=>e.team==='hero'&&!e.summon).every(e=>e.dead)){endGame(false);return;}
   if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : le Roi squelette arrive !`,2.5);}}return;}
   if(c.queue.length){c.spawnT-=dt;if(c.spawnT<=0){c.spawnT=.45;spawnMon(c.queue.shift());}}

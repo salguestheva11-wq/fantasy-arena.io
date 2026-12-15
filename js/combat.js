@@ -55,7 +55,7 @@ let shake=0,hitstop=0;
 /* ---------- sons (synthétisés, aucun fichier) ---------- */
 const AC=window.AudioContext||window.webkitAudioContext;let ac=null,master=null,muted=false,noiseBuf=null;const lastS={};
 try{muted=localStorage.getItem('fa-mute')==='1';}catch(err){}
-function audioOn(){if(!AC)return;try{if(!ac){ac=new AC();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);}if(ac.state==='suspended')ac.resume();}catch(err){}}
+function audioOn(){if(!AC)return;try{if(!ac){ac=new AC();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);setTimeout(()=>{try{noise(.01,.0001);}catch(err){}},300);}if(ac.state==='suspended')ac.resume();}catch(err){}}
 function tone(f,dur,type='sine',vol=.3,slide=0,delay=0){const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02);}
 function noise(dur,vol=.3,freq=1200,q=1,delay=0){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
@@ -204,7 +204,7 @@ function meteor(e,p){const r=3.2*e.mod.s1R,ice=e.spec==='cryo',W=(c,w=0xffffff)=
 let ents=[],player=null,state='menu',mode='pvp',chosen='guerrier',matchT=MATCH,locked=null,coop=null,tuto=null,bannerMsg='',bannerT=0;
 const labels=$('#labels');
 function makeEnt(cls,name,isPlayer,cloth,team,kind,trimC,look){const mon=cls==='monstre';
-  const h=mon?makeMonster(kind):makeHero(cls,cloth,isPlayer?0x4fd1ff:team==='hero'?0x5fe08a:0xff5a4a,trimC,look);scene.add(h.root);
+  const h=mon?monFromPool(kind):makeHero(cls,cloth,isPlayer?0x4fd1ff:team==='hero'?0x5fe08a:0xff5a4a,trimC,look);scene.add(h.root);
   const lbl=document.createElement('div');lbl.className='lbl'+(isPlayer?' me':team==='hero'?' ally':'')+(mon?' mon':'')+(kind==='boss'?' boss':'');lbl.innerHTML='<b></b><i><s></s></i>';lbl.querySelector('b').textContent=name;labels.appendChild(lbl);
   const C=mon?{name:MON[kind].n,hp:MON[kind].hp,en:1,enName:'',speed:MON[kind].speed,dodge:99,atk:{cd:MON[kind].cd},s1:{cd:99},s2:{cd:99}}:CLASSES[cls];
   return {cls,C,name,isPlayer,team:team||name,monster:mon,kind,rad:mon?.45*MON[kind].scale:.475,h,maxHp:C.hp,atkM:1,defM:1,spdM:1,mod:makeMod(cls,null),lvl:1,spec:null,pos:new V3(),vel:new V3(),kb:new V3(),mv:new V3(),aim:new V3(),face:0,hp:C.hp,en:C.en,
