@@ -11,7 +11,9 @@ function genQuests(){const pool=[...QPOOL].sort(()=>Math.random()-.5).slice(0,3)
   save.quests=pool.map((q,i)=>{const c=q.ev==='cls'?pick(Object.keys(CLASSES)):null;return {ev:q.ev,goal:q.goal,c,t:q.t.replace('{cls}',c?CLASSES[c].name:''),p:0,g:[100,120,150][i],claimed:false};});save.qbonus=false;}
 function qEv(ev,n=1,c){if(!save.quests||mode==='tuto'||mode==='train')return;for(const q of save.quests){if(q.ev!==ev||q.p>=q.goal)continue;if(ev==='cls'&&c!==q.c)continue;
   q.p=ev==='wave'?Math.max(q.p,n):q.p+n;if(q.p>=q.goal){toast(`Quête terminée : ${q.t}`);sfx('coin');}}}
-function renderQuests(){const el=$('#quests');if(!save.quests){el.innerHTML='';return;}const done=save.quests.filter(q=>q.claimed).length;
+function renderQuests(){let el=$('#quests');
+  if(!el){el=document.createElement('div');el.id='quests';const t=$('#tree');if(t)t.after(el);else return;}   // la liste a pu être effacée avec une fenêtre de la chambre : on la recrée
+  if(!save.quests){el.innerHTML='';return;}const done=save.quests.filter(q=>q.claimed).length;
   el.innerHTML=`<div class="qhead"><b>Quêtes du jour</b><span>${svg(ICO.gift,'mini')} ${save.qbonus?'Bonus reçu':`${done}/3 → objet épique`}</span></div><div class="qgrid">`
     +save.quests.map((q,i)=>`<div class="qt${q.claimed?' ok':''}"><span class="qi" style="--p:${Math.min(100,Math.round(q.p/q.goal*100))}">${svg(QIC[q.ev]||ICO.spark)}</span><span class="qn">${esc(q.t)}</span><span class="qp">${Math.min(q.p,q.goal)} / ${q.goal}</span>${q.claimed?`<span class="done">${svg(ICO.check)}</span>`:`<button data-q="${i}" ${q.p>=q.goal?'':'disabled'}>${svg(ICO.coin,'mini')}${q.g}</button>`}</div>`).join('')+'</div>';}
 $('#quests').addEventListener('click',ev=>{const b=ev.target.closest('button[data-q]');if(!b||b.disabled)return;const q=save.quests[+b.dataset.q];if(!q||q.claimed||q.p<q.goal)return;

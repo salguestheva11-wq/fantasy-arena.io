@@ -237,12 +237,13 @@ function roomAct(a){audioOn();sfx('click');ROOM.keys={};
   else if(a==='quests')roomQuests();
   else if(a==='train'){startTrial(chosen,save.prog[chosen].spec||null);trial.room=true;}
   else if(a.startsWith('cls:')){selCls(a.slice(4));renderCards();}}
-function roomModes(){const m=id=>{const b=$('#'+id);return b&&!b.classList.contains('hide')?`<button class="mode ${b.className.replace('mode','').trim()}" data-rm="${id}">${b.innerHTML}</button>`:'';};
+function roomModes(){roomRescueQ();const m=id=>{const b=$('#'+id);return b&&!b.classList.contains('hide')?`<button class="mode ${b.className.replace('mode','').trim()}" data-rm="${id}">${b.innerHTML}</button>`:'';};
   $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Arène</h2><div class="modes">${m('play')}${m('coop')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
-function roomPC(){$('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Ordinateur</h2>
+function roomPC(){roomRescueQ();$('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Ordinateur</h2>
     <div class="rpc"><button data-rx="market" style="--c:#4fd88a">${svg(ICO.coin)}<b>Marché</b></button><button data-rx="skins" style="--c:#b979ff">${svg(ICO.shirt)}<b>Skins</b></button></div>
     <button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
 /* les quêtes du jour s'affichent dans une fenêtre (le bloc est déplacé, puis remis à sa place à la fermeture) */
+function roomRescueQ(){const q=$('#quests');if(q&&q.parentElement&&q.parentElement.id==='qslot')$('#tree').after(q);}   // remet la liste des quêtes à sa place avant de changer la fenêtre
 function roomQuests(){const q=$('#quests');$('#sheet').innerHTML=`<div class="dbox rquests"><div id="qslot"></div><button class="go alt" id="shx">Fermer</button></div>`;$('#qslot').appendChild(q);$('#sheet').classList.remove('hide');}
 new MutationObserver(()=>{const q=$('#quests');if($('#sheet').classList.contains('hide')&&q&&q.parentElement&&q.parentElement.id==='qslot')$('#tree').after(q);}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
 $('#sheet').addEventListener('click',ev=>{const x=ev.target.closest('[data-rx]');if(x){$('#sheet').classList.add('hide');sfx('click');if(x.dataset.rx==='skins'){skinTab=chosen;skSub='cls';openPanel('skins');}else openPanel('market');return;}

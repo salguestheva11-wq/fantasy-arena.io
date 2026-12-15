@@ -3,7 +3,7 @@
 // - ajoute le SDK CrazyGames et crazygames/boot.js (sauvegarde en ligne, langue, type d'appareil) ;
 // - les fichiers du jeu sont chargés par boot.js une fois le SDK prêt ;
 // - three.js est embarqué (copie locale) au lieu d'être chargé depuis Internet.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -32,7 +32,7 @@ html = html.replace('</body>', `<script>window.FA_FILES=${JSON.stringify(files)}
 writeFileSync(join(out, 'index.html'), html);
 
 const winTar = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');   // tar de Windows (sait faire des .zip)
-const z = spawnSync(existsSync(winTar) ? winTar : 'tar', ['-a', '-c', '-f', zip, '-C', out, '.'], { stdio: 'inherit' });
+const z = spawnSync(existsSync(winTar) ? winTar : 'tar', ['-a', '-c', '-f', zip, '-C', out, ...readdirSync(out)], { stdio: 'inherit' });   // noms sans « ./ » devant : index.html doit être à la racine du zip
 if (z.status !== 0) fail('Création du zip impossible (commande tar).');
 // Version « autres sites » (itch.io, Poki, GameDistribution…) : la même, sans le SDK CrazyGames.
 // boot.js voit qu'il n'y a pas de SDK et lance le jeu directement (sauvegarde dans le navigateur, pas de comptes ni de mode en ligne).
@@ -40,7 +40,7 @@ const out2 = join(dist, 'portail'), zip2 = join(dist, 'fantasy-arena-portail.zip
 rmSync(out2, { recursive: true, force: true }); rmSync(zip2, { force: true });
 cpSync(out, out2, { recursive: true });
 writeFileSync(join(out2, 'index.html'), html.replace('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n', ''));
-const z2 = spawnSync(existsSync(winTar) ? winTar : 'tar', ['-a', '-c', '-f', zip2, '-C', out2, '.'], { stdio: 'inherit' });
+const z2 = spawnSync(existsSync(winTar) ? winTar : 'tar', ['-a', '-c', '-f', zip2, '-C', out2, ...readdirSync(out2)], { stdio: 'inherit' });
 if (z2.status !== 0) fail('Création du zip « portail » impossible (commande tar).');
 console.log('Version autres sites prête : dossier dist/portail et dist/fantasy-arena-portail.zip');
 console.log(`Version CrazyGames prête : ${files.length} scripts, dossier dist/crazygames et dist/fantasy-arena-crazygames.zip`);

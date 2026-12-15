@@ -443,14 +443,20 @@ function aimRelease(fire){const st=aimSt;if(!st)return;if(st.on&&fire)aimTick();
     if(mode==='online'){aimHold=.35;if(st.slot==='atk'){atkHeld=true;setTimeout(()=>{if(!aimSt)atkHeld=false;},160);}else cast(player,st.slot);}
     else{if(!cast(player,st.slot))aimQ={slot:st.slot,x:aimOv.x,z:aimOv.z,d:aimOv.d,t:.6};aimHold=.12;}}}
 function aimBtn(sel,slot){const b=$(sel);
-  b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!player||aimSt)return;
-    aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b};try{b.setPointerCapture(ev.pointerId);}catch(err){}
+  b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!player)return;
+    if(aimSt){if(performance.now()-(aimSt.t||0)<1500)return;aimRelease(false);}   // visée restée accrochée (doigt perdu, plus aucun mouvement) : elle ne bloque plus les boutons
+    aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b,t:performance.now()};try{b.setPointerCapture(ev.pointerId);}catch(err){}
     if(slot==='atk'){aimSt.auto=true;atkHeld=true;}});   // l'attaque part dès que le doigt touche le bouton (avant : au relâchement → impression de retard) ; glisser passe ensuite en visée manuelle
-  b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
+  b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.t=performance.now();aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
     if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>(locked&&!locked.dead?AIM_LOCK:AIM_DEAD)){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
   b.addEventListener('pointerup',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(true);});
-  b.addEventListener('pointercancel',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(false);});}
+  b.addEventListener('pointercancel',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(false);});
+  b.addEventListener('lostpointercapture',ev=>{if(aimSt&&ev.pointerId===aimSt.id&&aimSt.btn===b)aimRelease(false);});}
 aimBtn('#b-atk','atk');aimBtn('#b-s1','s1');aimBtn('#b-s2','s2');
+// remise à zéro de la visée : fin de partie, mort, appli en arrière-plan (sinon le héros pouvait rester tourné vers un endroit, boutons bloqués)
+function aimReset(){if(aimSt)aimSt.btn.classList.remove('aiming');aimSt=null;aimOv=null;aimQ=null;aimHold=0;aimG.visible=false;atkHeld=false;}
+{const pd=$('#b-atk').closest('#pad')||$('#b-atk').parentElement;new MutationObserver(()=>{if(pd.classList.contains('hide'))aimReset();}).observe(pd,{attributes:true,attributeFilter:['class']});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)aimReset();});
 function aimOptTxt(){const b=$('#aimopt');if(b)b.textContent=`Visée par glissement : ${aimDrag?'activée':'désactivée'}`;}
 if($('#aimopt')){$('#aimopt').classList.toggle('hide',!touch);aimOptTxt();$('#aimopt').addEventListener('click',()=>{aimDrag=!aimDrag;try{localStorage.setItem('fa-aimdrag',aimDrag?'1':'0');}catch(err){}aimOptTxt();});}
 
