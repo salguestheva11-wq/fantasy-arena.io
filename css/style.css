@@ -766,3 +766,74 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 /* figurines : le nom (caché tant qu'on n'est pas tout près) ne prend plus de place à côté → niveau et cadenas bien centrés sous le socle */
 .rlbl.fig .nm{position:absolute;top:100%;left:50%;margin-top:4px;transform:translateX(-50%) scale(.8)}
 .rlbl.fig.near .nm{transform:translateX(-50%)}
+/* Chambre : joystick qui apparaît sous le doigt, et bouton « ouvrir » quand le héros est près d'un objet */
+#rjbase{position:fixed;z-index:2;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,20,50,.35);pointer-events:none}
+#rjbase.hide{display:none}
+#rjknob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(79,209,255,.55);box-shadow:0 0 14px rgba(79,209,255,.6)}
+#rgo{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:10px;padding:8px 22px 8px 8px;border-radius:999px;
+  background:linear-gradient(color-mix(in srgb,var(--c,#4fd1ff) 85%,#fff),color-mix(in srgb,var(--c,#4fd1ff) 75%,#000));border:3px solid #fff;color:#fff;font-family:var(--disp);font-size:20px;
+  text-shadow:0 2px 0 rgba(0,0,0,.35);box-shadow:0 5px 0 rgba(0,0,0,.35),0 0 26px var(--c,#4fd1ff);transform:translate(-50%,140%) scale(.6);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .15s;white-space:nowrap}
+#rgo.on{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto;animation:rgop 1.4s ease-in-out .3s infinite}
+#rgo i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.25)}
+#rgo i svg{width:24px;height:24px;stroke:#fff;stroke-width:2.4;fill:none}
+#rgo small{font-size:15px;opacity:.9}
+@keyframes rgop{50%{transform:translate(-50%,0) scale(1.06)}}
+body:not(:has(#menu.room:not(.hide))) #rgo,body:not(:has(#menu.room:not(.hide))) #rjbase{display:none}
+#menu.room.cov~#rgo{display:none}
+.rlbl{pointer-events:none}.rlbl .evo em{pointer-events:auto}
+@media (max-height:500px){#rgo{font-size:16px;padding:5px 16px 5px 5px}#rgo i{width:34px;height:34px}#rgo i svg{width:20px;height:20px}}
+/* ordinateur de la chambre : combats + marché + skins */
+.rmodes .rmh{margin:10px 0 0;font-size:16px;color:var(--mut)}
+.rpc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.rpc button{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:14px;border:2px solid var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 10%,transparent));color:#fff;font-family:var(--disp);font-size:19px}
+.rpc button svg{width:34px;height:34px;padding:6px;border-radius:10px;background:var(--c);stroke:#fff;stroke-width:2.2;fill:none}
+.rpc b{font-weight:400}
+@media (max-height:500px){.rmodes .modes{margin:6px 0}.rpc{margin:0 0 8px}.rpc button{padding:7px;font-size:16px}.rpc button svg{width:28px;height:28px}}
+/* chambre : plus de retour au « Menu simple » dans le menu déroulant */
+#menu.room #roomt{display:none}
+.rmodes .rpc{margin:14px 0}
+/* téléphone à l'horizontale : le bouton « ouvrir » va en bas à droite pour ne pas cacher les niveaux des figurines */
+@media (max-height:500px){#rgo{left:auto;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));transform:translateY(140%) scale(.6)}
+  #rgo.on{transform:none;animation:rgop2 1.4s ease-in-out .3s infinite}}
+@keyframes rgop2{50%{transform:scale(1.06)}}
+/* chambre : compteurs (trophées, or, diamants) plus petits */
+#menu.room .mtop .wallet{gap:5px}
+#menu.room .mtop .cur{font-size:12px;padding:3px 9px 3px 7px;min-height:0;line-height:1.3}
+#menu.room .mtop .cur::before{width:13px;height:13px;margin-right:4px}
+/* forge : boutons clairs, raison quand c'est bloqué, aperçu avant/après */
+.frow{flex-wrap:wrap}.frow.ok{background:rgba(255,194,58,.08);box-shadow:inset 0 0 0 1px rgba(255,194,58,.35)}
+.fdots{display:flex;gap:4px;margin-top:4px}.fdots i{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px var(--rc)}.fdots i.on{background:var(--rc)}
+.fgo{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.fgo small,.uwhy{font-size:11px;color:#ff9a8a;font-weight:700}
+.fbtn,.ubtn{display:inline-flex;align-items:center;gap:5px;padding:9px 14px!important;border-radius:10px!important;font-weight:800!important;color:#2a1a00!important;background:linear-gradient(#ffd76a,#f0a92a)!important;box-shadow:0 3px 0 #a86a10;white-space:nowrap}
+.fbtn svg,.ubtn svg{stroke:#2a1a00}
+.fbtn:disabled,.ubtn:disabled{background:#3a3f55!important;color:#9aa0b8!important;box-shadow:none;opacity:1!important}.fbtn:disabled svg,.ubtn:disabled svg{stroke:#9aa0b8}
+.fbtn:not(:disabled):active,.ubtn:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #a86a10}
+.it .ib:has(.ubtn),.it .ib:has(.umax){flex-direction:column;align-items:stretch;gap:6px}
+.ubtn{justify-content:center;width:100%}.uwhy{text-align:center}
+.upips{display:flex;align-items:center;gap:4px}.upips i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.12)}.upips i.on{background:linear-gradient(90deg,#ffd76a,#f0a92a)}.upips b{font-size:12px;color:#ffd76a;margin-left:4px}
+.unext{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}.unext em{font-style:normal;color:#7be36a;font-weight:700}
+.umax{color:#7be36a;font-weight:700;font-size:13px;display:flex;align-items:center;gap:4px}
+.empty .go.sm{margin-top:8px}
+/* forge rangée dans l'armoire : sous-onglets Équipement / Forge, plus d'onglet Forge séparé */
+.sksub.two{grid-template-columns:1fr 1fr}.sksub.two button{flex-direction:row;justify-content:center;gap:8px}
+.sksub.two button.on{background:rgba(95,176,255,.18);border-color:#5fb0ff}.sksub.two button.on svg{background:linear-gradient(#8fc8ff,#3a78d0)}
+.tabs [data-t=forge]{display:none}
+/* classes dans le menu déroulant (chambre seulement : le menu simple a déjà les cartes de classes) */
+.tile[data-open=cls] svg{background:linear-gradient(#ff8a6a,#c0402a)}
+#menu:not(.room) .tile[data-open=cls]{display:none}
+/* ---------- qualités de coffre : bronze, argent, or = coffres simples ; temple (au-dessus) = légendaire, temple aux reflets rouges = mythique ---------- */
+.chest.q0{--m:#d08a4a;--m2:#7a4518;--w1:#8a5530;--w2:#4e2c14}
+.chest.q1{--m:#eef2f8;--m2:#8a96a8;--w1:#6e4a2e;--w2:#3e2716}
+.chest.q2{--m:#ffd56a;--m2:#b07a14;--w1:#34418a;--w2:#1a2250}
+:is(.chest.q0,.chest.q1,.chest.q2) .base{background:linear-gradient(90deg,transparent 14%,var(--m) 14% 22%,transparent 22% 78%,var(--m) 78% 86%,transparent 86%),
+    repeating-linear-gradient(transparent 0 30%,rgba(0,0,0,.18) 30% 33%),linear-gradient(var(--w1),var(--w2));
+  box-shadow:inset 0 0 0 3px var(--m),inset 0 -6px 10px rgba(0,0,0,.35),0 6px 10px rgba(0,0,0,.45)}
+:is(.chest.q0,.chest.q1,.chest.q2) .base::before,:is(.chest.q0,.chest.q1,.chest.q2) .base::after,:is(.chest.q0,.chest.q1,.chest.q2) .lid::after{display:none}
+:is(.chest.q0,.chest.q1,.chest.q2) .lid::before{clip-path:none;border-radius:50% 50% 4px 4px/80% 80% 4px 4px;
+  background:linear-gradient(90deg,transparent 14%,var(--m) 14% 22%,transparent 22% 78%,var(--m) 78% 86%,transparent 86%),linear-gradient(color-mix(in srgb,var(--w1) 80%,#fff),var(--w2));
+  box-shadow:inset 0 0 0 3px var(--m)}
+:is(.chest.q0,.chest.q1,.chest.q2) .lid{filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+:is(.chest.q0,.chest.q1,.chest.q2) .lock{width:16%;aspect-ratio:.8;margin-left:-8%;border-radius:4px;background:linear-gradient(var(--m),var(--m2));box-shadow:0 0 0 2px rgba(0,0,0,.45)}
+.chest.q1 .lid{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.chest.q2 .lid,.chest.q2 .base{filter:drop-shadow(0 0 4px rgba(255,213,106,.8))}
+.chest.myth .base,.chest.myth .lid{filter:drop-shadow(0 0 5px #ff3a5a) drop-shadow(0 0 12px rgba(255,58,90,.6)) saturate(1.2)}

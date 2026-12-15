@@ -2,8 +2,8 @@
    Une chambre de joueur fantasy (néons violets et bleus, bois, lanternes). Le héros s'y promène : on touche le sol pour marcher
    (ou ZQSD / flèches sur ordinateur) et une icône ou un objet pour y aller et l'ouvrir. Pas d'écritures : chaque objet a une icône
    colorée et un rond lumineux au sol ; son nom n'apparaît que quand le héros est tout près.
-   Ordinateur gaming (le portail) → modes de jeu · armoire → skins · présentoir d'armes → équipement et forge
-   coffre → marché · étagère du mur gauche → trophées · tableau du mur droit → quêtes · porte du mur droit → entraînement · figurines → choix de la classe.
+   Ordinateur gaming → combats, marché et skins · armoire → équipement et forge ·
+   étagère du mur gauche → trophées · tableau du mur droit → quêtes · porte du mur droit → entraînement · figurines → choix de la classe.
    Le bouton « Menu simple » rend l'ancien menu. */
 const ROOM={built:false,acts:[],lbls:[],t:0,chk:0,hero:null,heroK:'',figs:{},figK:{},hp:null,hr:0,hrT:null,tgt:null,pend:null,keys:{},stuck:0,camX:0,spots:[],poof:0};
 const roomWanted=()=>save.room!==false;
@@ -46,10 +46,9 @@ function skyTex(){const hr=new Date().getHours(),day=hr>=8&&hr<18,eve=(hr>=18&&h
     x.fillStyle=day?'#2a5a7a':'#120c2a';x.beginPath();x.moveTo(0,h);x.lineTo(0,120);x.lineTo(30,96);x.lineTo(58,118);x.lineTo(88,90);x.lineTo(128,122);x.lineTo(128,h);x.fill();});}
 
 /* objets que l'on peut toucher : couleur, icône, nom (montré seulement de près), point où le héros vient se placer */
-const ROBJ={play:{c:'#ffc23a',i:'swords',n:'Jouer',big:1,ap:[0,-2.75]},skins:{c:'#b979ff',i:'shirt',n:'Skins',ap:[-4.3,-3.15]},
-  eq:{c:'#5fb0ff',i:'sword',n:'Équipement',ap:[4.3,-3.25]},shop:{c:'#4fd88a',i:'coin',n:'Marché',ap:[3.35,1.35]},
+const ROBJ={play:{c:'#ffc23a',i:'swords',n:'Arène',big:1,ap:[0,-3.05]},pc:{c:'#b979ff',i:'coin',n:'Ordinateur',ap:[4.75,-2.75]},eq:{c:'#5fb0ff',i:'sword',n:'Équipement et Forge',ap:[-4.3,-3.15]},
   tro:{c:'#ff9a4a',i:'trophy',n:'Trophées',ap:[-5.75,-1.4]},quests:{c:'#4fd1ff',i:'check',n:'Quêtes',ap:[5.75,-1.6]},
-  train:{c:'#7be36a',i:'target',n:'Entraînement',ap:[5.85,.4]}};
+  train:{c:'#7be36a',i:'target',n:'Entraînement',ap:[5.85,1.7]}};
 const RCOL=[];   // obstacles au sol : [x, z, rayon]
 function ract(sc,act,x,y,z,ly,o={}){const g=new THREE.Group();g.position.set(x,y,z);g.userData.act=act;sc.add(g);ROOM.acts.push(g);
   const b=document.createElement('button'),fig=act.startsWith('cls:');b.className='rlbl'+(o.big?' big':'')+(fig?' fig':'');b.dataset.ract=act;
@@ -78,8 +77,8 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
   // tapis lumineux au centre
   const rug=new THREE.Mesh(new THREE.CircleGeometry(1.7,48),new THREE.MeshBasicMaterial({map:TX.rug,transparent:true,depthWrite:false}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.012,.6);sc.add(rug);
 
-  // ordinateur gaming = le portail des combats : l'écran est une spirale magique
-  {const o=ROBJ.play,g=ract(sc,'play',0,0,-4.1,3.55,o);
+  // ordinateur gaming → marché et skins (écran à spirale magique)
+  {const o=ROBJ.pc,g=ract(sc,'pc',4.3,0,-4.1,3.55,o);
     rbox(g,3.4,.14,1.2,dark,0,1.1,0);for(const sx of[-1,1])rbox(g,.14,1.1,1.1,dark,1.6*sx,.55,0);rbox(g,3.3,.05,.05,glowM(0x9a5cff),0,1.03,.6);
     rbox(g,2.7,1.6,.12,std(0x16142a),0,2.2,-.25);rbox(g,2.8,1.7,.06,glowM(0x8a5cff),0,2.2,-.33);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.42),new THREE.MeshBasicMaterial({color:lin(0x1a0c4a)}));scr.position.set(0,2.2,-.185);g.add(scr);
@@ -87,26 +86,30 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
     rbox(g,.16,.5,.16,dark,0,1.4,-.25);rbox(g,.9,.05,.3,std(0x26243a),-.1,1.2,.2);rbox(g,.85,.02,.25,glowM(0x4fd1ff,.7),-.1,1.23,.2);rbox(g,.22,.05,.3,std(0x26243a),.6,1.2,.2);
     for(const sx of[-1,1]){rbox(g,.34,.8,.34,std(0x16142a),1.25*sx,1.57,-.15);rbox(g,.3,.04,.3,glowM(sx<0?0xff4fd8:0x4fd1ff),1.25*sx,1.98,-.15);}   // tours lumineuses
     rglow(g,0x8a5cff,5,0,2.2,.2,.55);if(!LOWGFX){const pl=new THREE.PointLight(0x9a6cff,1.4,9);pl.position.set(0,2.2,1.2);g.add(pl);}
-    RCOL.push([-1.15,-4.1,.72],[0,-4.1,.72],[1.15,-4.1,.72]);rspot(sc,'play',o.c,...o.ap,.75);}
-  // fauteuil gamer (décor, à côté du bureau)
-  {const g=new THREE.Group();g.position.set(2.35,0,-3.3);g.rotation.y=-.7;sc.add(g);const pu=std(0x6a2ab0);
-    rbox(g,.8,.14,.8,pu,0,.72,0);rbox(g,.8,1.1,.14,pu,0,1.32,.36);rbox(g,.04,.9,.02,glowM(0xff4fd8),0,1.32,.28);rcyl(g,.05,.05,.6,dark,0,.38,0,6);rcyl(g,.4,.4,.06,dark,0,.06,0,10);RCOL.push([2.35,-3.3,.45]);}
+    RCOL.push([3.15,-4.1,.72],[4.3,-4.1,.72],[5.45,-4.1,.72]);rspot(sc,'pc',o.c,...o.ap,.75);}
+  // fauteuil gamer (décor, devant le bureau)
+  {const g=new THREE.Group();g.position.set(3.55,0,-3.3);g.rotation.y=.25;sc.add(g);const pu=std(0x6a2ab0);
+    rbox(g,.8,.14,.8,pu,0,.72,0);rbox(g,.8,1.1,.14,pu,0,1.32,.36);rbox(g,.04,.9,.02,glowM(0xff4fd8),0,1.32,.28);rcyl(g,.05,.05,.6,dark,0,.38,0,6);rcyl(g,.4,.4,.06,dark,0,.06,0,10);RCOL.push([3.55,-3.3,.45]);}
   // armoire → skins
-  {const o=ROBJ.skins,g=ract(sc,'skins',-4.3,0,-4.35,3.85,o);
+  // armoire de l'équipement et de la forge (sous-onglets dans le panneau) : bouclier et épée sur les portes, casque posé dessus
+  {const o=ROBJ.eq,g=ract(sc,'eq',-4.3,0,-4.35,3.85,o);
     rbox(g,2,3.3,1,dark,0,1.65,0);rbox(g,2.2,.2,1.12,gold,0,3.35,0);rbox(g,2.1,.15,1.06,wood,0,.08,0);
     for(const sd of[-1,1]){rbox(g,.94,3,.05,wood,.48*sd,1.65,.52);rbox(g,.06,.3,.06,gold,.1*sd,1.7,.57);rbox(g,.7,.05,.02,gold,.48*sd,2.9,.55);rbox(g,.7,.05,.02,gold,.48*sd,.45,.55);}
-    rbox(g,.04,2.9,.02,glowM(0xb979ff),0,1.65,.56);rglow(g,0xb979ff,1.6,0,1.7,.7,.45);RCOL.push([-4.8,-4.3,.65],[-3.8,-4.3,.65]);rspot(sc,'skins',o.c,...o.ap);}
-  // présentoir d'armes → équipement et forge
-  {const o=ROBJ.eq,g=ract(sc,'eq',4.3,0,-4.4,3.2,o);
-    for(const sd of[-1,1])rbox(g,.16,2.7,.16,wood,.95*sd,1.35,0);rbox(g,2.2,.14,.14,wood,0,1.05,0);rbox(g,2.2,.14,.14,wood,0,2.45,0);rbox(g,2.4,.12,.5,dark,0,.06,0);
-    rbox(g,.12,1.55,.04,metal,-.55,1.7,.12);rbox(g,.5,.08,.1,gold,-.55,.95,.12);rbox(g,.08,.3,.08,dark,-.55,.75,.12);
-    const bow=new THREE.Mesh(new THREE.TorusGeometry(.72,.045,6,24,Math.PI),wood);bow.rotation.z=-Math.PI/2;bow.position.set(.1,1.7,.12);g.add(bow);rbox(g,.015,1.44,.015,glowM(0xf4f1ea),.1,1.7,.12);
-    rcyl(g,.035,.035,2.1,dark,.65,1.4,.12,6);const orb=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),glowM(0x6ad8ff));orb.position.set(.65,2.5,.12);g.add(orb);rglow(g,0x6ad8ff,.7,.65,2.5,.2,.7);
-    RCOL.push([3.8,-4.4,.55],[4.8,-4.4,.55]);rspot(sc,'eq',o.c,...o.ap);}
-  // coffre au trésor → marché
-  {const o=ROBJ.shop,g=ract(sc,'shop',4.6,0,.9,1.75,o);g.rotation.y=-.55;
-    rbox(g,1.3,.7,.85,std(0xa8281e),0,.35,0);const lid=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,1.3,14,1,false,0,Math.PI),std(0xc0342a));lid.rotation.z=Math.PI/2;lid.position.y=.7;g.add(lid);
-    for(const sx of[-.45,.45])rbox(g,.1,.72,.88,gold,sx,.36,0);rbox(g,.22,.26,.06,gold,0,.62,.44);rglow(g,0xffc23a,1.6,0,.9,.2,.45);RCOL.push([4.6,.9,.8]);rspot(sc,'shop',o.c,...o.ap);}
+    const sh=rcyl(g,.3,.3,.06,std(0x2f5fa8),-.48,1.95,.58,20);sh.rotation.x=Math.PI/2;const bo=rcyl(g,.09,.09,.08,gold,-.48,1.95,.6,12);bo.rotation.x=Math.PI/2;   // bouclier
+    rbox(g,.08,.9,.03,metal,.48,2.05,.58);rbox(g,.34,.07,.05,gold,.48,1.62,.59);rbox(g,.07,.22,.05,dark,.48,1.47,.59);   // épée
+    const hm=new THREE.Mesh(new THREE.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI/2),metal);hm.position.set(.45,3.45,0);g.add(hm);rbox(g,.06,.22,.5,std(0xd03030),.45,3.78,0);   // casque à crête
+    rbox(g,.04,2.9,.02,glowM(0x5fb0ff),0,1.65,.56);rglow(g,0x5fb0ff,1.6,0,1.7,.7,.45);RCOL.push([-4.8,-4.3,.65],[-3.8,-4.3,.65]);rspot(sc,'eq',o.c,...o.ap);}
+  // porte de l'arène (au milieu du mur du fond) → les combats : arche de pierre, herse, épées croisées et torches
+  {const o=ROBJ.play,g=ract(sc,'play',0,0,-4.88,4.05,o);const iron=std(0x2a2a32,{metalness:.6,roughness:.45}),red=std(0xa8281e);
+    rbox(g,2.1,3,.06,glowM(0x2a0806),0,1.5,-.02);const fire=rglow(g,0xff5a2a,3.2,0,1.3,.05,.55);ROOM.gateFx=fire;   // lueur rouge au fond
+    for(const sd of[-1,1]){rbox(g,.5,3.4,.6,stone,1.3*sd,1.7,.1);rbox(g,.62,.22,.7,stone,1.3*sd,.11,.1);rbox(g,.62,.2,.7,stone,1.3*sd,3.45,.1);}   // piliers
+    const arc=new THREE.Mesh(new THREE.TorusGeometry(1.3,.26,8,20,Math.PI),stone);arc.position.set(0,3.3,.1);g.add(arc);   // arche
+    const bk=new THREE.Mesh(new THREE.CircleGeometry(1.08,24,0,Math.PI),glowM(0x2a0806));bk.position.set(0,3.28,-.02);g.add(bk);   // fond sombre aussi sous l'arche (plus de mur bleu visible)
+    for(let k=-4;k<=4;k++){const x=k*.24,top=3.3+Math.sqrt(Math.max(0,1.06*1.06-x*x))-.02,h=top-.15;rbox(g,.06,h,.06,iron,x,.15+h/2,.2);}   // herse jusqu'à la pierre de l'arche
+    for(const y of[.7,1.6,2.5,3.4])rbox(g,y>3?1.9:2.1,.06,.06,iron,0,y,.2);   // herse
+    rbox(g,1.1,.7,.08,red,0,4.15,.25);for(const sd of[-1,1]){const sw=rbox(g,.08,1.2,.05,metal,0,4.15,.32);sw.rotation.z=.75*sd;}   // bannière et épées croisées
+    for(const sd of[-1,1]){rcyl(g,.06,.04,.5,wood,1.85*sd,2.3,.35,6);const fl=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),glowM(0xffa040));fl.position.set(1.85*sd,2.62,.35);fl.scale.y=1.5;g.add(fl);rglow(g,0xff8a30,1.1,1.85*sd,2.65,.4,.7);}   // torches
+    RCOL.push([-1.2,-4.6,.45],[1.2,-4.6,.45]);rspot(sc,'play',o.c,...o.ap,.75);}
   // étagère à trophées sur le mur de gauche → route des trophées
   {const o=ROBJ.tro,g=ract(sc,'tro',-6.75,2.3,-1.4,1.25,o);
     for(const y of[0,.85]){rbox(g,.45,.08,2.4,wood,0,y,0);for(const z of[-1.1,1.1])rbox(g,.34,.3,.06,dark,0,y-.18,z);}
@@ -120,7 +123,7 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
     rbox(g,1.7,2,.1,wood,0,0,0);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.8),new THREE.MeshBasicMaterial({map:TX.board}));p.position.z=.06;p.scale.set(.95,.95,1);g.add(p);
     for(const [x,y] of[[-.6,.78],[.6,.78]])rcyl(g,.05,.05,.06,std(0xd03030),x,y,.09,8).rotation.x=Math.PI/2;rglow(g,0x4fd1ff,2.4,0,0,.3,.25);rspot(sc,'quests',o.c,...o.ap);}
   // porte du mur de droite → terrain d'entraînement (avec le héros choisi)
-  {const o=ROBJ.train,g=ract(sc,'train',6.93,0,.4,3.15,o);g.rotation.y=-Math.PI/2;
+  {const o=ROBJ.train,g=ract(sc,'train',6.93,0,1.7,3.15,o);g.rotation.y=-Math.PI/2;
     const door=std(0x5a3520),iron=std(0x3a3a44,{metalness:.6,roughness:.4});
     rbox(g,1.5,2.6,.08,std(0x140d08),0,1.3,0);   // ouverture sombre
     for(const sx of[-1,1])rbox(g,.18,2.75,.22,wood,.84*sx,1.375,.06);rbox(g,1.86,.2,.22,wood,0,2.78,.06);   // encadrement
@@ -129,7 +132,7 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
     const tg=new THREE.Group();tg.position.set(0,2.3,.17);g.add(tg);   // cible peinte au-dessus
     for(const [r,c] of[[.24,0xd8d0c0],[.17,0xd03030],[.1,0xd8d0c0],[.04,0xd03030]]){const d=new THREE.Mesh(new THREE.CircleGeometry(r,24),std(c));d.position.z=(.24-r)*.05;tg.add(d);}
     rbox(g,.06,2.9,.02,glowM(0x7be36a),-.96,1.45,.18);rbox(g,.06,2.9,.02,glowM(0x7be36a),.96,1.45,.18);rbox(g,1.98,.06,.02,glowM(0x7be36a),0,2.92,.18);
-    rglow(g,0x7be36a,1.8,0,1.3,.4,.3);RCOL.push([6.75,.4,.5]);rspot(sc,'train',o.c,...o.ap);}
+    rglow(g,0x7be36a,1.8,0,1.3,.4,.3);RCOL.push([6.75,1.7,.5]);rspot(sc,'train',o.c,...o.ap);}
   // fenêtre (décor) sur le mur de gauche : ciel selon l'heure
   {const g=new THREE.Group();g.position.set(-6.96,3.05,2);g.rotation.y=Math.PI/2;sc.add(g);
     ROOM.sky=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.9),new THREE.MeshBasicMaterial({map:skyTex()}));g.add(ROOM.sky);ROOM.skyH=new Date().getHours();
@@ -173,6 +176,7 @@ function roomFace(a){const g=ROOM.acts.find(x=>x.userData.act===a);if(g)ROOM.hrT
 function roomMove(dt){const R=ROOM,hp=R.hp,k=R.keys;let dx=0,dz=0;
   const kx=(k.d||k.arrowright?1:0)-(k.q||k.a||k.arrowleft?1:0),kz=(k.s||k.arrowdown?1:0)-(k.z||k.w||k.arrowup?1:0);
   if(kx||kz){R.tgt=null;R.pend=null;const l=Math.hypot(kx,kz);dx=kx/l;dz=kz/l;}
+  else if(RJ.v.lengthSq()>.0004){R.tgt=null;R.pend=null;dx=RJ.v.x;dz=RJ.v.y;}
   else if(R.tgt){const vx=R.tgt.x-hp.x,vz=R.tgt.z-hp.z,d=Math.hypot(vx,vz);
     if(d<.1){R.tgt=null;if(R.pend){const a=R.pend;R.pend=null;roomFace(a);setTimeout(()=>{if(roomActive())roomAct(a);},120);}}
     else{dx=vx/d;dz=vz/d;}}
@@ -185,7 +189,13 @@ function roomMove(dt){const R=ROOM,hp=R.hp,k=R.keys;let dx=0,dz=0;
     if(R.tgt){const pr=Math.hypot(hp.x-ox,hp.z-oz);R.stuck=pr<sp*.35?R.stuck+dt:0;if(R.stuck>.45){hp.x=R.tgt.x;hp.z=R.tgt.z;R.stuck=0;}}}
   if(R.hrT!=null){let d=R.hrT-R.hr;d=Math.atan2(Math.sin(d),Math.cos(d));R.hr+=d*Math.min(1,dt*12);}
   return moving;}
-function roomNear(){let best=null,bd=1.25;for(const L of ROOM.lbls){const ap=apOf(L.act),d=Math.hypot(ROOM.hp.x-ap[0],ROOM.hp.z-ap[1]);if(d<bd){bd=d;best=L.act;}}return best;}
+/* bouton qui apparaît quand le héros est près d'un objet (ou d'une figurine) */
+let rgoA=null;
+function roomGoBtn(a){const b=$('#rgo');if(!b)return;if(a===rgoA)return;rgoA=a;b.classList.toggle('on',!!a);if(!a)return;
+  let c,i,n;if(a.startsWith('cls:')){const k=a.slice(4),own=owns(k);c=own?'#ffc23a':'#9a8cc8';i=own?'check':'lock';n=k===chosen?CLASSES[k].name:own?['Choisir',CLASSES[k].name]:['Débloquer',CLASSES[k].name];}
+  else{const o=ROBJ[a];c=o.c;i=o.i;n=o.n;}
+  b.style.setProperty('--c',c);b.innerHTML=`<i>${svg(ICO[i])}</i>`+(Array.isArray(n)?`<small>${esc(n[0])}</small> <span>${esc(n[1])}</span>`:`<span>${esc(n)}</span>`);}
+function roomNear(){let best=null,bd=1.4;for(const L of ROOM.lbls){const ap=apOf(L.act),d=Math.hypot(ROOM.hp.x-ap[0],ROOM.hp.z-ap[1]);if(d<bd){bd=d;best=L.act;}}return best;}
 
 /* ---------- chaque image ---------- */
 function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
@@ -203,6 +213,7 @@ function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
   if(R.swirl)R.swirl.rotation.z-=dt*1.4;
   if(R.mark.material.opacity>0){R.mark.material.opacity=Math.max(0,R.mark.material.opacity-dt*1.6);R.mark.scale.setScalar(1+(1-R.mark.material.opacity)*.6);}
   const act=roomActive(),near=act?roomNear():null;$('#roomlbl').classList.toggle('off',!act);$('#menu').classList.toggle('cov',!act);   // une page ouverte par-dessus : on cache les icônes
+  roomGoBtn(near);
   for(const s of R.spots){const on=s.act===near;s.m.material.opacity=(on?.95:.45)+.2*Math.sin(t*3+(s.m.position.x));}
   for(const c in R.figs){const fh=R.figs[c],on=c===chosen;animHero(fh,dt,t);fh.root.rotation.y=on?Math.sin(t*1.2)*.4:0;fh.root.position.y=.34+(on?.08+Math.sin(t*3)*.04:0);
     const g=fh.root.parent,r=g&&g.userData.ring;if(r){r.material.color.copy(lin(on?0xffc23a:near==='cls:'+c?0xffffff:owns(c)?0x4fd1ff:0x555066));r.scale.setScalar(on?1.08+.05*Math.sin(t*4):1);}}
@@ -219,6 +230,7 @@ const roomActive=()=>state==='menu'&&roomWanted()&&ROOM.built&&!$('#menu').class
 function roomAct(a){audioOn();sfx('click');ROOM.keys={};
   if(a==='skins'){skinTab=chosen;skSub='cls';openPanel('skins');}
   else if(a==='play')roomModes();
+  else if(a==='pc')roomPC();
   else if(a==='eq')openPanel('eq');
   else if(a==='shop')openPanel('market');
   else if(a==='tro')openPanel('tro');
@@ -226,23 +238,33 @@ function roomAct(a){audioOn();sfx('click');ROOM.keys={};
   else if(a==='train'){startTrial(chosen,save.prog[chosen].spec||null);trial.room=true;}
   else if(a.startsWith('cls:')){selCls(a.slice(4));renderCards();}}
 function roomModes(){const m=id=>{const b=$('#'+id);return b&&!b.classList.contains('hide')?`<button class="mode ${b.className.replace('mode','').trim()}" data-rm="${id}">${b.innerHTML}</button>`:'';};
-  $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Portail des combats</h2><div class="modes">${m('play')}${m('coop')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
+  $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Arène</h2><div class="modes">${m('play')}${m('coop')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
+function roomPC(){$('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Ordinateur</h2>
+    <div class="rpc"><button data-rx="market" style="--c:#4fd88a">${svg(ICO.coin)}<b>Marché</b></button><button data-rx="skins" style="--c:#b979ff">${svg(ICO.shirt)}<b>Skins</b></button></div>
+    <button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
 /* les quêtes du jour s'affichent dans une fenêtre (le bloc est déplacé, puis remis à sa place à la fermeture) */
 function roomQuests(){const q=$('#quests');$('#sheet').innerHTML=`<div class="dbox rquests"><div id="qslot"></div><button class="go alt" id="shx">Fermer</button></div>`;$('#qslot').appendChild(q);$('#sheet').classList.remove('hide');}
 new MutationObserver(()=>{const q=$('#quests');if($('#sheet').classList.contains('hide')&&q&&q.parentElement&&q.parentElement.id==='qslot')$('#tree').after(q);}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
-$('#sheet').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;$('#sheet').classList.add('hide');$('#'+b.dataset.rm).click();});
+$('#sheet').addEventListener('click',ev=>{const x=ev.target.closest('[data-rx]');if(x){$('#sheet').classList.add('hide');sfx('click');if(x.dataset.rx==='skins'){skinTab=chosen;skSub='cls';openPanel('skins');}else openPanel('market');return;}
+  const b=ev.target.closest('[data-rm]');if(!b)return;$('#sheet').classList.add('hide');$('#'+b.dataset.rm).click();});
 $('#roomlbl').addEventListener('click',ev=>{const e=ev.target.closest('[data-evo]');if(e&&roomActive()){audioOn();sfx('click');selCls(e.dataset.evo);renderCards();openPanel('cls');return;}
-  const b=ev.target.closest('[data-ract]');if(b&&roomActive())roomGo(b.dataset.ract);});
-// toucher un objet : le héros y va puis l'ouvre ; toucher le sol : le héros y marche
-{let p0=null;const cv=renderer.domElement;
-  cv.addEventListener('pointerdown',ev=>{if(roomActive())p0={x:ev.clientX,y:ev.clientY};});
-  cv.addEventListener('pointermove',ev=>{if(roomActive()&&!touch)cv.style.cursor=roomHit(ev)?'pointer':'';});
-  cv.addEventListener('pointerup',ev=>{if(!roomActive()||!p0)return;const far=Math.hypot(ev.clientX-p0.x,ev.clientY-p0.y)>14;p0=null;if(far)return;audioOn();
-    const a=roomHit(ev);if(a){roomGo(a);return;}
-    const hit=ROOM.ray.intersectObject(ROOM.floor)[0];if(hit){const p=hit.point;p.x=Math.max(-6.3,Math.min(6.3,p.x));p.z=Math.max(-3.5,Math.min(4.6,p.z));
-      ROOM.tgt=new THREE.Vector3(p.x,0,p.z);ROOM.pend=null;ROOM.stuck=0;ROOM.mark.position.set(p.x,.03,p.z);ROOM.mark.material.opacity=1;}});}
+});
+/* Joystick de la chambre : on pose le doigt n'importe où (ou on glisse la souris) et un joystick apparaît sous le doigt.
+   Plus de « toucher pour marcher » : quand le héros arrive près d'un objet, un bouton apparaît pour l'ouvrir. */
+const RJ={id:null,x:0,y:0,v:new THREE.Vector2()};
+{const b=document.createElement('div');b.id='rjbase';b.className='hide';b.innerHTML='<div id="rjknob"></div>';document.body.appendChild(b);RJ.b=b;RJ.k=b.firstChild;
+  const cv=renderer.domElement,M=52,end=ev=>{if(ev&&ev.pointerId!==RJ.id)return;RJ.id=null;RJ.v.set(0,0);b.classList.add('hide');};RJ.end=()=>end();
+  cv.addEventListener('pointerdown',ev=>{if(!roomActive())return;audioOn();RJ.id=ev.pointerId;RJ.x=ev.clientX;RJ.y=ev.clientY;RJ.v.set(0,0);
+    b.style.left=RJ.x+'px';b.style.top=RJ.y+'px';RJ.k.style.transform='';b.classList.remove('hide');try{cv.setPointerCapture(ev.pointerId);}catch(err){}});
+  cv.addEventListener('pointermove',ev=>{if(ev.pointerId!==RJ.id)return;let dx=ev.clientX-RJ.x,dy=ev.clientY-RJ.y;const l=Math.hypot(dx,dy);
+    if(l>M){const k=(l-M)/l;RJ.x+=dx*k;RJ.y+=dy*k;dx-=dx*k;dy-=dy*k;b.style.left=RJ.x+'px';b.style.top=RJ.y+'px';}   // le cercle suit le doigt
+    RJ.k.style.transform=`translate(${dx}px,${dy}px)`;const L=Math.min(l,M),sp=L<5?0:Math.min(1,(L-5)/(M*.5-5));RJ.v.set(sp?dx/L*sp:0,sp?dy/L*sp:0);});
+  for(const e of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(e,end);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)end();});}
 function roomHit(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
   ROOM.ray.setFromCamera(m,ROOM.cam);const hit=ROOM.ray.intersectObjects(ROOM.acts,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.act)o=o.parent;return o?o.userData.act:null;}
+{const b=document.createElement('button');b.id='rgo';b.type='button';document.body.appendChild(b);
+  b.addEventListener('click',()=>{const a=rgoA;if(!a||!roomActive())return;RJ.end();roomFace(a);roomAct(a);rgoA=null;});}
 // clavier : ZQSD / WASD / flèches pour marcher, Entrée / Espace / E pour ouvrir l'objet tout proche
 const RKEYS=['z','q','s','d','w','a','arrowup','arrowdown','arrowleft','arrowright'];
 addEventListener('keydown',ev=>{if(!roomActive()||ev.target.closest&&ev.target.closest('input,textarea'))return;const k=ev.key.toLowerCase();

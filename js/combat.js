@@ -351,7 +351,7 @@ cvs.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse'||state!=='pl
   if(ev.button===0)atkHeld=true;else if(ev.button===2)cast(player,'s1');});
 addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&ev.button===0)atkHeld=false;});
 const joy=$('#joy'),jb=$('#jbase'),jk=$('#jknob');let jid=null,jx=0,jy=0;
-joy.addEventListener('pointerdown',ev=>{if(jid!==null)return;jid=ev.pointerId;jx=ev.clientX;jy=ev.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.classList.remove('hide');jk.style.transform='';joy.setPointerCapture(jid);});
+joy.addEventListener('pointerdown',ev=>{jid=ev.pointerId;jx=ev.clientX;jy=ev.clientY;jb.style.left=jx+'px';jb.style.top=jy+'px';jb.classList.remove('hide');jk.style.transform='';joy.setPointerCapture(jid);});
 /* Joystick plus sensible : pleine vitesse dès la moitié du cercle (petite zone morte au centre),
    et si le doigt dépasse le bord, le cercle suit le doigt : on n'est jamais « bloqué » au bord. */
 joy.addEventListener('pointermove',ev=>{if(ev.pointerId!==jid)return;let dx=ev.clientX-jx,dy=ev.clientY-jy;const m=52,l=Math.hypot(dx,dy);
@@ -359,7 +359,13 @@ joy.addEventListener('pointermove',ev=>{if(ev.pointerId!==jid)return;let dx=ev.c
   jk.style.transform=`translate(${dx}px,${dy}px)`;const L=Math.min(l,m),sp=L<5?0:Math.min(1,(L-5)/(m*.5-5));
   if(sp)joyV.set(dx/L*sp,0,dy/L*sp);else joyV.set(0,0,0);});
 const jend=ev=>{if(ev.pointerId!==jid)return;jid=null;joyV.set(0,0,0);jb.classList.add('hide');};
-joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);joy.addEventListener('lostpointercapture',jend);
+/* Le joystick se bloquait : si le doigt était encore posé quand la partie finissait (ou à la mort), le jeu croyait
+   le doigt toujours là et refusait les suivants. Maintenant un nouveau doigt reprend toujours la main, et tout est
+   remis à zéro dès que le joystick est caché ou que l'appli passe en arrière-plan. */
+const joyReset=()=>{jid=null;joyV.set(0,0,0);jb.classList.add('hide');};
+new MutationObserver(()=>{if(joy.classList.contains('hide'))joyReset();}).observe(joy,{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)joyReset();});
 const press=(id,fn)=>$(id).addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();fn();});
 press('#b-dodge',()=>player&&cast(player,'dodge'));press('#b-lock',cycleLock);
 const lockRing=new THREE.Group();lockRing.visible=false;scene.add(lockRing);

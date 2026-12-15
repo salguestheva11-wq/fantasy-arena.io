@@ -33,6 +33,8 @@ function applyPow(e){const m=e.mod;for(const k in save.eq){const pw=save.eq[k]&&
    Coffre de fin de partie : commun, d'argent ou d'or selon la chance du combat (victoire, éliminations).
    Garantie : au bout de PITY coffres sans objet légendaire ou mythique, le coffre suivant en contient un.
    Forge : 3 objets de même rareté → 1 objet de la rareté au-dessus ; amélioration d'un objet avec de l'or (+1 à +5). */
+// qualité du coffre selon le meilleur objet : commun (bronze), rare (argent), épique (or), légendaire (temple), mythique (temple rouge)
+const CHQ=[{n:'Coffre commun',c:'#d8935a'},{n:'Coffre rare',c:'#dfe7f2'},{n:'Coffre épique',c:'#ffc23a'},{n:'Coffre légendaire',c:'#ff9a4a'},{n:'Coffre mythique',c:'#ff5a7a'}];
 const CHEST=[{n:'Coffre du temple',c:'#e06a4a'},{n:"Coffre d'argent",c:'#d6e0ee'},{n:"Coffre d'or",c:'#ffc23a'}],PITY=25,UP_MAX=5,FUSE_G=[60,150,400,900];
 const chestTier=l=>l>=1.8?2:l>=1.3?1:0;
 const pityLeft=()=>Math.max(1,PITY-(save.pity||0));
@@ -150,7 +152,8 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       const what=r.map?`${svg(ICO.crown)}<span>${CARTES.MAPS[r.map].n}</span>`:rwCell(r);
       const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
       return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>${svg(ICO.trophy,'mini')} ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
-  else if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div>`;{const ps=Object.values(save.eq).filter(it=>it&&it.pw&&it.pw.c===chosen);
+  if(tab==='eq'||tab==='forge')h+=`<div class="sksub two">${[['eq',ICO.sword,'Équipement'],['forge',ICO.up,'Forge']].map(([k,ic,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}">${svg(ic)}<span>${n}</span></button>`).join('')}</div>`;
+  if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div>`;{const ps=Object.values(save.eq).filter(it=>it&&it.pw&&it.pw.c===chosen);
       h+=`<div class="pwl"><b>Pouvoirs actifs · ${esc(CLASSES[chosen].name)}</b>${ps.length?ps.map(it=>`<span>${powText(it.pw)}</span>`).join(''):'<small>Aucun : équipe des objets avec un pouvoir de ta classe (Rare et plus).</small>'}</div><div class="grid">`;}
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
@@ -160,13 +163,20 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
   else if(tab==='forge'){const left=pityLeft();
     h+=`<div class="pity"><b>${svg(ICO.star,'mini')} Garantie légendaire</b><div class="pbar"><i style="width:${Math.round((save.pity||0)/PITY*100)}%"></i></div><small>Objet légendaire garanti dans ${left} coffre${left>1?'s':''} au plus tard</small></div>`;
-    h+=`<h3>${svg(ICO.up,'mini')} Fusion</h3><p class="sum">Fusionne 3 objets de même rareté de ton sac (les moins forts, jamais ceux améliorés) pour obtenir 1 objet de la rareté au-dessus.</p><div class="fuse">`;
+    h+=`<h3>${svg(ICO.up,'mini')} Fusion</h3><p class="sum">Rassemble 3 objets de même rareté dans ton sac pour les transformer en 1 objet plus rare. Les objets améliorés ne sont jamais utilisés.</p><div class="fuse">`;
     for(let r=0;r<4;r++){const n=fuseCands(r).length,ok=n>=3&&save.gold>=FUSE_G[r];
-      h+=`<div class="frow"><span class="fr" style="--rc:${RAR[r].c}"><b>3 × ${RAR[r].n}</b><small>${Math.min(n,3)}/3 dans ton sac</small></span><span class="farrow">→</span><span class="fr" style="--rc:${RAR[r+1].c}"><b>1 × ${RAR[r+1].n}</b></span><button data-a="fuse" data-id="${r}" ${ok?'':'disabled'}>${coin(FUSE_G[r])}</button></div>`;}
-    h+=`</div><h3>${svg(ICO.star,'mini')} Amélioration</h3><p class="sum">Renforce un objet équipé avec de l'or : +12 % de statistiques par niveau, jusqu'à +${UP_MAX}.</p><div class="grid">`;
+      const why=n<3?`Il manque ${3-n} objet${3-n>1?'s':''} ${RAR[r].n.toLowerCase()}${3-n>1?'s':''}`:save.gold<FUSE_G[r]?`Il manque ${FUSE_G[r]-save.gold} or`:'';
+      h+=`<div class="frow${ok?' ok':''}"><span class="fr" style="--rc:${RAR[r].c}"><b>3 × ${RAR[r].n}</b><span class="fdots">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></span><span class="farrow">→</span><span class="fr" style="--rc:${RAR[r+1].c}"><b>1 × ${RAR[r+1].n}</b></span>
+        <span class="fgo"><button class="fbtn" data-a="fuse" data-id="${r}" ${ok?'':'disabled'}>${svg(ICO.up,'mini')} Fusionner · ${coin(FUSE_G[r])}</button>${why?`<small>${why}</small>`:''}</span></div>`;}
+    h+=`</div><h3>${svg(ICO.star,'mini')} Amélioration</h3><p class="sum">Renforce un objet équipé avec de l'or : chaque niveau donne +12 % à ses statistiques, jusqu'à +${UP_MAX}.</p><div class="grid">`;
     let any=false;for(const k in SLOTS){const it=save.eq[k];if(!it)continue;any=true;const mx=(it.up||0)>=UP_MAX;
-      h+=card(it,mx?`<span class="sum">${svg(ICO.check,'mini')} Niveau max</span>`:`<button data-a="upg" data-id="${k}" ${save.gold<upCost(it)?'disabled':''}>${svg(ICO.up,'mini')} +${(it.up||0)+1} · ${coin(upCost(it))}</button>`);}
-    h+=any?'</div>':`</div><div class="empty">${svg(ICO.bag)}<span>Équipe d'abord des objets</span></div>`;}
+      const u=it.up||0,pips=`<span class="upips">${Array.from({length:UP_MAX},(_,i)=>`<i class="${i<u?'on':''}"></i>`).join('')}<b>+${u}/${UP_MAX}</b></span>`;let act;
+      if(mx)act=`${pips}<span class="umax">${svg(ICO.check,'mini')} Niveau max</span>`;
+      else{const b=it.b||it.st,nx={};for(const q in b)nx[q]=Math.max(1,Math.round(b[q]*(1+.12*(u+1))));const cost=upCost(it),poor=save.gold<cost;
+        act=`${pips}<div class="unext">${statTxt(it.st).map((t,i)=>`<span>${esc(t)} <em>→ ${esc(statTxt(nx)[i]||'')}</em></span>`).join('')}</div>
+          <button class="ubtn" data-a="upg" data-id="${k}" ${poor?'disabled':''}>${svg(ICO.up,'mini')} Améliorer en +${u+1} · ${coin(cost)}</button>${poor?`<small class="uwhy">Il manque ${cost-save.gold} or</small>`:''}`;}
+      h+=card(it,act);}
+    h+=any?'</div>':`</div><div class="empty">${svg(ICO.bag)}<span>Équipe d'abord des objets pour pouvoir les améliorer</span><button class="go sm" data-a="tab" data-id="eq">${svg(ICO.sword,'mini')} Aller à l'équipement</button></div>`;}
   else if(tab==='market'){h+=`<div class="grid">`+save.stock.map(it=>card(it,`<button class="buy" data-a="buy" data-id="${it.id}" ${save.gold<it.price?'disabled':''}>${coin(it.price)}</button>`)).join('')+'</div>';
     h+=`<div class="row"><button class="go sm" data-a="renew" ${save.gold<30?'disabled':''}>${svg(ICO.renew,'mini')} Nouveau stock · ${coin(30)}</button></div><p class="sum">${svg(ICO.lock,'mini')} Mythique : uniquement dans les coffres de combat et à la forge.</p>`;}
   else if(tab==='prem'){const APP=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),PAYW=PAY&&!APP,canPay=PAYW&&save.acc;
@@ -235,6 +245,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;
     case 'sksub':skSub=id;break;
+    case 'tab':tab=id;break;
     case 'goskins':skinTab=chosen;tab='skins';break;
     case 'skview':openSkin(id);return;
     case 'cview':openCos(id);return;
