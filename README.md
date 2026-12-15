@@ -19,7 +19,6 @@ Combats en temps réel, 3 classes et 9 spécialisations, mode coopération contr
 | `docs/CGU.md`, `docs/CONFIDENTIALITE.md` | Modèles de documents juridiques à faire valider |
 | `docs/ITCH.md` | Publier le jeu sur itch.io : archive, réglages et texte de la page |
 | `docs/RECAP.md` | Ce qui est fait et ce qui reste à faire avant la commercialisation |
-| `reference_arene.png` | Image de référence visuelle |
 
 ## Fonctionnalités
 

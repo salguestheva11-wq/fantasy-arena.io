@@ -40,7 +40,6 @@ Le jeu doit conserver une bonne qualité graphique tout en restant optimisé pou
 
 ## 2bis. Référence visuelle
 
-![Référence : caméra, lisibilité et arène](../reference_arene.png)
 
 Une capture d'écran d'un jeu d'arène PvP vu de dessus est fournie comme référence.
 
