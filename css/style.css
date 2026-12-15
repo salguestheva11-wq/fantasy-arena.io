@@ -763,3 +763,6 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
   .sksub button svg{width:22px;height:22px;padding:3px;border-radius:7px}
   .skhint{font-size:12px;margin-bottom:6px}
 }
+/* figurines : le nom (caché tant qu'on n'est pas tout près) ne prend plus de place à côté → niveau et cadenas bien centrés sous le socle */
+.rlbl.fig .nm{position:absolute;top:100%;left:50%;margin-top:4px;transform:translateX(-50%) scale(.8)}
+.rlbl.fig.near .nm{transform:translateX(-50%)}
