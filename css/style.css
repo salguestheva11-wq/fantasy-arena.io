@@ -729,3 +729,37 @@ body:has(#menu.room:not(.hide)) #roomlbl{display:block}
 .rlbl.fig{opacity:.9}
 .rlbl.fig .evo:empty{display:none}
 #menu.room .tiles .tile[data-open=eq],#menu.room .tiles .tile[data-open=market],#menu.room .tiles #retuto{display:none}   /* déjà dans la chambre : présentoir d armes et coffre */
+/* Une page ouverte par-dessus la chambre : on cache le titre, l'argent et le ☰ de la chambre (ils chevauchaient les onglets) */
+#menu.room.cov .mtop,#menu.room.cov #rmenu,#menu.room.cov .tiles{visibility:hidden}
+/* En-tête des pages : onglets, puis l'argent à droite à côté de « Fermer » ; reste visible quand on fait défiler */
+.phead{position:sticky;top:0;z-index:4;background:rgba(5,8,20,.97);padding:6px 0 8px;margin-top:-6px}
+.phead .wallet{margin-left:auto;gap:6px}
+.phead .wallet .cur{font-size:14px;padding:5px 11px}.phead .wallet .cur::before{width:15px;height:15px;margin-right:5px}
+.tabs [data-t=skins] svg{background:linear-gradient(#d39aff,#8a3fd8)}
+/* onglet Skins : 4 grosses rubriques */
+.sksub{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.sksub button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid transparent;color:var(--mut);font-family:var(--disp);font-size:15px}
+.sksub button svg{width:30px;height:30px;padding:5px;border-radius:10px;stroke:#fff;stroke-width:2;fill:none;background:linear-gradient(#5b6b9a,#36406a)}
+.sksub button.on{background:rgba(185,121,255,.18);border-color:#b979ff;color:#fff}
+.sksub button.on svg{background:linear-gradient(#d39aff,#8a3fd8)}
+.skhint{margin:0 0 10px}
+@media (max-width:520px){.sksub button{font-size:12px;padding:8px 4px}.sksub button svg{width:24px;height:24px}}
+/* lien de la Boutique vers l'onglet Skins */
+.tolink{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:12px 16px;border-radius:14px;border:2px solid #b979ff;background:linear-gradient(90deg,rgba(185,121,255,.25),rgba(185,121,255,.06));color:#fff;font-family:var(--disp);font-size:17px;text-align:left}
+.tolink>span svg{width:34px;height:34px;padding:6px;border-radius:10px;stroke:#fff;stroke-width:2;fill:none;background:linear-gradient(#d39aff,#8a3fd8)}
+.tolink b{flex:1;font-weight:400}.tolink>svg{width:20px;height:20px;fill:#fff;stroke:none}
+.phead .wallet+#pclose{margin-left:0}
+/* Écran bas (téléphone à l'horizontale) : en-tête sur une seule ligne, onglets qui défilent de côté */
+@media (max-height:500px){
+  .phead{flex-wrap:nowrap;gap:6px;padding:4px 0 6px;margin-bottom:8px}
+  .phead .tabs{flex-wrap:nowrap;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:3px}
+  .phead .tabs::-webkit-scrollbar{display:none}
+  .phead .tabs button{flex:none;min-height:34px;padding:5px 9px;font-size:13px}
+  .phead .tabs svg{width:20px;height:20px;padding:3px}
+  .phead .wallet{flex:none;flex-wrap:nowrap;gap:4px}.phead .wallet .cur{font-size:12px;padding:3px 8px}.phead .wallet .cur::before{width:12px;height:12px;margin-right:3px}
+  .phead #pclose{flex:none;padding:6px 10px;min-height:34px}
+  .sksub{gap:6px;margin:0 0 6px}
+  .sksub button{flex-direction:row;justify-content:center;gap:6px;padding:6px 4px;font-size:13px;border-radius:11px}
+  .sksub button svg{width:22px;height:22px;padding:3px;border-radius:7px}
+  .skhint{font-size:12px;margin-bottom:6px}
+}

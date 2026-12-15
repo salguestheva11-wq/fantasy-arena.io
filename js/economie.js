@@ -179,11 +179,15 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
     h+=`<h3>${svg(ICO.vkey,'mini')} Clés de voie</h3><p class="sum">Une clé débloque pour toujours la 2e voie d'un héros niveau ${SPEC_L} ou plus : tu passes ensuite de l'une à l'autre gratuitement.</p><div class="grid"><div class="pk">${svg(ICO.vkey)}<b>Lot de ${KEYPACK.n} clés</b><span class="sum">Tu en as ${save.vkeys}</span><button data-a="vkeys" ${save.cry<KEYPACK.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${KEYPACK.cry}</button></div></div>`;
     if(PAYW)h+=`<h3>${svg(ICO.gem,'mini')} Cristaux</h3><div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
-    const sc=skinTab||chosen;h+=`<h3>${svg(ICO.crown,'mini')} Skins de classe</h3><div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
+    h+=`<button class="tolink" data-a="goskins"><span>${svg(ICO.shirt)}</span><b>Skins, couleurs, effets et auras</b>${svg(ICO.play,'mini')}</button>`;}
+  /* Skins : un onglet à part (ouvert par l'armoire de la chambre), en 4 rubriques au lieu d'une longue page */
+  else if(tab==='skins'){const S=skSub,SUB=[['cls',ICO.crown,'Skins de héros','Change tout le look d\'un héros. Touche l\'image pour le voir en 3D.'],['skin',COSI.skin,'Couleurs','Couleur de la tenue, pour tous tes héros.'],['fx',COSI.fx,'Effets de sorts','Couleur de tes attaques et de tes sorts.'],['aura',COSI.aura,'Auras','Lueur autour de ton héros.']];
+    h+=`<div class="sksub">${SUB.map(([k,i,n])=>`<button data-a="sksub" data-id="${k}" class="${S===k?'on':''}">${svg(i)}<span>${n}</span></button>`).join('')}</div><p class="sum skhint">${SUB.find(x=>x[0]===S)[3]} Apparence uniquement : aucun avantage en combat.</p>`;
+    if(S==='cls'){const sc=skinTab||chosen;h+=`<div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
         const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
         return `<div class="skcard" style="--rc:${rc}"><button class="skimg" data-a="skview" data-id="${id}" aria-label="Aperçu ${k.n}">${img?`<img src="${img}" alt="">`:`<span class="sw" style="--sc:${hex(k.cloth)}">${svg(ICO.shirt)}</span>`}</button><b>${k.n}</b><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span>${btn}</div>`;}).join('')+'</div>';
-    for(const ty of ['skin','fx','aura']){h+=`<h3>${svg(COSI[ty],'mini')} ${COST[ty]}</h3><div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
+    }else{const ty=S;h+=`<div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
       const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
       const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});
       const live=ty!=='skin',im=pv?`<img src="${pv}" alt="Aperçu ${esc(c.n)}">`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`;
@@ -210,7 +214,8 @@ async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(AP
   el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases],['Comptes',d.accounts??'-'],['Comptes signalés',d.flagged??'-']].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
     +Object.entries(d.classWin||{}).map(([c,w])=>`<div class="hbar"><span>${esc(c)}</span><i style="width:${+w||0}%"></i><b>${+w||0} %</b></div>`).join('');}
   catch(err){el.insertAdjacentHTML('beforeend','<p class="sum">Impossible de charger : vérifie l\'adresse du serveur et la clé admin.</p>');}}
-function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');}
+function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');$('#panel').scrollTop=0;
+  const on=document.querySelector('.tabs button.on'),T=document.querySelector('.phead .tabs');if(on&&T)T.scrollLeft=on.offsetLeft-T.clientWidth/2+on.offsetWidth/2;}   // l'onglet ouvert est visible (onglets qui défilent sur téléphone)
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;renderPanel();}));
 $('#pclose').addEventListener('click',()=>{$('#panel').classList.add('hide');wallet();renderCards();});
@@ -229,6 +234,8 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'pack':buyPack(+id);return;
     case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;
+    case 'sksub':skSub=id;break;
+    case 'goskins':skinTab=chosen;tab='skins';break;
     case 'skview':openSkin(id);return;
     case 'cview':openCos(id);return;
     case 'adcry':{const A=adCry(),b=ev.target.closest('[data-a]');if(A.n>=AD_CRY.n||(b&&b.disabled))return;if(b)b.disabled=true;
@@ -256,7 +263,7 @@ const COS=[{id:'skin_jade',type:'skin',n:'Tenue de jade',c:0x2fa37a,t:0xe0c47a,p
   {id:'fx_flamme',type:'fx',n:'Sorts de flamme',c:0xff7a2a,price:350},{id:'fx_jade',type:'fx',n:'Sorts de jade',c:0x46e0a0,price:350},{id:'fx_ombre',type:'fx',n:"Sorts d'ombre",c:0x9a5aff,price:500},
   {id:'aura_lotus',type:'aura',n:'Aura lotus',c:0xff6ec7,d:'Aura rose, comme une fleur de lotus',price:400},{id:'aura_dragon',type:'aura',n:'Aura du dragon',c:0xffc23a,d:'Aura dorée, comme les écailles du dragon',price:700,leg:1},
   {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff5a1a,d:'Aura orange, comme la flamme des lanternes',pass:1}];
-const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura'};let skinTab=null;
+const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura'};let skinTab=null,skSub='cls';
 const cosOf=id=>COS.find(x=>x.id===id)||null,hex=c=>'#'+c.toString(16).padStart(6,'0');
 const PASS={n:'Saison 1 · Lanternes de jade',tiers:30,per:350,price:950};
 function passRw(tr,i){if(tr==='f'){if(i%10===0)return {cry:30};if(i%5===0)return {item:i>=15?2:1};return {gold:i%2?80:120};}
