@@ -24,7 +24,8 @@ let html = readFileSync(join(root, 'index.html'), 'utf8');
 const files = [];
 html = html.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, src) => {
   files.push(/three\.min\.js$/.test(src) ? 'vendor/three.min.js' : src); return ''; });
-if (!files.includes('js/partie.js') || !files.includes('js/langue.js')) fail('Scripts du jeu introuvables dans index.html.');
+const bare = files.map(f => f.split('?')[0]);   // les scripts portent un numéro de version (?v=…)
+if (!bare.includes('js/partie.js') || !bare.includes('js/langue.js')) fail('Scripts du jeu introuvables dans index.html.');
 html = html.replace(/<meta name="claude:search"[^>]*>\n?/, '');
 html = html.replace('</head>', '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n</head>');
 html = html.replace('</body>', `<script>window.FA_FILES=${JSON.stringify(files)};</script>\n<script src="boot.js"></script>\n</body>`);
