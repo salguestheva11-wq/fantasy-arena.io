@@ -62,7 +62,7 @@ function waveDef(n){const l=[];const imps=2+Math.round(n*1.3),br=n>=3?Math.floor
 function spawnMon(kind){const M=MON[kind],w=coop.wave,pl=save.prog[chosen].lvl,e=makeEnt('monstre',M.n,false,0,'mon',kind);
   e.maxHp=Math.round(M.hp*(1+(w-1)*.14)*(.7+.3*save.diff)*(1+(pl-1)*.02));e.atkM=(1+(w-1)*.05)*save.diff*(1+(pl-1)*.01);
   const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*19,0,Math.sin(a)*19));e.ghost=.6;ents.push(e);
-  burst(e.pos,0x9a4aff,24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}
+  burst(e.pos,0x9a4aff,LOWGFX?10:24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}   // téléphone : apparition plus légère (sans éclair de lumière)
 function coopTick(dt){const c=coop;if(c.wave>0||c.pause<2.1)monWarm();monPoolTick();   // préparation faite pendant « Prépare-toi », avant le 1er monstre
   if(ents.filter(e=>e.team==='hero'&&!e.summon).every(e=>e.dead)){endGame(false);return;}
   if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : le Roi squelette arrive !`,2.5);}}return;}

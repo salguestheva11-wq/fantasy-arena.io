@@ -21,7 +21,7 @@ const fxL=new THREE.PointLight(0xffffff,0,13,1.6);fxL.position.y=1.6;scene.add(f
 function flashLight(pos,c,k=1){if(fxL.intensity>k*2.2)return;fxL.color.setHex(c);fxL.position.x=pos.x;fxL.position.z=pos.z;fxL.intensity=k*2.4;}
 /* Particules : toutes dessinées d'un coup (2 nuages de points : lueurs et étincelles) au lieu d'un objet chacune.
    Avant, chaque étincelle coûtait un dessin séparé : avec 100 à 400 particules, c'était la 1re cause de lag sur téléphone. */
-const PMAX=touch?260:480,PCOL=new THREE.Color();
+const PMAX=touch?180:480,PCOL=new THREE.Color();
 function mkPts(tex){const g=new THREE.BufferGeometry(),A=(n,k)=>{const a=new THREE.BufferAttribute(new Float32Array(PMAX*k),k);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a.array;};
   const o={pos:A('position',3),col:A('pcol',3),sz:A('psize',1),al:A('palpha',1),ro:A('prot',1),g,n:0};
   const m=new THREE.ShaderMaterial({uniforms:{map:{value:tex},uScale:{value:400}},blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,
@@ -205,7 +205,7 @@ let ents=[],player=null,state='menu',mode='pvp',chosen='guerrier',matchT=MATCH,l
 const labels=$('#labels');
 function makeEnt(cls,name,isPlayer,cloth,team,kind,trimC,look){const mon=cls==='monstre';
   const h=mon?monFromPool(kind):makeHero(cls,cloth,isPlayer?0x4fd1ff:team==='hero'?0x5fe08a:0xff5a4a,trimC,look);scene.add(h.root);
-  const lbl=document.createElement('div');lbl.className='lbl'+(isPlayer?' me':team==='hero'?' ally':'')+(mon?' mon':'')+(kind==='boss'?' boss':'');lbl.innerHTML='<b></b><i><s></s></i>';lbl.querySelector('b').textContent=name;labels.appendChild(lbl);
+  const lbl=document.createElement('div');lbl.className='lbl'+(isPlayer?' me':team==='hero'?' ally':'')+(mon?' mon':'')+(kind==='boss'?' boss':'');lbl.innerHTML='<b></b><i><s></s></i>';lbl.style.display='none';lbl.querySelector('b').textContent=name;labels.appendChild(lbl);
   const C=mon?{name:MON[kind].n,hp:MON[kind].hp,en:1,enName:'',speed:MON[kind].speed,dodge:99,atk:{cd:MON[kind].cd},s1:{cd:99},s2:{cd:99}}:CLASSES[cls];
   return {cls,C,name,isPlayer,team:team||name,monster:mon,kind,rad:mon?.45*MON[kind].scale:.475,h,maxHp:C.hp,atkM:1,defM:1,spdM:1,mod:makeMod(cls,null),lvl:1,spec:null,pos:new V3(),vel:new V3(),kb:new V3(),mv:new V3(),aim:new V3(),face:0,hp:C.hp,en:C.en,
     cd:{atk:0,s1:0,s2:0,dodge:0},stun:0,slow:0,inv:0,ghost:0,flash:0,dash:null,whirl:0,animT:0,animD:1,animType:'',
@@ -435,7 +435,7 @@ function aimRelease(fire){const st=aimSt;if(!st)return;if(st.on&&fire)aimTick();
 function aimBtn(sel,slot){const b=$(sel);
   b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(!player||aimSt)return;
     aimSt={slot,id:ev.pointerId,x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,on:false,btn:b};try{b.setPointerCapture(ev.pointerId);}catch(err){}
-    if(slot==='atk'){const st=aimSt;setTimeout(()=>{if(aimSt===st&&!st.on){st.auto=true;atkHeld=true;}},ATK_HOLD*1000);}});   // maintenir sans glisser = attaque automatique (après un court délai)
+    if(slot==='atk'){aimSt.auto=true;atkHeld=true;}});   // l'attaque part dès que le doigt touche le bouton (avant : au relâchement → impression de retard) ; glisser passe ensuite en visée manuelle
   b.addEventListener('pointermove',ev=>{if(!aimSt||ev.pointerId!==aimSt.id)return;aimSt.dx=ev.clientX-aimSt.x0;aimSt.dy=ev.clientY-aimSt.y0;
     if(!aimSt.on&&aimDrag&&Math.hypot(aimSt.dx,aimSt.dy)>(locked&&!locked.dead?AIM_LOCK:AIM_DEAD)){aimSt.on=true;b.classList.add('aiming');if(slot==='atk')atkHeld=false;}});
   b.addEventListener('pointerup',ev=>{if(aimSt&&ev.pointerId===aimSt.id)aimRelease(true);});
@@ -503,8 +503,12 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   if(e.slow>0&&Math.random()<.25)spawnP(new V3(e.pos.x+rnd(.5),.4+Math.random()*1.8,e.pos.z+rnd(.5)),0x9fe8ff,new V3(0,.3,0),.5,.35);
   // étiquette
   tv.set(e.pos.x,2.75,e.pos.z).project(cam);
-  if(tv.z<1){e.lbl.style.display='';e.lbl.style.transform=`translate(${(tv.x*.5+.5)*W}px,${(-tv.y*.5+.5)*H}px) translate(-50%,-100%)`;e.bar.style.width=(e.hp/e.maxHp*100)+'%';}
-  else e.lbl.style.display='none';}
+  // nom caché tant que le squelette sort de terre ou hors de l'écran ; on ne réécrit la page que si quelque chose a changé (sinon le téléphone rame)
+  const ugr=e.monster&&h.anim&&h.anim.hold>0,ls=e.lbl.style;
+  if(tv.z<1&&!ugr&&tv.x>-1.25&&tv.x<1.25&&tv.y>-1.25&&tv.y<1.25){if(ls.display)ls.display='';
+    const tr=`translate(${Math.round((tv.x*.5+.5)*W)}px,${Math.round((-tv.y*.5+.5)*H)}px) translate(-50%,-100%)`;if(e._lt!==tr){ls.transform=tr;e._lt=tr;}
+    const w=Math.round(e.hp/e.maxHp*100)+'%';if(e._lw!==w){e.bar.style.width=w;e._lw=w;}}
+  else if(ls.display!=='none')ls.display='none';}
 function separate(){for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++){const a=ents[i],b=ents[j];if(a.dead||b.dead)continue;
   const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),mr=a.rad+b.rad;if(d<mr&&d>0){const p=(mr-d)/2/d;a.pos.x-=dx*p;a.pos.z-=dz*p;b.pos.x+=dx*p;b.pos.z+=dz*p;}}}
 function updProj(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i],m=p.m;
@@ -626,7 +630,7 @@ function healsTick(dt){if(!healsOn)return;
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
   if(typeof rotCheck==='function'){rotCheck();if(rotOn&&mode!=='online')dt=0;}   // téléphone à la verticale : jeu en pause
-  if(hitstop>0){hitstop-=dt;dt*=.45;} // léger « impact » : un ralenti trop fort ressemble à une saccade
+  hitstop=0;   // plus de ralenti à l'impact : avec beaucoup de monstres (vagues 6 à 10) il se déclenchait sans arrêt et donnait une impression de lag
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;
   if(state==='play'){if(mode==='pvp'){matchT-=dt;if(matchT<=0)endGame();}

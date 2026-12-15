@@ -21,7 +21,7 @@ const wrap=$('#game');
    et résolution ajustée en continu pour garder 60 images/s (voir gfxTick). */
 // Téléphone : on démarre à 2 pixels par point (net sur les écrans très denses) et on monte jusqu'à 2,4 si le téléphone suit ;
 // l'anticrénelage (bords lisses) est activé partout : sur les puces de téléphone il ne coûte presque rien.
-const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?2.4:2),PR_MIN=touch?1:1,PR_START=Math.min(PR_MAX,2);
+const LOWGFX=touch,PR_MAX=Math.min(devicePixelRatio,touch?2.1:2),PR_MIN=touch?1:1,PR_START=Math.min(PR_MAX,2);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(PR_START);
 let gfx={pr:PR_START,t:0,n:0,slow:0,sum:0,good:0,prevPr:0,prevSlow:0,capT:0,skip:2};
@@ -34,7 +34,7 @@ function gfxTick(dt){if(document.hidden||(typeof state!=='undefined'&&state!=='p
   // Baisse sans effet (écran bridé à 30 images/s en mode économie d'énergie) → on revient en arrière et on n'insiste plus.
   if(gfx.prevPr&&sf>gfx.prevSlow*.7){gfx.pr=gfx.prevPr;gfx.prevPr=0;gfx.capT=40;renderer.setPixelRatio(gfx.pr);gfx.skip=1;return;}
   gfx.prevPr=0;
-  if(sf>.3&&gfx.pr>PR_MIN&&!gfx.capT){gfx.prevPr=gfx.pr;gfx.prevSlow=sf;gfx.pr=Math.max(PR_MIN,+(gfx.pr*.88).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}
+  if(sf>(touch?.15:.3)&&gfx.pr>PR_MIN&&!gfx.capT){gfx.prevPr=gfx.pr;gfx.prevSlow=sf;gfx.pr=Math.max(PR_MIN,+(gfx.pr*.88).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}
   else if(sf<.06&&avg<19&&gfx.pr<PR_MAX){if(++gfx.good>=2){gfx.pr=Math.min(PR_MAX,+(gfx.pr*1.12).toFixed(2));renderer.setPixelRatio(gfx.pr);gfx.good=0;gfx.skip=1;}}
   else gfx.good=0;}
 function gfxReset(){gfx.skip=2;gfx.prevPr=0;gfx.good=0;if(gfx.pr<PR_START){gfx.pr=PR_START;renderer.setPixelRatio(gfx.pr);}}   // chaque nouvelle partie repart en pleine qualité
