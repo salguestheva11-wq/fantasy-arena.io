@@ -10,7 +10,7 @@ function startOnline(){if(!API)return;audioOn();goLandscape();clearEnts();mode='
   ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,tro:save.tro||0,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId}}));};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(err){return;}netMsg(m);};
   ws.onclose=()=>{if(net&&state!=='end'){toast('Connexion au serveur perdue');netStop();goMenu();}};}
-function goMenu(){clearEnts();player=null;state='menu';['#end','#wait','#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>roadRemind(),450);}
+function goMenu(){clearEnts();player=null;state='menu';['#end','#wait','#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{roadRemind();passRemind();},450);}
 $('#wcancel').addEventListener('click',()=>{if(net)try{net.ws.send(JSON.stringify({t:'leave'}));}catch(err){}netStop();goMenu();});
 $('#online').addEventListener('click',startOnline);
 const NETCOL=[0xa8322a,0x2e7d5b,0x7a3d9a,0x8a6d2a];

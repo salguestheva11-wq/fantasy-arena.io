@@ -125,6 +125,12 @@ function isRec(it,c=chosen){if(!it||Object.values(save.eq).includes(it))return f
   if(mine<=gearVal(save.eq,c)+.5)return false;
   for(const o of save.bag)if(o!==it&&o.slot===it.slot){const ov=v(o);if(ov>mine||(ov===mine&&save.bag.indexOf(o)<save.bag.indexOf(it)))return false;}return true;}
 function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}${it.up?` <b class="iup">+${it.up}</b>`:''}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
+/* Vente : on demande toujours confirmation, la vente est définitive */
+function askSell(id){const it=save.bag.find(x=>x.id===id);if(!it)return;
+  $('#sheet').innerHTML=`<div class="dbox sellpop"><h2>Vendre cet objet ?</h2><div class="fcard">${card(it,'')}</div><p>${svg(ICO.coin,'mini')} <b>Tu recevras ${sellP(it)} or.</b></p><p class="sum">La vente est définitive.</p><button class="go" data-sellok="${it.id}">${svg(ICO.check,'mini')} Vendre</button><button class="go alt" id="shx">Annuler</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('click');}
+function doSell(id){const i=save.bag.findIndex(x=>x.id===id);$('#sheet').classList.add('hide');if(i<0)return;const g=sellP(save.bag[i]);save.gold+=g;save.bag.splice(i,1);sfx('coin');persist();
+  if($('#panel').classList.contains('hide'))wallet();else renderPanel();toast(`Objet vendu : +${g} or`);}
 const sellP=it=>Math.max(10,Math.round((it.price||PRICE[Math.min(it.r,2)]*(1+it.r*.6))*.3));
 /* ---------- rappel des récompenses de la route des trophées ---------- */
 function roadReady(){const b=save.troBest||0;return CARTES.ROAD.filter(r=>!r.map&&b>=r.t&&!(save.troad||[]).includes(r.t));}
@@ -139,7 +145,7 @@ function roadRemind(start){const L=roadReady();if(!L.length||state!=='menu'||!$(
     <div class="rpl">${L.map(r=>`<span class="rpi"><small>${svg(ICO.trophy,'mini')} ${r.t}</small>${rwCell(r)}</span>`).join('')}</div>
     <button class="go" data-rall>${svg(ICO.gift,'mini')} Tout récupérer</button><button class="go alt" data-rgo>Voir la route des trophées</button><button class="go alt" id="shx">Plus tard</button></div>`;
   $('#sheet').classList.remove('hide');sfx('coin');}
-function wallet(){roadBadge();for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
+function wallet(){roadBadge();passBadge();for(const k of['m','p']){const t=$('#'+k+'tro');if(t)t.textContent=(save.tro||0).toLocaleString('fr-FR');$('#'+k+'gold').textContent=save.gold.toLocaleString('fr-FR');$('#'+k+'cry').textContent=save.cry.toLocaleString('fr-FR');}}
 let tab='eq';
 function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
   const coin=n=>`${svg(ICO.coin,'mini')} ${n}`;
@@ -157,7 +163,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       h+=`<div class="pwl"><b>Pouvoirs actifs · ${esc(CLASSES[chosen].name)}</b>${ps.length?ps.map(it=>`<span>${powText(it.pw)}</span>`).join(''):'<small>Aucun : équipe des objets avec un pouvoir de ta classe (Rare et plus).</small>'}</div><div class="grid">`;}
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
-    h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button data-a="sell" data-id="${it.id}">${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
+    h+=bag.length?`<div class="grid">${bag.map(it=>card(it,`<button data-a="equip" data-id="${it.id}">${svg(ICO.up,'mini')} Équiper</button><button class="bsell" data-a="sell" data-id="${it.id}">Vendre · ${coin(sellP(it))}</button>`)).join('')}</div>`:`<div class="empty">${svg(ICO.bag)}</div>`;
     const lv=save.prog[chosen].lvl;
     h+=`<h3>${svg(ICO.gift,'mini')} Chances de butin · ${CLASSES[chosen].name} niv. ${lv}</h3><p class="sum">Plus ta classe monte en niveau, plus les objets légendaires et mythiques tombent souvent. Gagner et éliminer des adversaires les augmente aussi.</p>
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
@@ -204,11 +210,11 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${live?`<button class="cosimg live" data-a="cview" data-id="${c.id}" aria-label="Aperçu ${esc(c.n)}">${im}<i class="tw"></i><i class="tw t2"></i><i class="tw t3"></i><span class="cosplay">${svg(ICO.spark,'mini')} Voir</span></button>`:pv?`<span class="cosimg">${im}</span>`:im}<b>${c.n}</b>${c.d?`<small class="cdesc">${c.d}</small>`:''}${btn}</div>`;}).join('')+'</div>';}}
   else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
     h+=`<div class="phero">${svg(ICO.crown)}<div class="grow"><h3>${PASS.n}</h3><div class="xpb"><i style="width:${tr>=PASS.tiers?100:Math.round(into/PASS.per*100)}%"></i></div><span class="sum">Palier ${tr} / ${PASS.tiers}${tr<PASS.tiers?` · ${into} / ${PASS.per} XP`:''}</span></div>`
-      +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+`</div>`;
-    h+=`<div class="rowlbl"><span>Ligne du haut : gratuite</span><span>Ligne du bas : premium</span></div><div class="pass">`;
+      +(save.pass.prem?`<span class="rchip" style="--rc:#f2c14e">${svg(ICO.check,'mini')} Premium</span>`:`<button class="go sm" data-a="passbuy" ${save.cry<PASS.price?'disabled':''}>${svg(ICO.crown,'mini')} Premium · ${svg(ICO.gem,'mini')} ${PASS.price}</button>`)+(passReady().length?`<button class="go sm" data-a="pall">${svg(ICO.gift,'mini')} Tout récupérer (${passReady().length})</button>`:'')+`</div>`;
+    h+=`<div class="rowlbl"><span>Ligne du haut : gratuite</span><span>Ligne du bas : premium</span><span>Touche une récompense pour la voir</span></div><div class="pass">`;
     for(let i=1;i<=PASS.tiers;i++){const reach=tr>=i,f=passRw('f',i),pr=passRw('p',i),gf=save.pass.cf.includes(i),gp=save.pass.cp.includes(i);
-      h+=`<div class="tier${reach?' reach':''}"><b>${i}</b><button class="cell${gf?' got':reach?' can':' lockd'}" data-a="pclaim" data-id="f${i}" ${reach&&!gf?'':'disabled'}>${rwCell(f)}</button>`
-        +`<button class="cell p${gp?' got':reach&&save.pass.prem?' can':' lockd'}" data-a="pclaim" data-id="p${i}" ${reach&&save.pass.prem&&!gp?'':'disabled'}>${rwCell(pr)}</button></div>`;}
+      h+=`<div class="tier${reach?' reach':''}"><b>${i}</b><button class="cell${gf?' got':reach?' can':' lockd'}" data-a="pclaim" data-id="f${i}">${rwCell(f)}</button>`
+        +`<button class="cell p${gp?' got':reach&&save.pass.prem?' can':' lockd'}" data-a="pclaim" data-id="p${i}">${rwCell(pr)}</button></div>`;}
     h+=`</div><p class="sum">Chaque combat fait avancer le passe. Les apparences des paliers 10, 20 et 30 sont exclusives à la ligne premium.</p>`;}
   else if(tab==='acc'){$('#pbody').innerHTML='';renderAcc();return;}
   else if(tab==='guild'){$('#pbody').innerHTML='';renderGuild();return;}
@@ -219,12 +225,12 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     const ts=TSTEPS.map((st,i)=>a.tuto[st.k]||0),tmax=Math.max(1,...ts);
     h+=`<h3>Tutoriel : étapes réussies</h3>`+TSTEPS.map((st,i)=>`<div class="hbar"><span>Étape ${i+1}</span><i style="width:${Math.round(ts[i]/tmax*100)}%"></i><b>${ts[i]}</b></div>`).join('');
     h+=`<div id="srvstats">${API?`<div class="row"><input id="adk" placeholder="Clé admin du serveur" style="font-size:16px;padding:10px;border-radius:8px;border:0;min-height:44px"><button class="go sm" data-a="srvstats">${svg(ICO.chart,'mini')} Stats de tous les joueurs</button></div>`:'<p class="sum">Aucun serveur branché : voir Infos.</p>'}</div>`;}
-  $('#pbody').innerHTML=h;}
+  const oldP=$('#pbody .pass'),px=oldP?oldP.scrollLeft:null;$('#pbody').innerHTML=h;if(tab==='pass')passScroll(px);}   // le passe garde sa position après chaque récompense (avant : retour au palier 1)
 async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(API.replace(/\/$/,'')+'/api/stats?key='+encodeURIComponent($('#adk').value));if(!r.ok)throw 0;const d=await r.json();
   el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases],['Comptes',d.accounts??'-'],['Comptes signalés',d.flagged??'-']].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
     +Object.entries(d.classWin||{}).map(([c,w])=>`<div class="hbar"><span>${esc(c)}</span><i style="width:${+w||0}%"></i><b>${+w||0} %</b></div>`).join('');}
   catch(err){el.insertAdjacentHTML('beforeend','<p class="sum">Impossible de charger : vérifie l\'adresse du serveur et la clé admin.</p>');}}
-function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');$('#panel').scrollTop=0;
+function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');$('#panel').scrollTop=0;if(tab==='pass')passScroll(null);
   const on=document.querySelector('.tabs button.on'),T=document.querySelector('.phead .tabs');if(on&&T)T.scrollLeft=on.offsetLeft-T.clientWidth/2+on.offsetWidth/2;}   // l'onglet ouvert est visible (onglets qui défilent sur téléphone)
 /* Toucher le compteur de diamants : boutique ouverte directement sur les cristaux (sans achat possible, on reste en haut : c'est là qu'on en gagne) */
 function openCry(){openPanel('prem');const s=$('#crysec'),P=$('#panel'),H=P.querySelector('.phead');
@@ -240,7 +246,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'arena':if((save.troBest||0)>=CARTES.MAPS[id].tro){save.arena=id;sfx('click');}break;
     case 'troad':{const r=CARTES.ROAD.find(x=>x.t===+id);if(r&&!r.map&&(save.troBest||0)>=r.t&&!save.troad.includes(r.t)){grant(r);save.troad.push(r.t);sfx('chest');toast('Récompense récupérée !');}break;}
     case 'uneq':if(save.eq[id]){save.bag.push(save.eq[id]);delete save.eq[id];}renderPortraits();break;
-    case 'sell':{const i=save.bag.findIndex(x=>x.id===id);if(i>=0){save.gold+=sellP(save.bag[i]);save.bag.splice(i,1);}break;}
+    case 'sell':askSell(id);return;
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
     case 'fuse':{const it=fuseItems(+id);if(it){persist();renderPanel();revealItem(it,'Fusion réussie !');}return;}
@@ -263,7 +269,8 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'cbuy':{const c=cosOf(id);if(c&&!c.pass&&save.cry>=c.price&&!save.cos.owned.includes(id)){save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');}break;}
     case 'cequip':{const c=cosOf(id);if(c&&save.cos.owned.includes(id)){save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}break;}
     case 'passbuy':if(!save.pass.prem&&save.cry>=PASS.price){save.cry-=PASS.price;save.pass.prem=true;track('purchase',{type:'pass',cur:'cry',amount:PASS.price});sfx('lvl');}break;
-    case 'pclaim':{const tr=id[0],i=+id.slice(1),list=tr==='f'?save.pass.cf:save.pass.cp;if(passTier()>=i&&!list.includes(i)&&(tr==='f'||save.pass.prem)){list.push(i);grant(passRw(tr,i));sfx('coin');}break;}
+    case 'pclaim':{if(!passReady().some(x=>x.id===id)){passView(id);return;}const got=passTake([id]);persist();renderPanel();passGain(got);return;}
+    case 'pall':passAll();return;
     case 'srvstats':loadSrvStats();return;
     case 'vcls':viewCls=id;break;
     case 'spec':{const pr=save.prog[viewCls||chosen];if(pr.lvl<SPEC_L)break;if(pr.spec){if(save.gold<RESPEC)break;save.gold-=RESPEC;}pr.spec=id;break;}
@@ -285,9 +292,39 @@ function passRw(tr,i){if(tr==='f'){if(i%10===0)return {cry:30};if(i%5===0)return
   if(i===10)return {cos:'skin_lanterne'};if(i===20)return {cos:'fx_lanterne'};if(i===30)return {cos:'aura_lanterne'};if(i%3===0)return {cry:50};if(i===15||i===25)return {item:i===25?3:2};return {gold:200};}
 const passTier=()=>Math.min(PASS.tiers,Math.floor(save.pass.xp/PASS.per));
 function rwCell(r){if(r.gold)return `${svg(ICO.coin)}<span>${r.gold}</span>`;if(r.cry)return `${svg(ICO.gem)}<span>${r.cry}</span>`;
-  if(r.item!=null)return `<span style="--rc:${RAR[r.item].c};display:contents">${svg(ICO.gift)}</span><span style="color:${RAR[r.item].c}">${RAR[r.item].n.slice(0,4)}.</span>`;
+  if(r.item!=null)return `<span style="--rc:${RAR[r.item].c};display:contents">${svg(ICO.gift)}</span><span style="color:${RAR[r.item].c}">${RAR[r.item].n}</span>`;
   const c=cosOf(r.cos);return `<span style="--rc:${hex(c.c)};display:contents">${svg(COSI[c.type])}</span><span>${COST[c.type].split(' ')[0]}</span>`;}
-function grant(r){if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item!=null)save.bag.push(genItem(r.item));if(r.cos&&!save.cos.owned.includes(r.cos))save.cos.owned.push(r.cos);}
+function grant(r){let it=null;if(r.gold)save.gold+=r.gold;if(r.cry)save.cry+=r.cry;if(r.item!=null){it=genItem(r.item);save.bag.push(it);}if(r.cos&&!save.cos.owned.includes(r.cos))save.cos.owned.push(r.cos);return it;}
+/* ---------- passe : récompenses prêtes, fenêtre « ce que tu gagnes », rappel et pastilles ---------- */
+function passReady(){const L=[],t=passTier();for(let i=1;i<=t;i++){if(!save.pass.cf.includes(i))L.push({id:'f'+i,i,r:passRw('f',i)});if(save.pass.prem&&!save.pass.cp.includes(i))L.push({id:'p'+i,i,r:passRw('p',i)});}return L;}
+function passBadge(){if(!save.pass)return;const n=passReady().length;for(const el of[document.querySelector('.tile[data-open="pass"]'),document.querySelector('.tabs [data-t="pass"]'),$('#rmenu')])if(el){if(n)el.dataset.badge=n;else delete el.dataset.badge;}}
+// position de la frise : on la garde après un clic ; à l'ouverture, on va à la 1re récompense à prendre (sinon au palier en cours)
+function passScroll(px){const P=$('#pbody .pass');if(!P)return;if(px!=null){P.scrollLeft=px;return;}
+  const L=passReady(),i=L.length?L[0].i:Math.min(PASS.tiers,passTier()+1),c=P.children[i-1];if(c)P.scrollLeft+=c.getBoundingClientRect().left-P.getBoundingClientRect().left-P.clientWidth/2+c.offsetWidth/2;}
+function passTake(ids){const got=[];for(const x of passReady())if(ids.includes(x.id)){(x.id[0]==='f'?save.pass.cf:save.pass.cp).push(x.i);got.push({r:x.r,it:grant(x.r)});}return got;}
+function passCard(r,it){let ic,n,d='',col='#f2c14e';
+  if(r.gold){ic=svg(ICO.coin);n=`${r.gold} or`;d='Pour acheter et améliorer ton équipement';}
+  else if(r.cry){ic=svg(ICO.gem);n=`${r.cry} cristaux`;d='Pour la boutique : skins, héros et passe premium';col='#4fc8ff';}
+  else if(r.item!=null){const R=RAR[r.item],u=it&&itemImg(it);col=R.c;ic=u?`<img src="${u}" alt="">`:svg(ICO.gift);n=it?esc(it.name):'Objet surprise';d=`<span style="color:${R.c}">${R.n}</span>`+(it?`<span class="ist">${statChips(it.st)}</span>`:'<span>Arme ou armure tirée au hasard</span>');}
+  else{const c=cosOf(r.cos),im=portraitOf(chosen,c.type==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:c.type==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});col=hex(c.c);ic=im?`<img src="${im}" alt="">`:svg(COSI[c.type]);n=c.n;d=c.d||(c.type==='skin'?'Couleur de la tenue, pour tous tes héros.':'Couleur de tes attaques et de tes sorts.');}
+  return `<div class="prw" style="--rc:${col}"><div class="pic">${ic}</div><b>${n}</b><small>${d}</small></div>`;}
+function passGain(got){if(!got.length)return;let g=0,c=0;const L=[];for(const x of got){if(x.r.gold)g+=x.r.gold;else if(x.r.cry)c+=x.r.cry;else L.push(x);}
+  if(c)L.unshift({r:{cry:c}});if(g)L.unshift({r:{gold:g}});const cos=L.length===1&&L[0].r.cos,it=L.length===1&&L[0].it;
+  $('#sheet').innerHTML=`<div class="dbox passpop"><h2>${L.length>1?'Récompenses obtenues !':'Récompense obtenue !'}</h2><div class="prws">${L.map(x=>passCard(x.r,x.it)).join('')}</div>${it?`<button class="go" data-feq="${it.id}">${svg(ICO.up,'mini')} Équiper</button>`:cos?`<button class="go" data-pceq="${cos}">${svg(ICO.check,'mini')} Équiper</button>`:''}<button class="go${it||cos?' alt':''}" id="shx">${it?'Garder dans le sac':'Continuer'}</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('chest');if(typeof sparks==='function'&&!lootFxOff){const e=$('#sheet .pic');if(e){const [x,y]=ctr(e);sparks(x,y,'#f2c14e',22,110);}}}
+function passView(id){const t=id[0],i=+id.slice(1),own=(t==='f'?save.pass.cf:save.pass.cp).includes(i),low=passTier()<i;
+  $('#sheet').innerHTML=`<div class="dbox passpop"><h2>${t==='f'?`Palier ${i} · gratuit`:`Palier ${i} · premium`}</h2><div class="prws">${passCard(passRw(t,i))}</div>${own?'<p class="sum">Déjà récupérée</p>':(low?`<p class="sum">Atteins le palier ${i} pour débloquer cette récompense.</p>`:'')+(t==='p'&&!save.pass.prem?'<p class="sum">Réservée au passe premium.</p>':'')}<button class="go" id="shx">Fermer</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('click');}
+function passAll(){const got=passTake(passReady().map(x=>x.id));persist();wallet();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();passGain(got);}
+// fenêtre « palier débloqué » au retour au menu : une seule fois par nouveau palier, et après les autres fenêtres
+let passTry=0;
+function passRemind(n=0){clearTimeout(passTry);const t=passTier(),L=passReady();if(state!=='menu'||!L.length||t<=(save.passAsk||0))return;
+  if(['#sheet','#panel','#daily'].some(s=>!$(s).classList.contains('hide'))){if(n<200)passTry=setTimeout(()=>passRemind(n+1),900);return;}
+  save.passAsk=t;persist();const S=L.slice(-5);
+  $('#sheet').innerHTML=`<div class="dbox roadpop"><div class="rpic">${svg(ICO.crown)}</div><h2>Passe de saison</h2><p>${L.length>1?`Palier ${t} atteint : ${L.length} récompenses t'attendent !`:`Palier ${t} atteint : une récompense t'attend !`}</p>
+    <div class="rpl">${S.map(x=>`<span class="rpi"><small>Palier ${x.i}</small>${rwCell(x.r)}</span>`).join('')}</div>
+    <button class="go" data-pall>${svg(ICO.gift,'mini')} Tout récupérer</button><button class="go alt" data-pgo>Voir le passe</button><button class="go alt" id="shx">Plus tard</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('coin');}
 /* Clés de voie : une clé débloque pour toujours une 2e voie d'un héros (niveau 15 requis) ; on passe ensuite de l'une à l'autre gratuitement.
    La 1re clé s'obtient une seule fois en regardant 2 pubs ; ensuite par lot de 3 en boutique. Changer avec l'or (500) ne garde pas l'ancienne voie. */
 save.vkeys=save.vkeys||0;save.specOwn=save.specOwn||{};save.adKey=save.adKey||0;

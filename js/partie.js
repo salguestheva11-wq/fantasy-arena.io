@@ -142,6 +142,10 @@ function openSheet(c,id){const x=specOf(c,id),pr=save.prog[c],open=pr.lvl>=SPEC_
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.id==='shx'){$('#sheet').classList.add('hide');return;}
   const fq=ev.target.closest('[data-feq]');if(fq){equipItem(fq.dataset.feq);persist();renderPortraits();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();toast('Objet équipé !');return;}
   const tb=ev.target.closest('[data-try]');if(tb){startTrial(tb.dataset.try,tb.dataset.tsp||null);return;}
+  const sl=ev.target.closest('[data-sellok]');if(sl){doSell(sl.dataset.sellok);return;}
+  if(ev.target.closest('[data-pall]')){passAll();return;}
+  if(ev.target.closest('[data-pgo]')){$('#sheet').classList.add('hide');openPanel('pass');return;}
+  const pq=ev.target.closest('[data-pceq]');if(pq){const c=cosOf(pq.dataset.pceq);save.cos[c.type]=c.id;persist();renderPortraits();renderCards();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();toast('Apparence équipée !');return;}
   if(ev.target.closest('[data-rall]')){claimRoad();$('#sheet').classList.add('hide');return;}
   if(ev.target.closest('[data-rgo]')){$('#sheet').classList.add('hide');openPanel('tro');return;}
   const cb=ev.target.closest('[data-cb],[data-ce]');if(cb){if(cb.disabled)return;const id=cb.dataset.cb||cb.dataset.ce,c=cosOf(id);if(!c)return;
@@ -312,7 +316,7 @@ document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#c
   sfx('click');vib(20);toast("Ouvre d'abord ton coffre !");},true);
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>roadRemind(),450);});
+$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{roadRemind();passRemind();},450);});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();
@@ -323,4 +327,4 @@ try{const wg=new THREE.Group();wg.position.set(0,-50,0);
     new THREE.Mesh(orbGeo,orbMat),new THREE.Mesh(arrowGeo,arrowMat),new THREE.Mesh(blobGeo,blobMat));
   scene.add(wg);renderer.compile(scene,cam);scene.remove(wg);}catch(err){}
 requestAnimationFrame(loop);
-setTimeout(()=>roadRemind(true),1800);   // au lancement : rappel s'il reste des récompenses d'arène à récupérer
+setTimeout(()=>{roadRemind(true);passRemind();},1800);   // au lancement : rappel s'il reste des récompenses d'arène à récupérer
