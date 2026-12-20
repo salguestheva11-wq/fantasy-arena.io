@@ -837,3 +837,6 @@ body:not(:has(#menu.room:not(.hide))) #rgo,body:not(:has(#menu.room:not(.hide)))
 .chest.q1 .lid{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 3px 3px rgba(0,0,0,.45))}
 .chest.q2 .lid,.chest.q2 .base{filter:drop-shadow(0 0 4px rgba(255,213,106,.8))}
 .chest.myth .base,.chest.myth .lid{filter:drop-shadow(0 0 5px #ff3a5a) drop-shadow(0 0 12px rgba(255,58,90,.6)) saturate(1.2)}
+/* compteur de diamants cliquable */
+.cur.cry{border:0;font:inherit;font-weight:700;cursor:pointer;position:relative}
+.cur.cry::after{content:"";position:absolute;inset:-11px -6px} /* zone de toucher plus grande que le petit compteur */

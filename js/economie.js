@@ -188,7 +188,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
     h+=`<h3>${svg(ICO.vkey,'mini')} Clés de voie</h3><p class="sum">Une clé débloque pour toujours la 2e voie d'un héros niveau ${SPEC_L} ou plus : tu passes ensuite de l'une à l'autre gratuitement.</p><div class="grid"><div class="pk">${svg(ICO.vkey)}<b>Lot de ${KEYPACK.n} clés</b><span class="sum">Tu en as ${save.vkeys}</span><button data-a="vkeys" ${save.cry<KEYPACK.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${KEYPACK.cry}</button></div></div>`;
-    if(PAYW)h+=`<h3>${svg(ICO.gem,'mini')} Cristaux</h3><div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
+    if(PAYW)h+=`<h3 id="crysec">${svg(ICO.gem,'mini')} Cristaux</h3>${canPay?'':'<p class="sum"><b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.</p>'}<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
     h+=`<button class="tolink" data-a="goskins"><span>${svg(ICO.shirt)}</span><b>Skins, couleurs, effets et auras</b>${svg(ICO.play,'mini')}</button>`;}
   /* Skins : un onglet à part (ouvert par l'armoire de la chambre), en 4 rubriques au lieu d'une longue page */
   else if(tab==='skins'){const S=skSub,SUB=[['cls',ICO.crown,'Skins de héros','Change tout le look d\'un héros. Touche l\'image pour le voir en 3D.'],['skin',COSI.skin,'Couleurs','Couleur de la tenue, pour tous tes héros.'],['fx',COSI.fx,'Effets de sorts','Couleur de tes attaques et de tes sorts.'],['aura',COSI.aura,'Auras','Lueur autour de ton héros.']];
@@ -226,6 +226,10 @@ async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(AP
   catch(err){el.insertAdjacentHTML('beforeend','<p class="sum">Impossible de charger : vérifie l\'adresse du serveur et la clé admin.</p>');}}
 function openPanel(t){tab=t;viewCls=chosen;renderPanel();$('#panel').classList.remove('hide');$('#panel').scrollTop=0;
   const on=document.querySelector('.tabs button.on'),T=document.querySelector('.phead .tabs');if(on&&T)T.scrollLeft=on.offsetLeft-T.clientWidth/2+on.offsetWidth/2;}   // l'onglet ouvert est visible (onglets qui défilent sur téléphone)
+/* Toucher le compteur de diamants : boutique ouverte directement sur les cristaux (sans achat possible, on reste en haut : c'est là qu'on en gagne) */
+function openCry(){openPanel('prem');const s=$('#crysec'),P=$('#panel'),H=P.querySelector('.phead');
+  if(s)for(let i=0;i<2;i++)P.scrollTop+=s.getBoundingClientRect().top-(H?H.getBoundingClientRect().bottom:0)-10;}   // 2 passes : la barre du haut se colle pendant le défilement
+document.querySelectorAll('[data-cry]').forEach(b=>b.addEventListener('click',openCry));
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;renderPanel();}));
 $('#pclose').addEventListener('click',()=>{$('#panel').classList.add('hide');wallet();renderCards();});

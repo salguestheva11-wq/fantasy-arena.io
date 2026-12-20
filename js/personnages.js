@@ -698,7 +698,7 @@ function attachMon(H,M){const V=MON_MODEL[H.kind];if(H.dead0)return;mergeSkel(M,
      Aux vagues 6 à 10 il y a jusqu'à 20 squelettes à l'écran : c'est là que la carte graphique saturait. */
   const lite=m=>LOWGFX&&m.isMeshStandardMaterial?new THREE.MeshLambertMaterial({map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,skinning:m.skinning,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side,color:m.color.clone().multiplyScalar(.82)}):m.clone();   // un peu plus sombre : Lambert rend plus clair
   obj.traverse(o=>{if(o.isMesh){o.material=lite(o.material);H.mats.push(o.material);o.frustumCulled=false;
-    if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes});}}});   // yeux rouges du Roi squelette
+    if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes,skinning:true});}}});   // yeux rouges du Roi squelette
   H.rig.visible=false;H.root.add(obj);H.model=obj;
   const arm=()=>{for(const [side,bone] of [['r','handslotr'],['l','handslotl']]){const n=V[side],b=obj.getObjectByName(bone);if(!n||!b||!WEAP.g[n])continue;
       const w=new THREE.Mesh(WEAP.g[n].geometry,lite(WEAP.g[n].material));H.mats.push(w.material);w.frustumCulled=false;b.add(w);}};
