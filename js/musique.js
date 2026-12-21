@@ -56,7 +56,22 @@ const MUS=(()=>{
       ch:['A2:A3 C4 E4','F2:F3 A3 C4','C3:C4 E4 G4','G2:G3 B3 D4','A2:A3 C4 E4','F2:F3 A3 C4','G2:G3 B3 D4','E2:E3 G#3 B3'],
       pad:I.pad,bass:'x.......x.......',bi:I.bass,arp:{every:1,pat:[3,4,5,4,3,5,4,5],i:I.glass},
       dr:{k:'x.......x.......',h:'..h...h...h...h.'},
-      mel:'E5 . . . A5 . . B5 | C6 . . . A5 . F5 . | G5 . . . E5 . C5 . | D5 . . . . . G5 . | E5 . . . A5 . C6 . | D6 . C6 . A5 . F5 . | G5 . . . D5 . B4 . | G#5 . . . E5 . - -',mi:I.flute}};
+      mel:'E5 . . . A5 . . B5 | C6 . . . A5 . F5 . | G5 . . . E5 . C5 . | D5 . . . . . G5 . | E5 . . . A5 . C6 . | D6 . C6 . A5 . F5 . | G5 . . . D5 . B4 . | G#5 . . . E5 . - -',mi:I.flute},
+    desert:{fill:'tmtm',bpm:118,                                    // ruines du désert : gamme orientale, percussions sèches (mi)
+      ch:['E2:E4 G#4 B4','E2:E4 G#4 B4','F2:F4 A4 C5','E2:E4 G#4 B4','A2:A4 C5 E5','F2:F4 A4 C5','D2:D4 F4 A4','E2:E4 G#4 B4'],
+      pad:null,bass:'x..x..x.x..x..x.',bi:I.bass,arp:{every:2,pat:[0,2,1,2,3,2,1,2],i:I.koto},
+      dr:{t:'x..x..x...x.....',s:'....s.....s.s...',c:'c.ccc.ccc.ccc.cc'},
+      mel:'E5 . F5 . G#5 . F5 E5 | B4 . . . E5 . . . | F5 . A5 . G#5 F5 E5 . | G#5 . F5 . E5 . . . | A5 . . . C6 . B5 A5 | A5 . G#5 . F5 . E5 . | D5 . F5 . A5 . F5 . | E5 . . . - - - -',mi:I.shaku},
+    tombes:{fill:'t..t',bpm:104,                                    // cimetière : cloches et nappes sombres (ré mineur)
+      ch:['D2:D4 F4 A4','Bb1:Bb3 D4 F4','G1:G3 Bb3 D4','A1:A3 C#4 E4','D2:D4 F4 A4','Bb1:Bb3 D4 F4','G1:G3 Bb3 D4','A1:A3 C#4 E4'],
+      pad:I.darkpad,bass:'x.....x.x.....x.',bi:I.fatbass,arp:{every:2,pat:[3,2,1,2,4,2,1,2],i:I.glass},
+      dr:{k:'x.......x..x....',s:'....s.......s...',h:'..h...h...h...h.'},
+      mel:'A5 . . . F5 . D5 . | F5 . . . . . D5 . | G5 . . F5 D5 . Bb4 . | C#5 . . . . . E5 . | A5 . . . D6 . A5 . | Bb5 . A5 . F5 . . . | G5 . Bb5 . A5 . G5 . | E5 . . . C#5 . - -',mi:I.bell},
+    celeste:{fill:'smss',bpm:126,                                   // palais céleste : grandiose et lumineux (ré majeur)
+      ch:['D2:D4 F#4 A4','A1:A3 C#4 E4','B1:B3 D4 F#4','G1:G3 B3 D4','D2:D4 F#4 A4','A1:A3 C#4 E4','G1:G3 B3 D4','A1:A3 C#4 E4'],
+      pad:I.pad,bass:'x...x.o.x...x.o.',bi:I.bass,arp:{every:1,pat:[0,1,2,3,4,3,2,1],i:I.harp},
+      dr:{k:'x...x...x...x...',s:'....s.......s...',h:'..h...h...h...h.'},
+      mel:'F#5 . . . A5 . D6 . | C#6 . . . A5 . E5 . | D5 . F#5 . B5 . A5 . | G5 . . . B5 . D6 . | F#6 . E6 . D6 . A5 . | C#6 . B5 . A5 . E5 . | G5 . B5 . D6 . B5 . | A5 . . . C#6 . E6 .',mi:I.brass}};
 
   // Prépare chaque thème : accords en numéros de notes, mélodie en liste d'événements
   for(const k in THEMES){const T=THEMES[k];T.chords=T.ch.map(s=>{const [b,t]=s.split(':');return{b:mid(b),t:t.split(' ').map(mid)};});T.bars=T.ch.length;

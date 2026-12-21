@@ -418,9 +418,10 @@ function onMessage(c, m) {
     if (c.room || queue.includes(c)) return;
     c.cls = CL[m.cls] ? m.cls : 'guerrier';
     c.tro = Math.max(0, Math.min(100000, Math.floor(+m.tro) || 0));
+    c.maps = Math.max(1, Math.min(CARTES.ORDER.length, Math.floor(+m.maps) || 4));
     const L = m.look && typeof m.look === 'object' ? m.look : {};
     const word = (v) => (/^[a-z]{2,12}$/.test(String(v || '')) ? String(v) : null);
-    c.look = { tier: Math.max(0, Math.min(4, Math.floor(+L.tier) || 0)), spec: word(L.spec), skinId: word(L.skinId) }; // apparence uniquement
+    c.look = { tier: Math.max(0, Math.min(4, Math.floor(+L.tier) || 0)), spec: word(L.spec), skinId: word(L.skinId), wing: /^wing_[a-z]{2,12}$/.test(String(L.wing || '')) ? String(L.wing) : null }; // apparence uniquement (ailes comprises)
     const k = tokens.get(String(m.token || ''));
     c.user = k || null;
     // Personnage payant : seulement si le compte l'a débloqué (sauvegarde contrôlée par l'anti-triche).
@@ -450,7 +451,8 @@ class Room {
     this.id = ++roomN; rooms.add(this);
     this.ents = []; this.proj = []; this.later = []; this.events = []; this.nid = 1; this.pid = 1;
     this.time = MATCH; this.over = false; this.clock = 0; this.zoneR = R; this.zoneT = 0;
-    this.map = CARTES.mapFor(Math.max(0, ...cs.map((c) => c.tro || 0)));
+    // une ancienne version du jeu ne connaît que les premières arènes : on prend une arène connue de tous
+    this.map = CARTES.ORDER[Math.min(CARTES.ORDER.indexOf(CARTES.mapFor(Math.max(0, ...cs.map((c) => c.tro || 0)))), ...cs.map((c) => (c.maps || 4) - 1))];
     this.obst = CARTES.obstaclesOf(this.map); this.bushes = CARTES.bushesOf(this.map);
     this.heals = HEAL_POS.map((p) => ({ x: p.x, z: p.z, on: true, t: 0 }));
     for (const c of cs) { c.room = this; this.add(c.name, c.cls, c); }

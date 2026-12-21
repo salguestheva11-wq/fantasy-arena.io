@@ -7,10 +7,10 @@ function netStop(){if(!net)return;clearInterval(net.iv);try{net.ws.onclose=null;
 function startOnline(){if(!API)return;audioOn();goLandscape();clearEnts();mode='online';['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   let ws;try{ws=new WebSocket(wsU());}catch(err){toast('Adresse du serveur invalide');return;}
   net={ws,ents:new Map(),proj:new Map(),me:null,keys:[],iv:0,rank:null};$('#waitn').textContent='…';$('#wait').classList.remove('hide');
-  ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,tro:save.tro||0,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId}}));};
+  ws.onopen=()=>{const L=myLook(chosen);ws.send(JSON.stringify({t:'join',name:save.acc?save.acc.name:'Invité',cls:chosen,tro:save.tro||0,maps:CARTES.ORDER.length,token:save.acc?save.acc.token:'',look:{tier:L.tier,spec:L.spec,skinId:L.skinId,wing:L.wing}}));};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(err){return;}netMsg(m);};
   ws.onclose=()=>{if(net&&state!=='end'){toast('Connexion au serveur perdue');netStop();goMenu();}};}
-function goMenu(){clearEnts();player=null;state='menu';['#end','#wait','#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{roadRemind();passRemind();},450);}
+function goMenu(){clearEnts();player=null;state='menu';['#end','#wait','#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{arenaPop();roadRemind();passRemind();},450);}
 $('#wcancel').addEventListener('click',()=>{if(net)try{net.ws.send(JSON.stringify({t:'leave'}));}catch(err){}netStop();goMenu();});
 $('#online').addEventListener('click',startOnline);
 const NETCOL=[0xa8322a,0x2e7d5b,0x7a3d9a,0x8a6d2a];
@@ -18,7 +18,7 @@ function netMsg(m){if(!net)return;
   if(m.t==='wait'){$('#waitn').textContent=`${m.n} joueur${m.n>1?'s':''} en attente${m.w?` · ${m.w} s`:''}`;}
   else if(m.t==='start'){$('#wait').classList.add('hide');net.me=m.you;ents=[];let k=0;buildMap(m.map||'temple');
     for(const inf of m.ents){const me=inf.id===m.you,sk=me?cosOf(save.cos.skin):null;
-      const lk=me?myLook(chosen):(inf.look||{}),e=makeEnt(inf.cls,inf.name,me,me?(sk?sk.c:0x2f6fd0):NETCOL[k++%4],me?'me':'o'+inf.id,null,sk?sk.t:null,{tier:+lk.tier||0,spec:SPECS[inf.cls]&&specOf(inf.cls,lk.spec)?lk.spec:null,skin:me&&!!sk,skinId:SKINS[lk.skinId]&&SKINS[lk.skinId].cls===inf.cls?lk.skinId:null});
+      const lk=me?myLook(chosen):(inf.look||{}),e=makeEnt(inf.cls,inf.name,me,me?(sk?sk.c:0x2f6fd0):NETCOL[k++%4],me?'me':'o'+inf.id,null,sk?sk.t:null,{tier:+lk.tier||0,spec:SPECS[inf.cls]&&specOf(inf.cls,lk.spec)?lk.spec:null,skin:me&&!!sk,skinId:SKINS[lk.skinId]&&SKINS[lk.skinId].cls===inf.cls?lk.skinId:null,wing:(cosOf(lk.wing)||{}).type==='wing'?lk.wing:null});   // ailes visibles par tout le monde
       e.net=true;e.sid=inf.id;e.maxHp=inf.maxHp;e.hp=inf.maxHp;e.tx=0;e.tz=0;e.tface=0;e.lbl.querySelector('b').textContent=inf.name+(inf.bot?' (bot)':'');
       if(me){player=e;applyCos(e);}net.ents.set(inf.id,e);ents.push(e);}
     for(const e of ents){e.lives=m.lives||3;e.out=false;}healsReset(true);

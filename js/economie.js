@@ -164,7 +164,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
   else if(tab==='tro'){const best=save.troBest||0;
     h+=`<div class="troh"><b>${svg(ICO.trophy,'mini')} ${(save.tro||0).toLocaleString('fr-FR')}</b><span class="sum">Record : ${best.toLocaleString('fr-FR')}</span></div><p class="sum">Gagne des trophées en arène, seul contre les bots ou en ligne : 1re place +10, 2e +5, 3e −2, 4e −5 (en ligne : +12, +6, −3, −6). Pas de perte tant que tu as moins de 60 trophées.</p>`;
     h+=`<h3>${svg(ICO.crown,'mini')} Arènes</h3><div class="road">`+CARTES.ORDER.map(id=>{const M=CARTES.MAPS[id],open=best>=M.tro,on=arenaNow()===id;
-      return `<div class="acard${open?'':' lk'}${on?' on':''}" style="--ac:${hex(M.theme.glow)};--ab:${hex(M.theme.bg)}"><span class="aimg">${open?'':svg(ICO.lock)}</span><span class="grow"><b>${M.n}</b><small>${open?(M.bushes.length+' buissons · '+(M.walls.length+M.pillars.length)+' obstacles'):`${svg(ICO.trophy,'mini')} ${M.tro} · encore ${M.tro-best}`}</small></span>${open?`<button data-a="arena" data-id="${id}">${on?svg(ICO.check,'mini')+' Choisie':'Choisir'}</button>`:''}</div>`;}).join('')+`</div>`;
+      return `<div class="acard${open?'':' lk'}${on?' on':''}" style="--ac:${hex(M.theme.glow)};--ab:${hex(M.theme.bg)}"><span class="aimg pic" style="background-image:url(assets/arenes/${id}.jpg)">${open?'':svg(ICO.lock)}</span><span class="grow"><b>${M.n}</b><small>${open?(M.bushes.length+' buissons · '+(M.walls.length+M.pillars.length)+' obstacles'):`${svg(ICO.trophy,'mini')} ${M.tro} · encore ${M.tro-best}`}</small></span>${open?`<button data-a="arena" data-id="${id}">${on?svg(ICO.check,'mini')+' Choisie':'Choisir'}</button>`:''}</div>`;}).join('')+`</div>`;
     h+=`<h3>${svg(ICO.gift,'mini')} Route des trophées</h3><div class="road">`+CARTES.ROAD.map(r=>{const got=(save.troad||[]).includes(r.t),reach=best>=r.t;
       const what=r.map?`${svg(ICO.crown)}<span>${CARTES.MAPS[r.map].n}</span>`:rwCell(r);
       const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
@@ -299,7 +299,9 @@ const COS=[{id:'skin_jade',type:'skin',n:'Tenue de jade',c:0x2fa37a,t:0xe0c47a,p
   {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff5a1a,d:'Aura orange, comme la flamme des lanternes',pass:1},
   // ailes : gratuites, débloquées en atteignant chaque arène (trophées)
   {id:'wing_temple',type:'wing',n:'Ailes des lanternes',c:0xc0392b,arena:'temple',d:'Plumes rouges à pointes dorées'},{id:'wing_bambou',type:'wing',n:'Ailes de bambou',c:0x2f9a5a,arena:'bambou',d:'Plumes vert jade'},
-  {id:'wing_volcan',type:'wing',n:'Ailes de flammes',c:0xff5a1a,arena:'volcan',d:'Ailes de feu du phénix'},{id:'wing_neige',type:'wing',n:'Ailes de givre',c:0x8fdcff,arena:'neige',d:'Plumes blanches et lumineuses'}];
+  {id:'wing_volcan',type:'wing',n:'Ailes de flammes',c:0xff5a1a,arena:'volcan',d:'Ailes de feu du phénix'},{id:'wing_neige',type:'wing',n:'Ailes de givre',c:0x8fdcff,arena:'neige',d:'Plumes blanches et lumineuses'},
+  {id:'wing_desert',type:'wing',n:'Ailes des sables',c:0xd9a04a,arena:'desert',d:'Ailes de dragon couleur de sable'},{id:'wing_tombes',type:'wing',n:'Ailes des âmes',c:0x5dffa0,arena:'tombes',d:'Ailes d\'os et âmes vertes'},
+  {id:'wing_celeste',type:'wing',n:'Ailes célestes',c:0xffd76a,arena:'celeste',d:'Plumes de lumière à pointes dorées'}];
 const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring,wing:ICO.dodge},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura',wing:'Ailes'};
 const cosOwn=id=>{const c=COS.find(x=>x.id===id);return c&&c.arena?(save.troBest||0)>=CARTES.MAPS[c.arena].tro:save.cos.owned.includes(id);};let skinTab=null,skSub='cls';
 const cosOf=id=>COS.find(x=>x.id===id)||null,hex=c=>'#'+c.toString(16).padStart(6,'0');
@@ -332,6 +334,17 @@ function passView(id){const t=id[0],i=+id.slice(1),own=(t==='f'?save.pass.cf:sav
   $('#sheet').innerHTML=`<div class="dbox passpop"><h2>${t==='f'?`Palier ${i} · gratuit`:`Palier ${i} · premium`}</h2><div class="prws">${passCard(passRw(t,i))}</div>${own?'<p class="sum">Déjà récupérée</p>':(low?`<p class="sum">Atteins le palier ${i} pour débloquer cette récompense.</p>`:'')+(t==='p'&&!save.pass.prem?'<p class="sum">Réservée au passe premium.</p>':'')}<button class="go" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');sfx('click');}
 function passAll(){const got=passTake(passReady().map(x=>x.id));persist();wallet();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();passGain(got);}
+/* ---------- fenêtre « nouvelle arène débloquée » ----------
+   save.arSeen = nombre d'arènes déjà annoncées. S'ouvre sur l'écran de fin (après « Niveau supérieur ») ou au menu. */
+if(!(save.arSeen>0))save.arSeen=Math.min(4,CARTES.ORDER.indexOf(CARTES.mapFor(save.troBest||0))+1);   // ancienne sauvegarde : on n'annonce que les arènes ajoutées depuis
+let arTry=0;
+function arenaPop(n=0){clearTimeout(arTry);const have=CARTES.ORDER.indexOf(CARTES.mapFor(save.troBest||0))+1;if((state!=='menu'&&state!=='end')||have<=save.arSeen)return;
+  if(['#sheet','#panel','#daily','#lvlup'].some(s=>!$(s).classList.contains('hide'))){if(n<400)arTry=setTimeout(()=>arenaPop(n+1),600);return;}
+  const id=CARTES.ORDER[save.arSeen],M=CARTES.MAPS[id],w=COS.find(x=>x.arena===id);save.arSeen++;persist();
+  $('#sheet').innerHTML=`<div class="dbox arpop" style="--ac:${hex(M.theme.glow)}"><div class="arimg" style="background-image:url(assets/arenes/${id}.jpg)"><span class="artag">${svg(ICO.trophy,'mini')} ${M.tro}</span></div>
+    <p class="arnew">Nouvelle arène débloquée !</p><h2>${M.n}</h2>${w?`<div class="arwing"><img src="${portraitOf(chosen,{tier:0,wing:w.id})}" alt=""><span><small>Ailes gagnées</small><b>${w.n}</b></span><button class="go sm" data-arw="${w.id}">Équiper</button></div>`:''}
+    <button class="go" data-arp="${id}">${svg(ICO.check,'mini')} Choisir cette arène</button><button class="go alt" data-arc>Continuer</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('lvl');vib(60);if(typeof sparks==='function'&&!lootFxOff){const [x,y]=ctr($('#sheet .arimg'));sparks(x,y,hex(M.theme.glow),44,190);lflash(x,y,hex(M.theme.glow),.6);}}
 // fenêtre « palier débloqué » au retour au menu : une seule fois par nouveau palier, et après les autres fenêtres
 let passTry=0;
 function passRemind(n=0){clearTimeout(passTry);const t=passTier(),L=passReady();if(state!=='menu'||!L.length||t<=(save.passAsk||0))return;

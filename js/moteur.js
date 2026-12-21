@@ -74,7 +74,7 @@ const add=(geo,mat,x=0,y=0,z=0,p=scene)=>{const m=new THREE.Mesh(geo,mat);m.posi
 const std=(c,o={})=>{if(!LOWGFX)return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
   const {roughness,metalness,...rest}=o;return new THREE.MeshLambertMaterial(Object.assign({color:c},rest));};
 const addMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-add(new THREE.CircleGeometry(95,48),std(0x0d1222),0,-.05,0).rotation.x=-Math.PI/2;
+const groundM=std(0x0d1222);add(new THREE.CircleGeometry(95,48),groundM,0,-.05,0).rotation.x=-Math.PI/2;
 const floorMesh=add(new THREE.CircleGeometry(R+.6,96),std(0xffffff,{map:floorTex,roughness:.85}),0,0,0);floorMesh.rotation.x=-Math.PI/2;
 const runeMats=[];
 function glowRing(r1,r2,c,op,y=.03){const m=addMat(c);m.opacity=op;runeMats.push([m,op]);const r=add(new THREE.RingGeometry(r1,r2,96),m,0,y,0);r.rotation.x=-Math.PI/2;return r;}
@@ -96,8 +96,9 @@ function torii(x,z,ry,s){const g=new THREE.Group();g.position.set(x,0,z);g.rotat
   add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,-3,3.5,0,g);add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,3,3.5,0,g);
   add(new THREE.BoxGeometry(9,.55,.7),std(0x1b1a22),0,7.3,0,g);add(new THREE.BoxGeometry(7.6,.4,.5),lacquer,0,6,0,g);}
 torii(0,-R-9,0,1.4);torii(-R-7,-12,Math.PI/2.6,1.1);torii(R+7,-12,-Math.PI/2.6,1.1);
+const hillsG=new THREE.Group();scene.add(hillsG);   // collines sombres du fond (cachées dans le désert et le ciel)
 for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.32,r=58+Math.random()*8;const h=10+Math.random()*12;
-  add(new THREE.ConeGeometry(9+Math.random()*6,h,6),std(0x121a30,{roughness:1}),Math.cos(a)*r,h/2-1,Math.sin(a)*r);}
+  add(new THREE.ConeGeometry(9+Math.random()*6,h,6),std(0x121a30,{roughness:1}),Math.cos(a)*r,h/2-1,Math.sin(a)*r,hillsG);}
 let motesRef=null;const motes=(()=>{const n=140,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*R;p[i*3]=Math.cos(a)*r;p[i*3+1]=.5+Math.random()*6;p[i*3+2]=Math.sin(a)*r;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
   const m=new THREE.Points(g,new THREE.PointsMaterial({size:.35,map:glowTex,color:0x7fd8ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;})();
@@ -122,7 +123,8 @@ function wallMesh(th,o){const len=Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,g=new TH
 /* Buissons dans le style des modèles KayKit : boules de feuillage lisses, plus claires en haut, avec fleurs, braises ou neige selon la carte.
    Ils bougent doucement au vent et frémissent quand quelqu'un passe dedans. */
 const BUSH_STYLE={temple:{c:[0x23703a,0x4fa846],deco:'flowers',dc:[0xff7ab0,0xffe066,0xffffff]},bambou:{c:[0x1d7a34,0x5cc040],deco:'flowers',dc:[0xffe066,0xffffff]},
-  volcan:{c:[0x4a2a22,0x8a4a2c],deco:'embers',dc:[0xff6a1a,0xffa040]},neige:{c:[0x1f5a52,0x3f8f7a],deco:'snow',dc:[0xffffff]}};
+  volcan:{c:[0x4a2a22,0x8a4a2c],deco:'embers',dc:[0xff6a1a,0xffa040]},neige:{c:[0x1f5a52,0x3f8f7a],deco:'snow',dc:[0xffffff]},
+  desert:{c:[0x4f6424,0x748034],deco:'flowers',dc:[0xff7a4a,0xffe066]},tombes:{c:[0x2a3a44,0x47606a],deco:'embers',dc:[0x5dffa0,0xb0ffd8]},celeste:{c:[0xdfe8ff,0xffffff],deco:'flowers',dc:[0xffd76a,0xffb0d0]}};
 const bushGeo=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position,col=new Float32Array(p.count*3);   // boule à facettes un peu bosselée, foncée en bas et claire en haut
   const j=(x,y,z)=>{const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return 1+(h-Math.floor(h)-.5)*.28;};
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=j(Math.round(x*100),Math.round(y*100),Math.round(z*100));p.setXYZ(i,x*k,y*k,z*k);
@@ -176,22 +178,24 @@ function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MA
   if(!K||!K.obst)for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
   for(const b of BUSHES)bushMesh(th,b);
   for(const c of mapG.children)if(c.isGroup&&!BUSHG.some(B=>B.g===c))mergeGroup(c);   // piliers et murs : une pièce par matériau
-  scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor);
+  scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor).multiplyScalar(th.floorK||1);groundM.color.set(th.ground||0x0d1222);hillsG.visible=!th.noHills;
   for(const [m] of runeMats)m.color.set(th.glow);motes.material.color.set(th.mote);coreL.color.set(th.glow);}
 /* ---------- décor en modèles 3D (packs KayKit Dungeon et Medieval Hexagon, même style que les personnages) ----------
    Les obstacles gardent exactement leur place et leur taille : seul l'habillage change
    (le serveur et les collisions ne sont pas touchés). Une pièce « nom@variante » utilise une teinte (neige, roche sombre). */
 const KIT={ready:false,n:0,g:{},v:{}},kitG=new THREE.Group(),kitFlames=[];scene.add(kitG);
-const KIT_MAPS={temple:{fn:kitTemple,obst:1,floor:0},bambou:{fn:kitBambou,obst:0,floor:1},volcan:{fn:kitVolcan,obst:1,floor:1},neige:{fn:kitNeige,obst:1,floor:1}};
-const KIT_VAR={snow:m=>{m.color.setHex(0xffffff);m.emissive=new THREE.Color(0x8aa4bf);},dark:m=>m.color.setHex(0x5a4642),ash:m=>m.color.setHex(0x3a2e2c)};
+const KIT_MAPS={temple:{fn:kitTemple,obst:1,floor:0},bambou:{fn:kitBambou,obst:0,floor:1},volcan:{fn:kitVolcan,obst:1,floor:1},neige:{fn:kitNeige,obst:1,floor:1},
+  desert:{fn:kitDesert,obst:1,floor:1},tombes:{fn:kitTombes,obst:1,floor:1},celeste:{fn:kitCeleste,obst:1,floor:1}};
+const KIT_VAR={snow:m=>{m.color.setHex(0xffffff);m.emissive=new THREE.Color(0x8aa4bf);},dark:m=>m.color.setHex(0x5a4642),ash:m=>m.color.setHex(0x3a2e2c),
+  sand:m=>{m.color.setHex(0xffc88a);m.emissive=new THREE.Color(0x4a2c10);},marble:m=>{m.color.setHex(0xfff4dc);m.emissive=new THREE.Color(0x6a6250);},grave:m=>m.color.setHex(0x7a88a0)};
 function kitMat(name){const [b,v]=name.split('@'),k=KIT.g[b];if(!k)return null;if(!v)return k.mat;const key=name;if(!KIT.v[key]){const m=k.mat.clone();KIT_VAR[v](m);KIT.v[key]=m;}return KIT.v[key];}
 const flameMat=c=>new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
 function kitInst(name,list){const k=KIT.g[name.split('@')[0]];if(!k||!list.length)return null;const im=new THREE.InstancedMesh(k.geo,kitMat(name),list.length),o=new THREE.Object3D();
   list.forEach((t,i)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(0,t[3]||0,0);const sc=t[4]||1;o.scale.set(t[5]||sc,t[6]||sc,t[7]||sc);o.updateMatrix();im.setMatrixAt(i,o.matrix);});
   im.frustumCulled=false;kitG.add(im);return im;}
-function kitFlame(x,y,z,s=1,c=0xff6a1a){const f=new THREE.Sprite(flameMat(c));f.position.set(x,y,z);f.scale.setScalar(1.8*s);kitG.add(f);const k=new THREE.Sprite(flameMat(0xffb050));k.scale.setScalar(.4);f.add(k);kitFlames.push({f,s,ph:Math.random()*9});}
+function kitFlame(x,y,z,s=1,c=0xff6a1a,c2=0xffb050){const f=new THREE.Sprite(flameMat(c));f.position.set(x,y,z);f.scale.setScalar(1.8*s);kitG.add(f);const k=new THREE.Sprite(flameMat(c2));k.scale.setScalar(.4);f.add(k);kitFlames.push({f,s,c:c===0xff6a1a?0xff8a3a:c,ph:Math.random()*9});}
 function kitTick(t){for(const k of kitFlames){const v=1+Math.sin(t*11+k.ph)*.08+Math.sin(t*23+k.ph*2)*.05;k.f.scale.setScalar(1.8*k.s*v);
-    if(Math.random()<.03)spawnP(new THREE.Vector3(k.f.position.x,k.f.position.y+.2,k.f.position.z),0xff8a3a,new THREE.Vector3((Math.random()-.5)*.4,1.2,(Math.random()-.5)*.4),.9,.18);}}   // braises qui s'envolent
+    if(Math.random()<.03)spawnP(new THREE.Vector3(k.f.position.x,k.f.position.y+.2,k.f.position.z),k.c,new THREE.Vector3((Math.random()-.5)*.4,1.2,(Math.random()-.5)*.4),.9,.18);}}   // braises qui s'envolent
 function buildKit(id){while(kitG.children.length){const c=kitG.children.pop();if(c.isSprite||c.userData.own){c.material.dispose();}}kitFlames.length=0;if(!id)return;
   let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;const L={};const put=(n,...t)=>(L[n]=L[n]||[]).push(t);
   KIT_MAPS[id].fn(put,rr);for(const n in L)kitInst(n,L[n]);}
@@ -252,6 +256,53 @@ function kitNeige(put,rr){   // sommet : montagnes et sapins enneigés, rochers 
   for(let k=0;k<26;k++){const a=(k+rr()*.6)/26*TAU,r=R+4+rr()*7;if(camSide(a))continue;put(k%3?'tree_single_B@snow':'trees_B_medium@snow',Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,3.6+rr()*1.4);}
   scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D'],16,R+2,R+7,4,6,'@snow');
   const a=Math.PI/2+.6,cx=Math.cos(a)*(R+4),cz=Math.sin(a)*(R+4);put('tent@snow',cx,0,cz,face(a),4.2);put('flag_red',cx-2.4,0,cz,0,5);put('weaponrack',cx+2.2,0,cz-.6,face(a),5);kitFlame(cx,.5,cz-2.4,.8);}
+
+/* Pièces faites à la main pour les arènes 5 à 7 : un groupe par objet, que buildMap fusionne et libère tout seul. */
+const KM={sand:std(0xd9a862,{roughness:.95,flatShading:true}),sandD:std(0xa8763c,{roughness:.95,flatShading:true}),trunk:std(0x8a5a30),palm:std(0x5a9a3a,{side:THREE.DoubleSide}),cactus:std(0x4f8a3f),
+  tomb:std(0x8a94a8,{roughness:.9}),tombD:std(0x5a6478,{roughness:.9}),iron:std(0x20242e),dead:std(0x3a3038,{roughness:1}),marble:std(0xf6eeda,{roughness:.35}),gold:std(0xf0b83a,{metalness:.6,roughness:.35,emissive:0x5a3a00}),cloud:std(0xffffff,{emissive:0x8090b8,roughness:1})};
+function piece(x,z,ry=0,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(s);mapG.add(g);return g;}
+const wallDim=o=>({len:Math.hypot(o.bx-o.ax,o.bz-o.az)+o.r*2,ry:-Math.atan2(o.bz-o.az,o.bx-o.ax),x:(o.ax+o.bx)/2,z:(o.az+o.bz)/2});
+
+function kitDesert(put,rr){   // ruines : colonnes de grès, pyramides, palmiers et cactus
+  rockRim(put,rr,'@sand');
+  for(const o of OBST){if(o.kind==='pillar'){const s=o.r*2/1.5,h=o.r>1.1?1.05:.55+rr()*.2;put('pillar@sand',o.ax,0,o.az,rr()*TAU,0,s,h,s);
+      if(o.r<=1.1){const g=piece(o.ax,o.az,rr()*TAU);add(new THREE.DodecahedronGeometry(.62,0),KM.sandD,.1,4*h+.2,0,g);}else kitFlame(o.ax,4.75,o.az,.8);}
+    else{const d=wallDim(o);put('barrier_column@sand',d.x,0,d.z,d.ry,0,d.len/4,1,o.r*2/.7);}}
+  for(const [a,r,s] of[[-Math.PI/2,56,20],[-Math.PI/2-.62,50,13],[-Math.PI/2+.62,52,15]]){const h=s*1.05;add(new THREE.ConeGeometry(s,h,4),KM.sand,0,h/2-.3,0,piece(Math.cos(a)*r,Math.sin(a)*r,Math.PI/4));}
+  for(let k=0;k<12;k++){const a=(k+rr()*.6)/12*TAU,r=R+4+rr()*5;if(camSide(a))continue;const g=piece(Math.cos(a)*r,Math.sin(a)*r,rr()*TAU,1+rr()*.35);
+    if(k%3===0){add(new THREE.CylinderGeometry(.38,.44,3,9),KM.cactus,0,1.5,0,g);for(const sd of[-1,1]){const y=1.2+(sd>0?.4:0);const b=add(new THREE.CylinderGeometry(.2,.2,.8,8),KM.cactus,.6*sd,y,0,g);b.rotation.z=Math.PI/2;add(new THREE.CylinderGeometry(.2,.22,1.1,8),KM.cactus,.95*sd,y+.45,0,g);}}
+    else{for(let j=0;j<5;j++)add(new THREE.CylinderGeometry(.22-j*.02,.27-j*.02,1.05,8),KM.trunk,j*j*.05,.5+j,0,g).rotation.z=-j*.05;
+      for(let j=0;j<7;j++){const b=j/7*TAU,l=add(new THREE.ConeGeometry(.42,2.7,4),KM.palm,.8+Math.cos(b)*1.15,4.85,Math.sin(b)*1.15,g);l.scale.z=.25;l.rotation.set(0,-b,-Math.PI/2-.35,'YXZ');}}}
+  scatter(put,rr,['rock_single_A','rock_single_C','rock_single_D','rock_single_B'],20,R+2,R+9,4,7,'@sand');
+  const pr=['crates_stacked','barrel_large','coin_stack_large','rubble_half@sand','sword_shield'];for(let k=0;k<9;k++){const a=k/9*TAU+.3,r=R+4+rr()*2,n=pr[k%pr.length];put(n,Math.cos(a)*r,n==='sword_shield'?.8:0,Math.sin(a)*r,face(a)+rnd2(rr)*.6,.9);}}
+
+function kitTombes(put,rr){   // cimetière : tombes, mausolées, arbres morts, grille et feux follets verts
+  rockRim(put,rr,'@grave');
+  const stoneT=(g,w,h,t,m)=>{add(new THREE.BoxGeometry(w,h,t),m,0,h/2,0,g);const c=add(new THREE.CylinderGeometry(w/2,w/2,t,18,1,false,-Math.PI/2,Math.PI),m,0,h,0,g);c.rotation.x=-Math.PI/2;c.rotation.order='XYZ';};
+  OBST.forEach((o,i)=>{if(o.kind==='pillar'){const g=piece(o.ax,o.az,face(Math.atan2(o.az,o.ax)));   // mausolée
+      add(new THREE.BoxGeometry(2.3,.35,2.3),KM.tombD,0,.17,0,g);add(new THREE.BoxGeometry(1.8,2.6,1.8),KM.tomb,0,1.6,0,g);const t=add(new THREE.ConeGeometry(1.75,1.1,4),KM.tombD,0,3.45,0,g);t.rotation.y=Math.PI/4;
+      add(new THREE.BoxGeometry(.8,1.5,.1),KM.iron,0,1.1,.92,g);add(new THREE.BoxGeometry(.14,.9,.14),KM.tomb,0,4.3,0,g);add(new THREE.BoxGeometry(.55,.14,.14),KM.tomb,0,4.45,0,g);
+      kitFlame(o.ax*.92,1,o.az*.92,.7,0x3dff90,0xc8ffe0);}
+    else{const d=wallDim(o),g=piece(d.x,d.z,d.ry),h=i%3===1?1.5:1.1;add(new THREE.BoxGeometry(d.len,.25,1),KM.tombD,0,.12,0,g);
+      if(i%3===1){add(new THREE.BoxGeometry(.4,2.5,.4),KM.tomb,0,1.35,0,g);add(new THREE.BoxGeometry(1.5,.4,.4),KM.tomb,0,1.85,0,g);add(new THREE.BoxGeometry(d.len*.85,.55,.75),KM.tomb,0,.4,0,g);}
+      else{stoneT(g,d.len*.72,h,.5,KM.tomb);if(i%2)kitFlame(d.x,.55,d.z+.7,.45,0x3dff90,0xc8ffe0);}}});
+  for(let k=0;k<16;k++){const a=(k+rr()*.5)/16*TAU,r=R+4+rr()*6;if(camSide(a))continue;const g=piece(Math.cos(a)*r,Math.sin(a)*r,rr()*TAU,1.1+rr()*.5);   // arbres morts
+    add(new THREE.CylinderGeometry(.2,.42,3.4,7),KM.dead,0,1.7,0,g);for(let j=0;j<5;j++){const b=j*2.4,q=add(new THREE.CylinderGeometry(.05,.15,1.9,5),KM.dead,Math.cos(b)*.6,2.5+j*.32,Math.sin(b)*.6,g);q.rotation.set(Math.sin(b)*.95,0,-Math.cos(b)*.95);}}
+  for(let k=0;k<20;k++){const a=(k+.5)/20*TAU+rr()*.1,r=R+2.6+rr()*2;if(camSide(a))continue;stoneT(piece(Math.cos(a)*r,Math.sin(a)*r,face(a)+rnd2(rr)*.4),.9,.9+rr()*.5,.3,k%2?KM.tomb:KM.tombD);}   // tombes du fond
+  {const g=piece(0,0);for(let k=0;k<72;k++){const a=k/72*TAU;if(camSide(a))continue;const x=Math.cos(a)*(R+12),z=Math.sin(a)*(R+12);add(new THREE.CylinderGeometry(.07,.07,3,5),KM.iron,x,1.5,z,g);add(new THREE.ConeGeometry(.16,.4,5),KM.iron,x,3.2,z,g);const b=add(new THREE.BoxGeometry(TAU*(R+12)/72,.1,.08),KM.iron,x,2.4,z,g);b.rotation.y=face(a);}}
+  for(let k=0;k<9;k++){const a=(k+.5)/9*TAU,r=R+3+rr()*3;kitFlame(Math.cos(a)*r,1+rr(),Math.sin(a)*r,.55,0x3dff90,0xc8ffe0);}
+  for(const b of BUSHES)kitGlow(b.x,b.z,b.r*1.5,0x2a8a60,.16);}
+
+function kitCeleste(put,rr){   // palais au-dessus des nuages : colonnes de marbre et d'or, temples et mer de nuages
+  const nb=36;for(let k=0;k<nb;k++){const a=(k+.5)/nb*TAU;put('barrier_column@marble',Math.cos(a)*(R+.95),0,Math.sin(a)*(R+.95),face(a),0,(TAU*(R+.95)/nb)/4*1.02,.8,1);}
+  const col=(g,r,h)=>{add(new THREE.CylinderGeometry(r*.98,r,.35,18),KM.gold,0,.18,0,g);add(new THREE.CylinderGeometry(r*.72,r*.8,h,16),KM.marble,0,h/2+.3,0,g);add(new THREE.TorusGeometry(r*.76,.07,6,20),KM.gold,0,h*.3,0,g).rotation.x=Math.PI/2;add(new THREE.CylinderGeometry(r*1.05,r*.75,.4,16),KM.gold,0,h+.45,0,g);};
+  for(const o of OBST){if(o.kind==='pillar'){const g=piece(o.ax,o.az);col(g,o.r,3.2);add(new THREE.OctahedronGeometry(.42,0),KM.gold,0,4.4,0,g).scale.y=1.4;}
+    else{const d=wallDim(o),g=piece(d.x,d.z,d.ry);add(new THREE.BoxGeometry(d.len,1.15,o.r*1.8),KM.marble,0,.58,0,g);add(new THREE.BoxGeometry(d.len+.1,.16,o.r*2),KM.gold,0,1.22,0,g);for(const sd of[-1,1])add(new THREE.SphereGeometry(.28,12,8),KM.gold,sd*(d.len/2-.35),1.5,0,g);}}
+  for(const a of[-Math.PI/2,-Math.PI/2-.85,-Math.PI/2+.85]){const g=piece(Math.cos(a)*(R+8),Math.sin(a)*(R+8),face(a),1.1);   // trois petits temples
+    add(new THREE.BoxGeometry(8.4,.6,4),KM.marble,0,.3,0,g);for(const x of[-3.4,-1.15,1.15,3.4]){const c=piece(0,0);c.parent.remove(c);col(c,.5,4);for(const m of[...c.children]){m.position.x+=x;m.position.y+=.6;m.position.z+=1.2;g.add(m);}}
+    add(new THREE.BoxGeometry(8.6,.7,4.2),KM.gold,0,5.6,0,g);const t=add(new THREE.CylinderGeometry(0.01,4.9,2,4,1),KM.marble,0,6.9,0,g);t.rotation.y=Math.PI/4;t.scale.z=.55;}
+  for(let k=0;k<30;k++){const a=(k+rr()*.5)/30*TAU,r=R+4.5+rr()*4,low=camSide(a);put('cloud_big@marble',Math.cos(a)*r,low?-2.6:-1.4,Math.sin(a)*r,rr()*TAU,low?1.3:1.5+rr()*.8);}   // mer de nuages (basse devant la caméra)
+  for(let k=0;k<34;k++){const a=rr()*TAU,r=R+12+rr()*22;put('cloud_big@marble',Math.cos(a)*r,-2.2,Math.sin(a)*r,rr()*TAU,2.4+rr()*1.8);}}
 
 function kitLoad(url,fix){if(!THREE.GLTFLoader)return;new THREE.GLTFLoader().load(url,gl=>{gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(o=>{if(!o.isMesh)return;let m=o.material;if(m.map){m.map.anisotropy=4;}if(LOWGFX)m=new THREE.MeshLambertMaterial({map:m.map});

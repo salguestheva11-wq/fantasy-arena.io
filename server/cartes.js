@@ -37,8 +37,29 @@
       walls: [0, 90, 180, 270].map((a) => ({ a: a + 45, d: 11, l: 5.5, r: 0.5, t: 'tan' })),
       bushes: [45, 135, 225, 315].map((a) => ({ a, d: 17.5, r: 2.2 })),
     },
+    desert: {
+      n: 'Ruines du désert', tro: 1300,
+      theme: { bg: 0x2a1608, floor: 0xffc27a, floorK: 2.8, noHills: 1, ground: 0x8a5a2c, hemi: 0xffd9a0, glow: 0xffc04a, mote: 0xffe0a0, bush: 0x8a8a3a, wall: 0xb98a52, pillar: 'rock' },
+      pillars: [...[45, 135, 225, 315].map((a) => ({ a, d: 6.2, r: 1 })), ...[45, 135, 225, 315].map((a) => ({ a, d: 16.5, r: 1.3 }))],
+      walls: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((a) => ({ a, d: 12, l: 2.8, r: 0.5, t: 'rad' })),
+      bushes: [22.5, 112.5, 202.5, 292.5].map((a) => ({ a, d: 18.5, r: 2.1 })),
+    },
+    tombes: {
+      n: 'Cimetière des âmes', tro: 1900,
+      theme: { bg: 0x080a14, floor: 0x9ab8c8, floorK: 1.1, ground: 0x10161c, hemi: 0x8aa8e0, glow: 0x5dffa0, mote: 0x9affc8, bush: 0x3a4a5a, wall: 0x6a7488, pillar: 'grave' },
+      pillars: [45, 135, 225, 315].map((a) => ({ a, d: 16.5, r: 1.2 })),
+      walls: [20, 45, 70, 110, 135, 160, 200, 225, 250, 290, 315, 340].map((a) => ({ a, d: 10.5, l: 1.4, r: 0.4, t: 'tan' })),
+      bushes: [...[45, 135, 225, 315].map((a) => ({ a, d: 5, r: 1.8 })), ...[22.5, 112.5, 202.5, 292.5].map((a) => ({ a, d: 19, r: 1.9 }))],
+    },
+    celeste: {
+      n: 'Palais céleste', tro: 2600,
+      theme: { bg: 0x2a3f86, floor: 0xfff0d0, floorK: 3.2, noHills: 1, ground: 0x3a56a8, hemi: 0xcfe0ff, glow: 0xffd76a, mote: 0xfff3c0, bush: 0xe8f0ff, wall: 0xf4ead2, pillar: 'marble' },
+      pillars: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((a) => ({ a, d: 12.5, r: 0.9 })),
+      walls: [45, 135, 225, 315].map((a) => ({ a, d: 6.8, l: 3.6, r: 0.45, t: 'tan' })),
+      bushes: [45, 135, 225, 315].map((a) => ({ a, d: 18, r: 2.3 })),
+    },
   };
-  const ORDER = ['temple', 'bambou', 'volcan', 'neige'];
+  const ORDER = ['temple', 'bambou', 'volcan', 'neige', 'desert', 'tombes', 'celeste'];
 
   /* Obstacles en « capsules » (segment épaissi) : un pilier est une capsule de longueur nulle. */
   function obstaclesOf(id) {
@@ -82,6 +103,8 @@
     { t: 20, gold: 150 }, { t: 50, cry: 10 }, { t: 100, gold: 300 }, { t: 150, map: 'bambou' }, { t: 200, item: 2 },
     { t: 250, cry: 20 }, { t: 325, gold: 600 }, { t: 400, map: 'volcan' }, { t: 500, item: 3 }, { t: 600, cry: 40 },
     { t: 700, gold: 1200 }, { t: 800, map: 'neige' }, { t: 1000, cry: 80 }, { t: 1250, item: 4 },
+    { t: 1300, map: 'desert' }, { t: 1450, gold: 2000 }, { t: 1600, cry: 60 }, { t: 1750, item: 3 }, { t: 1900, map: 'tombes' },
+    { t: 2100, gold: 3000 }, { t: 2300, cry: 80 }, { t: 2450, item: 3 }, { t: 2600, map: 'celeste' }, { t: 2800, cry: 100 }, { t: 3000, item: 4 },
   ];
   /* Personnages à acheter : prix en cristaux ou en or. */
   const PAID = { assassin: { cry: 900, gold: 12000 }, ronin: { cry: 1200, gold: 16000 }, necro: { cry: 1500, gold: 20000 } };
