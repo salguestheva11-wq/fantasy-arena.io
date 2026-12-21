@@ -852,3 +852,12 @@ body:not(:has(#menu.room:not(.hide))) #rgo,body:not(:has(#menu.room:not(.hide)))
 .sellpop{text-align:center}.sellpop .fcard{max-width:260px;margin:8px auto 10px;text-align:left}.sellpop .fcard .ib:empty{display:none}.sellpop p{margin:4px 0}
 @media (max-height:480px){.roadpop .rpic svg{width:34px;height:34px}.roadpop h2,.roadpop p{margin:2px 0}.roadpop .rpl{margin:6px 0 8px;gap:6px}.roadpop .rpi{padding:5px 8px}.sellpop h2{margin:0}.sellpop .fcard{margin:4px auto 6px}}
 @media (max-height:480px){.prws{margin:6px 0 10px}.prw{flex-basis:146px;padding:8px 8px}.prw .pic,.prw .pic img{width:54px;height:54px}.prw .pic svg{width:36px;height:36px}.passpop h2{margin:0}}
+
+/* équipement par classe et choix des objets de la forge */
+.eqcls{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:4px 0 8px}.eqcls b{color:var(--gold)}.eqcls small{color:var(--mut);font-size:12px}
+.frow .fpicks{flex-basis:100%;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px}
+.fpick{flex:0 0 132px;display:grid;justify-items:center;gap:3px;padding:8px 6px;border-radius:10px;background:#121a36;box-shadow:inset 0 0 0 2px rgba(255,255,255,.1);position:relative;text-align:center;min-height:44px}
+.fpick b{font-size:12px;line-height:1.2}.fpick small{font-size:10px;color:var(--mut)}.fpick .ist{justify-content:center;font-size:11px}
+.fpick .si{width:40px;height:40px}.fpick .si img{width:40px;height:40px;object-fit:contain}
+.fpick.on{box-shadow:inset 0 0 0 3px var(--rc);background:color-mix(in srgb,var(--rc) 16%,#121a36)}
+.fpick.on::after{content:"✓";position:absolute;top:3px;right:7px;color:var(--rc);font-weight:900}

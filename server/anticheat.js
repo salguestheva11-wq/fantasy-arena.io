@@ -71,6 +71,7 @@ function allItems(s) {
   const out = [];
   if (Array.isArray(s.bag)) out.push(...s.bag);
   if (s.eq && typeof s.eq === 'object') out.push(...Object.values(s.eq));
+  if (s.eqs && typeof s.eqs === 'object') for (const e of Object.values(s.eqs)) if (e && typeof e === 'object') out.push(...Object.values(e));   // équipement de chaque classe
   return out.filter(Boolean);
 }
 function totalXp(prog) {
@@ -118,6 +119,15 @@ function checkSave(next, prev, minutes, opts = {}) {
   for (const k of Object.keys(s.eq)) {
     if (!(k in SLOTS) || !itemOk(s.eq[k]) || s.eq[k].slot !== k) { delete s.eq[k]; fixes.push('objet équipé impossible retiré'); }
   }
+  // équipement séparé par classe (version 8.1 du jeu)
+  if (s.eqs != null) {
+    if (typeof s.eqs !== 'object' || Array.isArray(s.eqs)) s.eqs = {};
+    for (const c of Object.keys(s.eqs)) {
+      const e = s.eqs[c];
+      if (!CLASSES.includes(c) || !e || typeof e !== 'object' || Array.isArray(e)) { delete s.eqs[c]; continue; }
+      for (const k of Object.keys(e)) if (!(k in SLOTS) || !itemOk(e[k]) || e[k].slot !== k) { delete e[k]; fixes.push('objet équipé impossible retiré'); }
+    }
+  }
   if (Array.isArray(s.stock)) { const n = s.stock.length; s.stock = s.stock.filter(stockOk); if (s.stock.length !== n) fixes.push('marché corrigé'); }
 
   /* 3. Nouveaux objets : pas plus que ce qu'on peut gagner en jouant */
@@ -130,6 +140,7 @@ function checkSave(next, prev, minutes, opts = {}) {
     const drop = new Set(fresh.length > maxNew ? fresh.map((it) => it.id) : freshRare.slice(maxRare).map((it) => it.id));
     s.bag = s.bag.filter((it) => !drop.has(it.id));
     for (const k of Object.keys(s.eq)) if (drop.has(s.eq[k].id)) delete s.eq[k];
+    if (s.eqs) for (const e of Object.values(s.eqs)) for (const k of Object.keys(e)) if (drop.has(e[k].id)) delete e[k];
     fixes.push('trop d\'objets obtenus en trop peu de temps');
   }
 

@@ -46,8 +46,12 @@ function upgradeItem(it){if(!it||(it.up||0)>=UP_MAX||save.gold<upCost(it))return
   for(const k in it.b)it.st[k]=Math.max(1,Math.round(it.b[k]*(1+.12*it.up)));return true;}
 const itPow=it=>Object.values(it.st).reduce((a,b)=>a+b,0);
 function fuseCands(r){return save.bag.filter(x=>x.r===r&&!x.up).sort((a,b)=>itPow(a)-itPow(b));}
-function fuseItems(r){const c=fuseCands(r);if(r>=4||c.length<3||save.gold<FUSE_G[r])return null;save.gold-=FUSE_G[r];
-  for(const x of c.slice(0,3))save.bag.splice(save.bag.indexOf(x),1);const it=genItem(r+1);save.bag.push(it);if(r+1>=3)save.pity=0;return it;}
+// objets choisis pour la fusion : sans choix du joueur, les 3 plus faibles ; dès qu'il touche un objet, on suit son choix
+const fSel={};
+function fusePick(r){const c=fuseCands(r),S=fSel[r];if(!S)return c.slice(0,3);return S.filter(id=>c.some(x=>x.id===id)).map(id=>c.find(x=>x.id===id)).slice(0,3);}
+function fuseToggle(r,id){const s=fSel[r]||(fSel[r]=fusePick(r).map(x=>x.id)),i=s.indexOf(id);if(i>=0)s.splice(i,1);else{if(s.length>=3)s.shift();s.push(id);}}
+function fuseItems(r){const c=fusePick(r);if(r>=4||c.length<3||save.gold<FUSE_G[r])return null;save.gold-=FUSE_G[r];delete fSel[r];
+  for(const x of c)save.bag.splice(save.bag.indexOf(x),1);const it=genItem(r+1);save.bag.push(it);if(r+1>=3)save.pity=0;return it;}
 /* fenêtre de révélation d'un objet (forge) : lueur et étincelles de la couleur de sa rareté */
 function revealItem(it,title){const r=it.r,col=RAR[r].c;
   $('#sheet').innerHTML=`<div class="dbox fpop r${r}" style="--rc:${col}"><div class="fglow"></div><h2>${title}</h2><p class="frar" style="color:${col}">${RAR[r].n} !</p>
@@ -66,12 +70,19 @@ function rollR(l,lvl=1){const w=lootW(l,lvl),t=w.reduce((a,b)=>a+b);let x=Math.r
 const KEY='fantasy-arena-save-v1',DEV=/[?&]dev\b/.test(location.search);
 let save={gold:200,cry:0,bag:[],eq:{},cls:'guerrier',stock:[],prem:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')save=Object.assign(save,v);}catch(err){}
+/* Équipement par classe : save.eqs = {classe:{emplacement:objet}}. save.eq désigne toujours celui de la classe jouée (chosen),
+   il n'est pas écrit dans la sauvegarde. Ancienne sauvegarde : l'équipement unique va à la classe qui était choisie. */
+if(!save.eqs||typeof save.eqs!=='object')save.eqs={[CLASSES[save.cls]?save.cls:'guerrier']:save.eq&&typeof save.eq==='object'?save.eq:{}};
+delete save.eq;
+const eqOf=c=>save.eqs[c]||(save.eqs[c]={});
+Object.defineProperty(save,'eq',{enumerable:false,configurable:true,get(){return eqOf(chosen);},
+  set(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(eqOf(chosen)).length)save.eqs[chosen]=v;}});   // une vieille copie du serveur ne remplace pas un équipement existant
 const persist=()=>{try{save.ts=Date.now();const j=JSON.stringify(save);localStorage.setItem(KEY,j);if(window.FA_SAVE_HOOK)FA_SAVE_HOOK(KEY,j);}catch(err){}   // FA_SAVE_HOOK : sauvegarde en ligne CrazyGames
   if(typeof syncSoon==='function')syncSoon();};
 function refillMarket(){save.stock=Array.from({length:6},()=>genItem(rollR(.8)>2?2:Math.min(2,rollR(1.3))));}
 function refillPrem(){const ks=Object.keys(SLOTS);while(save.prem.length<3)save.prem.push(genItem(3,ks[save.prem.length%4]));}
 if(!save.stock.length)refillMarket();refillPrem();
-if(!save.bag.length&&!Object.keys(save.eq).length)save.bag.push(genItem(0,'arme'),genItem(0,'bottes'));
+if(!save.bag.length&&!Object.values(save.eqs).some(e=>Object.keys(e).length))save.bag.push(genItem(0,'arme'),genItem(0,'bottes'));
 if(!CLASSES[save.cls])save.cls='guerrier';
 chosen=save.cls;persist();
 function bonus(){const b={atk:0,hp:0,def:0,spd:0};for(const k in save.eq){const it=save.eq[k];if(it)for(const s in it.st)b[s]+=it.st[s];}b.def=Math.min(b.def,40);b.spd=Math.min(b.spd,35);return b;}
@@ -121,8 +132,8 @@ function statChips(st,all){const o=[];const f=(k,ic,t)=>{if(st[k]||all)o.push(`<
 function gearVal(eq,c){const b={atk:0,hp:0,def:0,spd:0};let pw=0;for(const k in eq){const it=eq[k];if(!it)continue;for(const x in it.st)b[x]+=it.st[x];if(it.pw&&it.pw.c===c)pw+=8+it.r*2;}
   return b.hp/CLASSES[c].hp*100+b.atk+Math.min(b.def,40)*1.2+Math.min(b.spd,35)*.5+pw;}
 // recommandé seulement s'il bat l'objet porté ET qu'aucun objet du sac pour le même emplacement n'est meilleur (un seul conseil par emplacement)
-function isRec(it,c=chosen){if(!it||Object.values(save.eq).includes(it))return false;const v=x=>gearVal(Object.assign({},save.eq,{[it.slot]:x}),c),mine=v(it);
-  if(mine<=gearVal(save.eq,c)+.5)return false;
+function isRec(it,c=chosen){const E=eqOf(c);if(!it||Object.values(E).includes(it))return false;const v=x=>gearVal(Object.assign({},E,{[it.slot]:x}),c),mine=v(it);
+  if(mine<=gearVal(E,c)+.5)return false;
   for(const o of save.bag)if(o!==it&&o.slot===it.slot){const ov=v(o);if(ov>mine||(ov===mine&&save.bag.indexOf(o)<save.bag.indexOf(it)))return false;}return true;}
 function card(it,btns){const r=RAR[it.r],u=itemImg(it),rec=isRec(it);return `<div class="it${it.r===4?' myth':''}${rec?' rec':''}" style="--rc:${r.c}">${rec?`<span class="recb">${svg(ICO.up,'mini')} Recommandé</span>`:''}<div class="ih"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><div><div class="in">${esc(it.name)}${it.up?` <b class="iup">+${it.up}</b>`:''}</div><div class="ir">${r.n}</div></div></div><div class="ist">${statChips(it.st)}</div>${it.pw?`<div class="pw${it.pw.c===chosen?' on':''}"><b>${esc(CLASSES[it.pw.c].name)}</b>${powText(it.pw)}</div>`:''}<div class="ib">${btns}</div></div>`;}
 /* Vente : on demande toujours confirmation, la vente est définitive */
@@ -159,7 +170,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       const act=r.map?(reach?`<span class="sum">${svg(ICO.check,'mini')} Débloquée</span>`:''):got?`<span class="sum">${svg(ICO.check,'mini')} Reçu</span>`:`<button data-a="troad" data-id="${r.t}" ${reach?'':'disabled'}>${reach?'Récupérer':'Bloqué'}</button>`;
       return `<div class="rstep${reach?' reach':''}${got?' got':''}"><b>${svg(ICO.trophy,'mini')} ${r.t}</b><span class="rw">${what}</span>${act}</div>`;}).join('')+`</div>`;}
   if(tab==='eq'||tab==='forge')h+=`<div class="sksub two">${[['eq',ICO.sword,'Équipement'],['forge',ICO.up,'Forge']].map(([k,ic,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-id="${k}">${svg(ic)}<span>${n}</span></button>`).join('')}</div>`;
-  if(tab==='eq'){const b=bonus();h+=`<div class="ist big">${statChips(b,true)}</div>`;{const ps=Object.values(save.eq).filter(it=>it&&it.pw&&it.pw.c===chosen);
+  if(tab==='eq'){const b=bonus();h+=`<p class="eqcls">${svg(ICO.sword,'mini')} Équipement de : <b>${esc(CLASSES[chosen].name)}</b><small>Chaque classe garde son propre équipement.</small></p><div class="ist big">${statChips(b,true)}</div>`;{const ps=Object.values(save.eq).filter(it=>it&&it.pw&&it.pw.c===chosen);
       h+=`<div class="pwl"><b>Pouvoirs actifs · ${esc(CLASSES[chosen].name)}</b>${ps.length?ps.map(it=>`<span>${powText(it.pw)}</span>`).join(''):'<small>Aucun : équipe des objets avec un pouvoir de ta classe (Rare et plus).</small>'}</div><div class="grid">`;}
     for(const k in SLOTS){const it=save.eq[k];h+=it?card(it,`<button data-a="uneq" data-id="${k}">Retirer</button>`):`<div class="empty">${svg(SLOTI[k])}<span>${SLOTS[k].n}</span></div>`;}
     h+=`</div><h3>${svg(ICO.bag,'mini')} Sac · ${save.bag.length}</h3>`;const bag=[...save.bag].sort((x,y)=>y.r-x.r);
@@ -169,11 +180,11 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
       <div class="otab"><b>Défaite</b>${oddsRow(1,lv)}<b>Victoire avec 3 éliminations</b>${oddsRow(1.95,lv)}<b>Au niveau 50, victoire avec 3 éliminations</b>${oddsRow(1.95,50)}</div>`;}
   else if(tab==='forge'){const left=pityLeft();
     h+=`<div class="pity"><b>${svg(ICO.star,'mini')} Garantie légendaire</b><div class="pbar"><i style="width:${Math.round((save.pity||0)/PITY*100)}%"></i></div><small>Objet légendaire garanti dans ${left} coffre${left>1?'s':''} au plus tard</small></div>`;
-    h+=`<h3>${svg(ICO.up,'mini')} Fusion</h3><p class="sum">Rassemble 3 objets de même rareté dans ton sac pour les transformer en 1 objet plus rare. Les objets améliorés ne sont jamais utilisés.</p><div class="fuse">`;
-    for(let r=0;r<4;r++){const n=fuseCands(r).length,ok=n>=3&&save.gold>=FUSE_G[r];
-      const why=n<3?`Il manque ${3-n} objet${3-n>1?'s':''} ${RAR[r].n.toLowerCase()}${3-n>1?'s':''}`:save.gold<FUSE_G[r]?`Il manque ${FUSE_G[r]-save.gold} or`:'';
+    h+=`<h3>${svg(ICO.up,'mini')} Fusion</h3><p class="sum">Rassemble 3 objets de même rareté dans ton sac pour les transformer en 1 objet plus rare. Touche les objets pour choisir ceux à fusionner. Les objets améliorés et les objets portés ne sont jamais utilisés.</p><div class="fuse">`;
+    for(let r=0;r<4;r++){const C=fuseCands(r),P=fusePick(r),n=P.length,ok=n>=3&&save.gold>=FUSE_G[r];
+      const why=C.length<3?`Il manque ${3-C.length} objet${3-C.length>1?'s':''} ${RAR[r].n.toLowerCase()}${3-C.length>1?'s':''}`:n<3?`Choisis encore ${3-n} objet${3-n>1?'s':''}`:save.gold<FUSE_G[r]?`Il manque ${FUSE_G[r]-save.gold} or`:'';
       h+=`<div class="frow${ok?' ok':''}"><span class="fr" style="--rc:${RAR[r].c}"><b>3 × ${RAR[r].n}</b><span class="fdots">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></span><span class="farrow">→</span><span class="fr" style="--rc:${RAR[r+1].c}"><b>1 × ${RAR[r+1].n}</b></span>
-        <span class="fgo"><button class="fbtn" data-a="fuse" data-id="${r}" ${ok?'':'disabled'}>${svg(ICO.up,'mini')} Fusionner · ${coin(FUSE_G[r])}</button>${why?`<small>${why}</small>`:''}</span></div>`;}
+        <span class="fgo"><button class="fbtn" data-a="fuse" data-id="${r}" ${ok?'':'disabled'}>${svg(ICO.up,'mini')} Fusionner · ${coin(FUSE_G[r])}</button>${why?`<small>${why}</small>`:''}</span>${C.length?`<div class="fpicks">${C.map(it=>{const u=itemImg(it),on=P.includes(it);return `<button class="fpick${on?' on':''}" style="--rc:${RAR[r].c}" data-a="fpick" data-id="${r}:${it.id}" aria-pressed="${on}"><span class="si${u?' img':''}">${u?`<img src="${u}" alt="">`:svg(SLOTI[it.slot])}</span><b>${esc(it.name)}</b><span class="ist">${statChips(it.st)}</span>${it.pw?`<small>${esc(CLASSES[it.pw.c].name)}</small>`:''}</button>`;}).join('')}</div>`:''}</div>`;}
     h+=`</div><h3>${svg(ICO.star,'mini')} Amélioration</h3><p class="sum">Renforce un objet équipé avec de l'or : chaque niveau donne +12 % à ses statistiques, jusqu'à +${UP_MAX}.</p><div class="grid">`;
     let any=false;for(const k in SLOTS){const it=save.eq[k];if(!it)continue;any=true;const mx=(it.up||0)>=UP_MAX;
       const u=it.up||0,pips=`<span class="upips">${Array.from({length:UP_MAX},(_,i)=>`<i class="${i<u?'on':''}"></i>`).join('')}<b>+${u}/${UP_MAX}</b></span>`;let act;
@@ -225,7 +236,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     const ts=TSTEPS.map((st,i)=>a.tuto[st.k]||0),tmax=Math.max(1,...ts);
     h+=`<h3>Tutoriel : étapes réussies</h3>`+TSTEPS.map((st,i)=>`<div class="hbar"><span>Étape ${i+1}</span><i style="width:${Math.round(ts[i]/tmax*100)}%"></i><b>${ts[i]}</b></div>`).join('');
     h+=`<div id="srvstats">${API?`<div class="row"><input id="adk" placeholder="Clé admin du serveur" style="font-size:16px;padding:10px;border-radius:8px;border:0;min-height:44px"><button class="go sm" data-a="srvstats">${svg(ICO.chart,'mini')} Stats de tous les joueurs</button></div>`:'<p class="sum">Aucun serveur branché : voir Infos.</p>'}</div>`;}
-  const oldP=$('#pbody .pass'),px=oldP?oldP.scrollLeft:null;$('#pbody').innerHTML=h;if(tab==='pass')passScroll(px);}   // le passe garde sa position après chaque récompense (avant : retour au palier 1)
+  const oldP=$('#pbody .pass'),px=oldP?oldP.scrollLeft:null,fx=[...document.querySelectorAll('#pbody .fpicks')].map(e=>e.scrollLeft);$('#pbody').innerHTML=h;document.querySelectorAll('#pbody .fpicks').forEach((e,i)=>{if(fx[i])e.scrollLeft=fx[i];});if(tab==='pass')passScroll(px);}   // le passe garde sa position après chaque récompense (avant : retour au palier 1)
 async function loadSrvStats(){const el=$('#srvstats');try{const r=await fetch(API.replace(/\/$/,'')+'/api/stats?key='+encodeURIComponent($('#adk').value));if(!r.ok)throw 0;const d=await r.json();
   el.innerHTML=`<h3>Tous les joueurs</h3><div class="kpis">${[['Joueurs',d.users],['Retour J+1',d.d1+' %'],['Retour J+7',d.d7+' %'],['Parties',d.matches],['Tutoriel fini',d.tutoDone+' %'],['Pubs',d.ads],['Achats',d.purchases],['Comptes',d.accounts??'-'],['Comptes signalés',d.flagged??'-']].map(([l,v])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`
     +Object.entries(d.classWin||{}).map(([c,w])=>`<div class="hbar"><span>${esc(c)}</span><i style="width:${+w||0}%"></i><b>${+w||0} %</b></div>`).join('');}
@@ -249,6 +260,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'sell':askSell(id);return;
     case 'buy':{const i=save.stock.findIndex(x=>x.id===id);if(i>=0&&save.gold>=save.stock[i].price){save.gold-=save.stock[i].price;save.bag.push(save.stock.splice(i,1)[0]);}break;}
     case 'renew':if(save.gold>=30){save.gold-=30;refillMarket();}break;
+    case 'fpick':{const [r,iid]=id.split(':');fuseToggle(+r,iid);sfx('click');break;}
     case 'fuse':{const it=fuseItems(+id);if(it){persist();renderPanel();revealItem(it,'Fusion réussie !');}return;}
     case 'upg':{const it=save.eq[id];if(upgradeItem(it)){sfx('coin');toast(`${it.name} +${it.up} !`);}break;}
     case 'pack':buyPack(+id);return;
@@ -430,7 +442,7 @@ function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'
     for(const m of extra){PR.sc.remove(m);if(m.geometry&&!m.isSprite)m.geometry.dispose();m.material.dispose();}if(typeof freeObj==='function')freeObj(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
 function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
-function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,cosC:sk?{c:sk.c,t:sk.t}:null,skinId:save.cos.cls[c]||null,myth:Object.keys(save.eq).filter(k=>save.eq[k]&&save.eq[k].r===4).sort()};}
+function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,cosC:sk?{c:sk.c,t:sk.t}:null,skinId:save.cos.cls[c]||null,myth:(E=>Object.keys(E).filter(k=>E[k]&&E[k].r===4).sort())(eqOf(c))};}
 function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
   const own=owns(c),P=CLASSES[c].paid;
