@@ -162,6 +162,8 @@ const BASE_MOD={ronin:{hide:['Knight_Helmet','Knight_Cape'],katana:{on:'2H_Sword
 const BASE_EMB={ronin:[['yoroi',{p:0x08091c,l:0x1c1e5a,crest:'kuwagata'}]]};
 function medRed(side){const m=new THREE.MeshMatcapMaterial({matcap:goldMatcap(true),color:0xdb1f1f});m.color.convertSRGBToLinear();if(side)m.side=THREE.DoubleSide;return m;}   // rouge du médaillon du Dragon d'or
 // plume de feu (dégradé de couleur de la base à la pointe) : ailes et coiffe du phénix
+// ailes débloquées avec les arènes (voir COS dans economie.js)
+const WING_EMB={wing_temple:['wings',{c:0xc0392b,tip:0xffd27a}],wing_bambou:['wings',{c:0x2f9a5a,tip:0xd8ffb0}],wing_volcan:['phoenixwings',null],wing_neige:['wings',{c:0xe4f6ff,tip:0x6fd6ff,hot:true}]};
 const PHX_PAL={w:.2,big:[0xffc838,0xff3a12,0xd81c10],arm:[0xffa424,0xe0281a],sm:[0xfff0a0,0xff9a24],glow:0xff6a1a},
   CROW_PAL={w:.17,big:[0x0a0a10,0x26304a,0x1c2236],arm:[0x0c0c12,0x1e2638],sm:[0x14141c,0x2c3550],glow:0};   // corbeau : noir à reflets bleu nuit
 function featherGeo(L,w,c0,c1){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(-w*.62,L*.38,w*.12,L);sh.quadraticCurveTo(w*.6,L*.5,w*.08,L*.12);sh.lineTo(0,0);
@@ -244,7 +246,8 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
     orbit:c=>{const g=new THREE.Group();g.position.y=1.3;H.root.add(g);for(let k=0;k<3;k++){const a=k/3*TAU;put(new THREE.SphereGeometry(.12,10,8),bas(c),Math.cos(a)*.95,0,Math.sin(a)*.95,g);}H.spin=g;},
     // nouvelles décorations : ailes, queues, cape, lune, talismans, foulard, nez de tengu, casque kabuto, pétales
     // ailes en plumes : grandes rémiges en éventail (dégradé vers une pointe lumineuse) + petites plumes de couverture ; elles battent doucement
-    wings:c=>{if(!chest)return;const sid=H.look&&H.look.skinId,tip=WTIP[sid]||0xffffff,hot=sid==='phenix'||sid==='dragon';
+    wings:c=>{if(!chest)return;const sid=H.look&&H.look.skinId;let tip=WTIP[sid]||0xffffff,hot=sid==='phenix'||sid==='dragon';
+      if(c&&typeof c==='object'){tip=c.tip;hot=!!c.hot;c=c.c;}   // ailes d'arène : couleur de la pointe donnée
       const fm=col=>{if(hot)return bas(col);const m=std(col,{metalness:.15,roughness:.55});H.mats.push(m);return m;},C1=new THREE.Color(c),C2=new THREE.Color(tip);
       const fg=new THREE.SphereGeometry(.5,12,8),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(),P=new THREE.Vector3();
       const mk=(x,y,z,rz,sx,sy,sz)=>M.compose(P.set(x,y,z),Q.setFromEuler(E.set(0,0,rz)),S.set(sx,sy,sz)).clone(),tipM=mk(0,.36,.15,0,.75,.28,1);
@@ -525,8 +528,10 @@ function dressModel(H,obj){const cls=H.cls,V=HERO_MODEL[cls],look=H.look||{},t=l
         bb.getCenter(sp.position);sp.position[ax]=bb.min[ax]+sz[ax]*t;sp.scale.setScalar(sz[ax]*.62);o.add(sp);}}});
   if(cls==='necro'){const st=obj.getObjectByName('2H_Staff');if(st&&st.parent&&!st.userData.faux){st.userData.faux=1;st.visible=false;scythe(st);}}   // tous les nécromanciens ont une faux
   if(!S)for(const [n,c] of BASE_EMB[cls]||[])EMB[n](c);                    // tenue de base (armure du Samouraï)
-  if(S)for(const k of SKIN_EMB[look.skinId]||[]){const [n,c]=Array.isArray(k)?k:[k,fx];if(EMB[n])EMB[n](c);}
+  const WG=look.wing&&WING_EMB[look.wing],WN=['wings','dragonwings','phoenixwings','crowwings','bonewings'];
+  if(S)for(const k of SKIN_EMB[look.skinId]||[]){const [n,c]=Array.isArray(k)?k:[k,fx];if(WG&&WN.includes(n))continue;if(EMB[n])EMB[n](c);}   // les ailes choisies remplacent celles du skin
   else if(sp&&VOIE_EMB[sp])EMB[VOIE_EMB[sp]](fx);
+  if(WG&&EMB[WG[0]])EMB[WG[0]](WG[1]);   // ailes d'arène, sur tous les héros et tous les skins
   if(t>=3&&(sp||S)){if(!H.glow)EMB.glow(fx);if(!H.spin)EMB.orbit(fx);}
   if(t>=4)EMB.crown();
   H.specCol=(sp||S&&S.fx)?fx:null;H.specRate=t>=4?.3:t>=3?.2:.08;}

@@ -208,15 +208,15 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     if(PAYW)h+=`<h3 id="crysec">${svg(ICO.gem,'mini')} Cristaux</h3>${canPay?'':'<p class="sum"><b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.</p>'}<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
     h+=`<button class="tolink" data-a="goskins"><span>${svg(ICO.shirt)}</span><b>Skins, couleurs, effets et auras</b>${svg(ICO.play,'mini')}</button>`;}
   /* Skins : un onglet à part (ouvert par l'armoire de la chambre), en 4 rubriques au lieu d'une longue page */
-  else if(tab==='skins'){const S=skSub,SUB=[['cls',ICO.crown,'Skins de héros','Change tout le look d\'un héros. Touche l\'image pour le voir en 3D.'],['skin',COSI.skin,'Couleurs','Couleur de la tenue, pour tous tes héros.'],['fx',COSI.fx,'Effets de sorts','Couleur de tes attaques et de tes sorts.'],['aura',COSI.aura,'Auras','Lueur autour de ton héros.']];
+  else if(tab==='skins'){const S=skSub,SUB=[['cls',ICO.crown,'Skins de héros','Change tout le look d\'un héros. Touche l\'image pour le voir en 3D.'],['skin',COSI.skin,'Couleurs','Couleur de la tenue, pour tous tes héros.'],['fx',COSI.fx,'Effets de sorts','Couleur de tes attaques et de tes sorts.'],['aura',COSI.aura,'Auras','Lueur autour de ton héros.'],['wing',COSI.wing,'Ailes','Gratuites : chaque nouvelle arène débloque une paire d\'ailes.']];
     h+=`<div class="sksub">${SUB.map(([k,i,n])=>`<button data-a="sksub" data-id="${k}" class="${S===k?'on':''}">${svg(i)}<span>${n}</span></button>`).join('')}</div><p class="sum skhint">${SUB.find(x=>x[0]===S)[3]} Apparence uniquement : aucun avantage en combat.</p>`;
     if(S==='cls'){const sc=skinTab||chosen;h+=`<div class="chips">${Object.keys(CLASSES).map(c=>`<button data-a="skcls" data-id="${c}" class="${c===sc?'on':''}">${CLASSES[c].name}</button>`).join('')}</div><div class="grid">`
       +Object.entries(SKINS).filter(([,k])=>k.cls===sc).map(([id,k])=>{const own=save.cos.owned.includes(id),on=save.cos.cls[sc]===id,img=portraitOf(sc,{tier:0,skinId:id}),rc=RAR[k.r].c;
         const btn=own?`<button class="${on?'on':''}" data-a="skeq" data-id="${id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:`<button data-a="skbuy" data-id="${id}" ${save.cry<k.price?'disabled':''}>${svg(ICO.gem,'mini')} ${k.price}</button>`;
         return `<div class="skcard" style="--rc:${rc}"><button class="skimg" data-a="skview" data-id="${id}" aria-label="Aperçu ${k.n}">${img?`<img src="${img}" alt="">`:`<span class="sw" style="--sc:${hex(k.cloth)}">${svg(ICO.shirt)}</span>`}</button><b>${k.n}</b><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span>${btn}</div>`;}).join('')+'</div>';
-    }else{const ty=S;h+=`<div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=save.cos.owned.includes(c.id),on=save.cos[ty]===c.id;
-      const btn=own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
-      const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:{tier:0,fxc:c.c});
+    }else{const ty=S;h+=`<div class="grid">`+COS.filter(c=>c.type===ty).map(c=>{const own=cosOwn(c.id),on=save.cos[ty]===c.id,M=c.arena&&CARTES.MAPS[c.arena];
+      const btn=!own&&M?`<button disabled>${svg(ICO.lock,'mini')} ${esc(M.n)} · ${svg(ICO.trophy,'mini')} ${M.tro}</button>`:own?`<button class="${on?'on':''}" data-a="cequip" data-id="${c.id}">${on?svg(ICO.check,'mini')+' Équipé':'Équiper'}</button>`:c.pass?`<button disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button data-a="cbuy" data-id="${c.id}" ${save.cry<c.price?'disabled':''}>${svg(ICO.gem,'mini')} ${c.price}</button>`;
+      const pv=portraitOf(chosen,ty==='skin'?{tier:0,cosC:{c:c.c,t:c.t}}:ty==='aura'?{tier:0,aura:c.c}:ty==='wing'?{tier:0,wing:c.id}:{tier:0,fxc:c.c});
       const live=ty!=='skin',im=pv?`<img src="${pv}" alt="Aperçu ${esc(c.n)}">`:`<span class="sw" style="--sc:${hex(c.c)}">${svg(COSI[ty])}</span>`;
       return `<div class="cos" style="--rc:${c.leg?'#ff9a2e':c.pass?'#f2c14e':'#3a4670'};--sc:${hex(c.c)}">${live?`<button class="cosimg live" data-a="cview" data-id="${c.id}" aria-label="Aperçu ${esc(c.n)}">${im}<i class="tw"></i><i class="tw t2"></i><i class="tw t3"></i><span class="cosplay">${svg(ICO.spark,'mini')} Voir</span></button>`:pv?`<span class="cosimg">${im}</span>`:im}<b>${c.n}</b>${c.d?`<small class="cdesc">${c.d}</small>`:''}${btn}</div>`;}).join('')+'</div>';}}
   else if(tab==='pass'){const tr=passTier(),into=save.pass.xp-tr*PASS.per;
@@ -279,7 +279,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'skbuy':{const k=SKINS[id];if(k&&save.cry>=k.price&&!save.cos.owned.includes(id)){save.cry-=k.price;save.cos.owned.push(id);save.cos.cls[k.cls]=id;track('purchase',{type:'skin',id,cur:'cry',amount:k.price});sfx('chest');renderPortraits();renderCards();toast(`Skin ${k.n} débloqué et équipé !`);}break;}
     case 'skeq':{const k=SKINS[id];if(k&&save.cos.owned.includes(id)){save.cos.cls[k.cls]=save.cos.cls[k.cls]===id?null:id;sfx('click');renderPortraits();renderCards();}break;}
     case 'cbuy':{const c=cosOf(id);if(c&&!c.pass&&save.cry>=c.price&&!save.cos.owned.includes(id)){save.cry-=c.price;save.cos.owned.push(id);save.cos[c.type]=id;track('purchase',{type:'cos',id,cur:'cry',amount:c.price});sfx('chest');}break;}
-    case 'cequip':{const c=cosOf(id);if(c&&save.cos.owned.includes(id)){save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}break;}
+    case 'cequip':{const c=cosOf(id);if(c&&cosOwn(id)){save.cos[c.type]=save.cos[c.type]===id?null:id;sfx('click');}break;}
     case 'passbuy':if(!save.pass.prem&&save.cry>=PASS.price){save.cry-=PASS.price;save.pass.prem=true;track('purchase',{type:'pass',cur:'cry',amount:PASS.price});sfx('lvl');}break;
     case 'pclaim':{if(!passReady().some(x=>x.id===id)){passView(id);return;}const got=passTake([id]);persist();renderPanel();passGain(got);return;}
     case 'pall':passAll();return;
@@ -296,8 +296,12 @@ const COS=[{id:'skin_jade',type:'skin',n:'Tenue de jade',c:0x2fa37a,t:0xe0c47a,p
   {id:'skin_nuit',type:'skin',n:'Tenue de minuit',c:0x23285a,t:0x8a7cff,price:450},{id:'skin_or',type:'skin',n:'Tenue impériale',c:0xb8862b,t:0xfff1b0,price:800,leg:1},
   {id:'fx_flamme',type:'fx',n:'Sorts de flamme',c:0xff7a2a,price:350},{id:'fx_jade',type:'fx',n:'Sorts de jade',c:0x46e0a0,price:350},{id:'fx_ombre',type:'fx',n:"Sorts d'ombre",c:0x9a5aff,price:500},
   {id:'aura_lotus',type:'aura',n:'Aura lotus',c:0xff6ec7,d:'Aura rose, comme une fleur de lotus',price:400},{id:'aura_dragon',type:'aura',n:'Aura du dragon',c:0xffc23a,d:'Aura dorée, comme les écailles du dragon',price:700,leg:1},
-  {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff5a1a,d:'Aura orange, comme la flamme des lanternes',pass:1}];
-const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura'};let skinTab=null,skSub='cls';
+  {id:'skin_lanterne',type:'skin',n:'Tenue des lanternes',c:0xc0392b,t:0xffd27a,pass:1},{id:'fx_lanterne',type:'fx',n:'Sorts des lanternes',c:0xff4a3a,pass:1},{id:'aura_lanterne',type:'aura',n:'Aura des lanternes',c:0xff5a1a,d:'Aura orange, comme la flamme des lanternes',pass:1},
+  // ailes : gratuites, débloquées en atteignant chaque arène (trophées)
+  {id:'wing_temple',type:'wing',n:'Ailes des lanternes',c:0xc0392b,arena:'temple',d:'Plumes rouges à pointes dorées'},{id:'wing_bambou',type:'wing',n:'Ailes de bambou',c:0x2f9a5a,arena:'bambou',d:'Plumes vert jade'},
+  {id:'wing_volcan',type:'wing',n:'Ailes de flammes',c:0xff5a1a,arena:'volcan',d:'Ailes de feu du phénix'},{id:'wing_neige',type:'wing',n:'Ailes de givre',c:0x8fdcff,arena:'neige',d:'Plumes blanches et lumineuses'}];
+const COSI={skin:ICO.shirt,fx:ICO.spark,aura:ICO.ring,wing:ICO.dodge},COST={skin:'Couleurs de tenue',fx:'Effets de sorts',aura:'Aura',wing:'Ailes'};
+const cosOwn=id=>{const c=COS.find(x=>x.id===id);return c&&c.arena?(save.troBest||0)>=CARTES.MAPS[c.arena].tro:save.cos.owned.includes(id);};let skinTab=null,skSub='cls';
 const cosOf=id=>COS.find(x=>x.id===id)||null,hex=c=>'#'+c.toString(16).padStart(6,'0');
 const PASS={n:'Saison 1 · Lanternes de jade',tiers:30,per:350,price:950};
 function passRw(tr,i){if(tr==='f'){if(i%10===0)return {cry:30};if(i%5===0)return {item:i>=15?2:1};return {gold:i%2?80:120};}
@@ -423,14 +427,14 @@ const xpPct=pr=>pr.lvl>=MAXL?100:Math.round(pr.xp/need(pr.lvl)*100);
 const xpBar=pr=>`<div class="xpb"><i style="width:${xpPct(pr)}%"></i></div><div class="bl"><span>${pr.lvl>=MAXL?'Niveau maximum':`${pr.xp} / ${need(pr.lvl)} XP vers le niveau ${pr.lvl+1}`}</span></div>`;
 const PIPS={guerrier:[5,1,3],mage:[3,4,3],archer:[3,5,5],assassin:[3,1,5],ronin:[5,2,4],necro:[4,4,3]};let portraits={};
 let PR=null;const PCACHE={};
-function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',')+'|'+(look.cosC?look.cosC.c+':'+look.cosC.t:'')+'|'+(look.aura||'')+'|'+(look.fxc||'');if(PCACHE[key]!=null)return PCACHE[key];
+function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'|'+(look.skinId||'')+'|'+(look.myth||[]).join(',')+'|'+(look.cosC?look.cosC.c+':'+look.cosC.t:'')+'|'+(look.aura||'')+'|'+(look.fxc||'')+'|'+(look.wing||'');if(PCACHE[key]!=null)return PCACHE[key];
   try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(240,240);r.outputEncoding=THREE.sRGBEncoding;
       // mêmes lumières que l'arène et l'aperçu 360° : les couleurs (armes, tenues) sont les mêmes qu'en jeu
       const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0x7f98ff,0x22142a,1));const dl=new THREE.DirectionalLight(0xffe0c0,1);dl.position.set(-10,30,14);sc.add(dl);
       const pl=new THREE.PointLight(0x3aa8ff,1.2,14);pl.position.set(0,4,2);sc.add(pl);const cam2=new THREE.PerspectiveCamera(30,1,.1,50);cam2.position.set(0,1.8,4.8);cam2.lookAt(0,1.35,0);PR={r,sc,c:cam2};}
     const col={guerrier:0x2f6fd0,mage:0x7a3d9a,archer:0x2e7d5b,assassin:0x2a2240,ronin:0x8a1c1c,necro:0x1f3a24}[c],h=makeHero(c,col,0x4fd1ff,null,look);
     for(const ch of h.root.children)if(ch.geometry===blobGeo||ch.geometry===footGeo)ch.visible=false;
-    h.root.rotation.y=.5;if(c==='ronin'){h.arms[0].rotation.x=-1.3;h.arms[1].rotation.x=-.6;}else if(c==='assassin'){h.arms[0].rotation.x=-1.2;h.arms[1].rotation.x=-1.4;}else if(c==='necro'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
+    h.root.rotation.y=look.wing?2.5:.5;if(c==='ronin'){h.arms[0].rotation.x=-1.3;h.arms[1].rotation.x=-.6;}else if(c==='assassin'){h.arms[0].rotation.x=-1.2;h.arms[1].rotation.x=-1.4;}else if(c==='necro'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else if(c==='guerrier'){h.arms[0].rotation.x=-1.1;h.arms[1].rotation.x=look.spec==='lame'&&look.tier>=3?-1.1:-.9;}else if(c==='mage'){h.arms[0].rotation.x=-.5;h.arms[1].rotation.set(-1.3,0,.3);}else{h.arms[1].rotation.x=-1.5;h.arms[0].rotation.x=-1.3;}
     if(h.spin)h.spin.rotation.y=.6;
     // aperçus boutique : aura (cercle + lueurs qui montent) et effets de sorts (boule d'énergie dans la main + étincelles), dans la couleur achetée
     const extra=[],spr=(col,s,x,y,z,soft)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,blending:soft?THREE.NormalBlending:THREE.AdditiveBlending,opacity:soft?.7:1,depthWrite:false,transparent:true}));m.scale.setScalar(s);m.position.set(x,y,z);PR.sc.add(m);extra.push(m);return m;};
@@ -442,7 +446,7 @@ function portraitOf(c,look){const key=c+'|'+(look.tier||0)+'|'+(look.spec||'')+'
     for(const m of extra){PR.sc.remove(m);if(m.geometry&&!m.isSprite)m.geometry.dispose();m.material.dispose();}if(typeof freeObj==='function')freeObj(h.root);}
   catch(err){PCACHE[key]='';}return PCACHE[key];}
 function botSkin(c){if(Math.random()>.4)return null;const l=Object.keys(SKINS).filter(id=>SKINS[id].cls===c);return pick(l);}
-function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,cosC:sk?{c:sk.c,t:sk.t}:null,skinId:save.cos.cls[c]||null,myth:(E=>Object.keys(E).filter(k=>E[k]&&E[k].r===4).sort())(eqOf(c))};}
+function myLook(c){const pr=save.prog[c],sk=cosOf(save.cos.skin);return {tier:tierOf(pr.lvl,pr.spec),spec:pr.spec,skin:!!sk,cosC:sk?{c:sk.c,t:sk.t}:null,skinId:save.cos.cls[c]||null,wing:save.cos.wing&&cosOwn(save.cos.wing)?save.cos.wing:null,myth:(E=>Object.keys(E).filter(k=>E[k]&&E[k].r===4).sort())(eqOf(c))};}
 function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=portraitOf(c,myLook(c));}
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
   const own=owns(c),P=CLASSES[c].paid;

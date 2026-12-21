@@ -29,13 +29,13 @@ function openSkin(id){const k=SKINS[id],own=save.cos.owned.includes(id),on=save.
     <div class="chips sk360b"><button data-v3="idle" class="on">Repos</button><button data-v3="run">Course</button><button data-v3="atk">Attaque</button></div><h2>${k.n}</h2><p class="sum"><span class="rchip" style="--rc:${rc}">${RAR[k.r].n}</span> · ${CLASSES[k.cls].name}</p><p>${k.d}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');
   skin360($('#sk360'),k.cls,Object.assign({},myLook(k.cls),{skinId:id}));}
-function openCos(id){const c=cosOf(id);if(!c)return;const own=save.cos.owned.includes(id),on=save.cos[c.type]===id,au=c.type==='aura';
-  const act=own?`<button class="go" data-ce="${id}">${on?'Retirer':'Équiper'}</button>`:c.pass?`<button class="go" disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button class="go" data-cb="${id}" ${save.cry<c.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${c.price}</button>`;
+function openCos(id){const c=cosOf(id);if(!c)return;const own=cosOwn(id),on=save.cos[c.type]===id,au=c.type==='aura',wg=c.type==='wing',M=c.arena&&CARTES.MAPS[c.arena];
+  const act=!own&&M?`<button class="go" disabled>${svg(ICO.lock,'mini')} Atteins ${M.tro} trophées (${esc(M.n)})</button>`:own?`<button class="go" data-ce="${id}">${on?'Retirer':'Équiper'}</button>`:c.pass?`<button class="go" disabled>${svg(ICO.crown,'mini')} Passe</button>`:`<button class="go" data-cb="${id}" ${save.cry<c.price?'disabled':''}>Acheter · ${svg(ICO.gem,'mini')} ${c.price}</button>`;
   $('#sheet').innerHTML=`<div class="dbox"><div class="sk360" id="sk360" style="--rc:${hex(c.c)}"><span class="sk360t">360°</span></div>
     <div class="chips sk360b"><button data-v3="idle"${au?' class="on"':''}>Repos</button><button data-v3="run">Course</button><button data-v3="atk"${au?'':' class="on"'}>Attaque</button></div><h2>${c.n}</h2><p class="sum">${COST[c.type]} · ${CLASSES[chosen].name}</p>
-    <p>${au?`${c.d?`<b>${c.d}</b><br>`:''}Lumineuse au sol, autour de ton héros, pendant toute la partie.`:'Couleur de tes attaques et de tes sorts, pour tous tes héros.'}</p><p class="sum">Apparence uniquement : aucun avantage en combat. Visible par les autres joueurs en ligne.</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
+    <p>${wg?`<b>${c.d}</b><br>Sur le dos de tous tes héros, dans la chambre et en combat. Gratuites : elles se débloquent avec l'arène ${esc(M.n)}.`:au?`${c.d?`<b>${c.d}</b><br>`:''}Lumineuse au sol, autour de ton héros, pendant toute la partie.`:'Couleur de tes attaques et de tes sorts, pour tous tes héros.'}</p><p class="sum">Apparence uniquement : aucun avantage en combat.${wg?'':' Visible par les autres joueurs en ligne.'}</p>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');
-  skin360($('#sk360'),chosen,myLook(chosen),au?{aura:c.c}:{fx:c.c});}
+  skin360($('#sk360'),chosen,wg?Object.assign({},myLook(chosen),{wing:id}):myLook(chosen),wg?{}:au?{aura:c.c}:{fx:c.c});}
 /* ---------- aperçu 3D à 360° d'un skin ----------
    Même modèle, mêmes matières (mates sur téléphone), même éclairage et mêmes animations qu'en partie.
    Le personnage tourne tout seul ; on le fait pivoter en glissant le doigt. Un seul moteur de rendu, réutilisé. */
@@ -250,7 +250,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
     gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
 const mapA=CARTES.mapFor(save.troBest);
-    if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
+    if(mapA!==mapB){setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);const w=COS.find(x=>x.arena===mapA);if(w)setTimeout(()=>toast(`Nouvelle apparence : ${w.n}`),4200);}
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
   const lootLvl=pr.lvl,ct=chestTier(luck),{items,forced}=rollChest(n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;

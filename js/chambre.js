@@ -252,14 +252,16 @@ $('#roomlbl').addEventListener('click',ev=>{const e=ev.target.closest('[data-evo
 });
 /* Joystick de la chambre : on pose le doigt n'importe où (ou on glisse la souris) et un joystick apparaît sous le doigt.
    Plus de « toucher pour marcher » : quand le héros arrive près d'un objet, un bouton apparaît pour l'ouvrir. */
+/* Le joystick reste visible en bas à gauche (au repos) pour qu'on comprenne tout de suite comment marcher. */
 const RJ={id:null,x:0,y:0,v:new THREE.Vector2()};
-{const b=document.createElement('div');b.id='rjbase';b.className='hide';b.innerHTML='<div id="rjknob"></div>';document.body.appendChild(b);RJ.b=b;RJ.k=b.firstChild;
-  const cv=renderer.domElement,M=52,end=ev=>{if(ev&&ev.pointerId!==RJ.id)return;RJ.id=null;RJ.v.set(0,0);b.classList.add('hide');};RJ.end=()=>end();
+{const b=document.createElement('div');b.id='rjbase';b.className='rest';b.innerHTML='<div id="rjknob"></div><span class="rjhint">Glisse pour marcher</span>';document.body.appendChild(b);RJ.b=b;RJ.k=b.firstChild;
+  if(save.rjOk)b.classList.add('ok');
+  const cv=renderer.domElement,M=52,end=ev=>{if(ev&&ev.pointerId!==RJ.id)return;RJ.id=null;RJ.v.set(0,0);b.style.left=b.style.top='';RJ.k.style.transform='';b.classList.add('rest');};RJ.end=()=>end();
   cv.addEventListener('pointerdown',ev=>{if(!roomActive())return;audioOn();RJ.id=ev.pointerId;RJ.x=ev.clientX;RJ.y=ev.clientY;RJ.v.set(0,0);
-    b.style.left=RJ.x+'px';b.style.top=RJ.y+'px';RJ.k.style.transform='';b.classList.remove('hide');try{cv.setPointerCapture(ev.pointerId);}catch(err){}});
+    b.style.left=RJ.x+'px';b.style.top=RJ.y+'px';RJ.k.style.transform='';b.classList.remove('rest');try{cv.setPointerCapture(ev.pointerId);}catch(err){}});
   cv.addEventListener('pointermove',ev=>{if(ev.pointerId!==RJ.id)return;let dx=ev.clientX-RJ.x,dy=ev.clientY-RJ.y;const l=Math.hypot(dx,dy);
     if(l>M){const k=(l-M)/l;RJ.x+=dx*k;RJ.y+=dy*k;dx-=dx*k;dy-=dy*k;b.style.left=RJ.x+'px';b.style.top=RJ.y+'px';}   // le cercle suit le doigt
-    RJ.k.style.transform=`translate(${dx}px,${dy}px)`;const L=Math.min(l,M),sp=L<5?0:Math.min(1,(L-5)/(M*.5-5));RJ.v.set(sp?dx/L*sp:0,sp?dy/L*sp:0);});
+    RJ.k.style.transform=`translate(${dx}px,${dy}px)`;const L=Math.min(l,M),sp=L<5?0:Math.min(1,(L-5)/(M*.5-5));RJ.v.set(sp?dx/L*sp:0,sp?dy/L*sp:0);if(sp&&!save.rjOk){save.rjOk=1;persist();b.classList.add('ok');}});
   for(const e of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(e,end);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)end();});}
 function roomHit(ev){const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);

@@ -861,3 +861,13 @@ body:not(:has(#menu.room:not(.hide))) #rgo,body:not(:has(#menu.room:not(.hide)))
 .fpick .si{width:40px;height:40px}.fpick .si img{width:40px;height:40px;object-fit:contain}
 .fpick.on{box-shadow:inset 0 0 0 3px var(--rc);background:color-mix(in srgb,var(--rc) 16%,#121a36)}
 .fpick.on::after{content:"✓";position:absolute;top:3px;right:7px;color:var(--rc);font-weight:900}
+
+/* joystick de la chambre au repos, toujours visible en bas à gauche */
+#rjbase.rest{left:max(92px,calc(env(safe-area-inset-left) + 82px));top:calc(100% - max(92px,calc(env(safe-area-inset-bottom) + 82px)));opacity:.8}
+#rjbase.rest #rjknob{animation:rjnudge 2.4s ease-in-out infinite}
+#rjbase.ok #rjknob{animation:none}
+@keyframes rjnudge{0%,55%,100%{transform:none}70%{transform:translate(18px,-10px)}85%{transform:translate(-14px,8px)}}
+.rjhint{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);white-space:nowrap;font:800 12px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;opacity:.9}
+#rjbase:not(.rest) .rjhint,#rjbase.ok .rjhint{display:none}
+#menu.room.mopen~#rjbase.rest,#menu.room.cov~#rjbase{display:none}
+@media (prefers-reduced-motion:reduce){#rjbase.rest #rjknob{animation:none}}
