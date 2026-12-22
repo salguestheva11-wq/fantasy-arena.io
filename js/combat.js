@@ -147,7 +147,7 @@ function makeEnt(cls,name,isPlayer,cloth,team,kind,trimC,look){const mon=cls==='
   const C=mon?{name:MON[kind].n,hp:MON[kind].hp,en:1,enName:'',speed:MON[kind].speed,dodge:99,atk:{cd:MON[kind].cd},s1:{cd:99},s2:{cd:99}}:CLASSES[cls];
   return {cls,C,name,isPlayer,team:team||name,monster:mon,kind,rad:mon?.45*MON[kind].scale:.475,h,maxHp:C.hp,atkM:1,defM:1,spdM:1,mod:makeMod(cls,null),lvl:1,spec:null,pos:new V3(),vel:new V3(),kb:new V3(),mv:new V3(),aim:new V3(),face:0,hp:C.hp,en:C.en,
     cd:{atk:0,s1:0,s2:0,dodge:0},stun:0,slow:0,inv:0,ghost:0,flash:0,dash:null,whirl:0,animT:0,animD:1,animType:'',
-    dead:false,respawn:0,kills:0,deaths:0,phase:0,invis:0,reveal:0,parry:0,poison:null,ai:{t:0,target:null,strafe:1,react:0},lbl,bar:lbl.querySelector('s')};}
+    dead:false,respawn:0,kills:0,deaths:0,dmgDone:0,phase:0,invis:0,reveal:0,parry:0,poison:null,ai:{t:0,target:null,strafe:1,react:0},lbl,bar:lbl.querySelector('s')};}
 /* Réapparition sûre : on teste 28 points de l'arène et on garde le plus éloigné des adversaires vivants
    (et de leurs projectiles), hors des piliers. Protection de 2,5 s, perdue dès qu'on attaque. */
 function safeSpot(e){let best=null,bd=-1;
@@ -168,7 +168,7 @@ function hit(src,t,dmg,o={}){
     if(src&&!src.dead&&flat(src.pos,t.pos)<3.6){hit(t,src,32*t.mod.s2Dmg,{stun:.8,kb:away(t,src),kbF:1.4,counter:true});}return;}
   t.reveal=Math.max(t.reveal||0,.8);
   dmg*=(src?src.atkM:1)*t.defM;
-  dmg=Math.round(dmg*(.9+Math.random()*.2));t.hp-=dmg;
+  dmg=Math.round(dmg*(.9+Math.random()*.2));if(src&&!t.dummy)src.dmgDone+=Math.min(dmg,Math.max(0,t.hp));t.hp-=dmg;
   if(src&&src.mod&&src.mod.life&&!src.dead)src.hp=Math.min(src.maxHp,src.hp+dmg*src.mod.life);t.flash=.12;
   if(o.drain&&src&&!src.dead)src.hp=Math.min(src.maxHp,src.hp+dmg*o.drain);
   if(o.poison)t.poison={dps:o.poison.dps,t:o.poison.t,acc:0,src};
@@ -457,8 +457,11 @@ function hud(){if(!player)return;const e=player;
   $('#banner').textContent=e.out?'Éliminé : plus de vies':e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
 const monLeft=()=>ents.filter(e=>e.monster&&!e.dead).length+(coop?coop.queue.length:0);
 function banner(t,d){bannerMsg=t;bannerT=d;}
+const heroesByDmg=()=>ents.filter(e=>e.team==='hero').sort((a,b)=>b.dmgDone-a.dmgDone);
+const fmtDmg=n=>n>=10000?(n/1000).toFixed(1).replace('.',',')+' k':String(Math.round(n));
 function score(){const el=$('#score');el.textContent='';
-  if(mode==='coop'){for(const [t,v,me] of [['Monstres',monLeft()],['Tes éliminations',player.kills,1]]){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
+  if(mode==='coop'){const rows=[['Monstres',monLeft()]];for(const h of heroesByDmg())rows.push([h.isPlayer?'Toi':h.name,fmtDmg(h.dmgDone),h.isPlayer]);
+    for(const [t,v,me] of rows){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
   [...ents].sort(rankCmp).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'')+(o.out?' out':'');c.textContent=o.name;
     if(o.lives!=null){const h=document.createElement('i');h.className='lives';h.textContent=o.out?'✖':'♥'.repeat(o.lives);c.appendChild(h);}
     const b=document.createElement('b');b.textContent=o.kills;c.appendChild(b);el.appendChild(c);});}
@@ -528,7 +531,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     if(mode==='coop'&&state==='play')coopTick(dt);
     if(mode==='tuto'&&tuto&&!tuto.done&&TSTEPS[tuto.i].k==='move'){tuto.dist+=player.vel.length()*dt;if(tuto.dist>6)tutoEv('move');}
     bannerT-=dt;
-    const sig=mode==='coop'?`${coop.wave}|${monLeft()}|${player.kills}`:ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
+    const sig=mode==='coop'?`${coop.wave}|${monLeft()}|`+heroesByDmg().map(h=>h.name+fmtDmg(h.dmgDone)).join():ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
   else if(state==='end'){for(const e of ents)updEnt(e,dt*.25);}
   updFx(dt);
   if(locked){lockRing.position.set(locked.pos.x,.08,locked.pos.z);lockRing.rotation.y+=dt*1.6;const sc=(locked.monster?MON[locked.kind].scale:1)*(1+Math.sin(clock*6)*.06);lockRing.scale.setScalar(sc);$('#thp').style.width=(locked.hp/locked.maxHp*100)+'%';}

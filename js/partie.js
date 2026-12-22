@@ -83,8 +83,9 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
     rk.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${e.kills} élim. · ${e.out?'éliminé':'♥'.repeat(e.lives)}`,e.isPlayer));
     const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
   else{const w=coop.cleared;win=!!coopWin;$('#etitle').textContent=win?`Victoire : les ${WAVES} vagues sont repoussées !`:`Défaite à la vague ${coop.wave}`;
-    ents.filter(e=>e.team==='hero').sort((a,b)=>b.kills-a.kills).forEach(e=>row(nm(e),`${e.kills} monstres`,e.isPlayer));
-    gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
+    const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;
+    hs.forEach((e,i)=>row(`${i+1}. ${nm(e)}`,`${fmtDmg(e.dmgDone)} dégâts (${Math.round(e.dmgDone/tot*100)} %) · ${e.kills} monstres`,e.isPlayer));
+    gold=30+w*50+player.kills*5;xp=80+w*90+player.kills*8;n=win?2:1;luck=1+w*.1;}
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
     row(`🏆 Trophées`,`${troGain>0?'+':''}${troGain} · ${save.tro}`,true);const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);

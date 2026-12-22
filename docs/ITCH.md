@@ -41,7 +41,7 @@ Le serveur de jeu autorise déjà les adresses d'itch.io (`html-classic.itch.zon
 >
 > **3 modes de jeu.**
 > - Arène : combats de 2 minutes, le premier à 5 éliminations gagne.
-> - Coopération : toi et deux alliés contre 10 vagues de monstres et leur Seigneur démon.
+> - Coopération : toi et deux alliés contre 5 vagues de monstres de plus en plus forts et leur Seigneur démon.
 > - En ligne : affronte de vrais joueurs, grimpe dans le classement, rejoins une guilde.
 >
 > **Progression.** Coffres de fin de combat, 5 raretés d'équipement, quêtes du jour, passe de saison.

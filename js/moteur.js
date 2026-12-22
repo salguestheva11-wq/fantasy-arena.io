@@ -2,7 +2,7 @@
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 const $=s=>document.querySelector(s);
-const V3=THREE.Vector3, TAU=Math.PI*2, R=22, KILLS=5, MATCH=120, WAVES=10;
+const V3=THREE.Vector3, TAU=Math.PI*2, R=22, KILLS=5, MATCH=120, WAVES=5;
 const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
 if(touch)document.body.classList.add('touch');
 /* bloque le zoom par double-tap et par pincement (Safari iOS ignore user-scalable=no) */
