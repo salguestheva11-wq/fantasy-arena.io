@@ -425,7 +425,7 @@ function onMessage(c, m) {
     const k = tokens.get(String(m.token || ''));
     c.user = k || null;
     // Personnage payant : seulement si le compte l'a débloqué (sauvegarde contrôlée par l'anti-triche).
-    if (CARTES.PAID[c.cls] && !(k && users[k].save && Array.isArray(users[k].save.chars) && users[k].save.chars.includes(c.cls))) c.cls = 'guerrier';
+    if (CARTES.PAID[c.cls] && c.cls !== CARTES.GIFT.cls && !(k && users[k].save && Array.isArray(users[k].save.chars) && users[k].save.chars.includes(c.cls))) c.cls = 'guerrier';
     if (k && users[k].save && Number.isFinite(users[k].save.troBest)) c.tro = Math.min(c.tro, users[k].save.troBest);
     c.name = k ? users[k].name : clean(m.name);
     c.qt = Date.now();

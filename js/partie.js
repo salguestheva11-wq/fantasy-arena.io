@@ -14,7 +14,7 @@ function openCharBuy(c){const C=CLASSES[c],P=C.paid,own=owns(c),img=portraitOf(c
   const sk=['atk','s1','s2'].map(k=>`<li>${svg(ICON[C[k].icon])}<span><b>${k==='atk'?'Attaque':C[k].name}</b></span></li>`).join('');
   const base=CLASSES.guerrier,cmp=(v,ref,u='')=>`${v}${u}${v>ref?` <span style="color:#6dff9a">▲</span>`:''}`;
   const act=own?`<p class="bigtxt">${svg(ICO.check,'mini')} Débloqué</p><button class="go" data-cbuy="${c}" data-cur="play">Choisir</button>`
-    :`<div class="row"><button class="go" data-cbuy="${c}" data-cur="cry" ${save.cry<P.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${P.cry} cristaux</button><button class="go alt2" data-cbuy="${c}" data-cur="gold" ${save.gold<P.gold?'disabled':''}>${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')} or</button></div><button class="go alt2" data-try="${c}">${svg(ICO.play,'mini')} Essayer gratuitement</button><p class="sum">Tu as ${svg(ICO.gem,'mini')} ${save.cry} et ${svg(ICO.coin,'mini')} ${save.gold.toLocaleString('fr-FR')}.</p>`;
+    :`${c===CARTES.GIFT.cls?`<p class="giftl">${svg(ICO.gift,'mini')} <span>Offert dans ${giftLeft()} ${giftLeft()>1?'combats':'combat'}</span></p>`:''}<div class="row"><button class="go" data-cbuy="${c}" data-cur="cry" ${save.cry<P.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${P.cry} cristaux</button><button class="go alt2" data-cbuy="${c}" data-cur="gold" ${save.gold<P.gold?'disabled':''}>${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')} or</button></div><button class="go alt2" data-try="${c}">${svg(ICO.play,'mini')} Essayer gratuitement</button><p class="sum">Tu as ${svg(ICO.gem,'mini')} ${save.cry} et ${svg(ICO.coin,'mini')} ${save.gold.toLocaleString('fr-FR')}.</p>`;
   $('#sheet').innerHTML=`<div class="dbox">${img?`<div class="sprev big" style="--rc:#b070ff"><img src="${img}" alt="${C.name}"></div>`:''}<h2>${C.name}</h2><p class="sum">${C.desc}</p>
     <ul class="bon"><li>${svg(ICO.heart)}<span>Vie ${cmp(C.hp,base.hp)}</span></li><li>${svg(ICO.boot)}<span>Vitesse ${cmp(C.speed,base.speed)}</span></li>${sk}</ul>${act}<button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
@@ -254,7 +254,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
 const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>arenaPop(),1300);   // après l'éventuelle fenêtre « Niveau supérieur »
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
-  if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
+  if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;giftCheck();if(save.giftNew)setTimeout(()=>giftPop(),1500);qEv('match');qEv('cls',1,chosen);
   const lootLvl=pr.lvl,ct=chestTier(luck),{items,forced}=rollChest(n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;lastXp=xp;lastPr=pr;lastLv=before;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
@@ -270,7 +270,7 @@ const mapA=CARTES.mapFor(save.troBest);
     <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button><div class="grid" style="margin-top:12px">${items.map(it=>`<div class="lootc r${it.r}" style="--rc:${RAR[it.r].c}">${card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`)}<i class="rv"></i></div>`).join('')}</div></div>`;
   $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
   document.body.classList.toggle('chestwait',!!$('#chest'));   // coffre à ouvrir avant de rejouer ou de quitter
-  $('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
+  $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
 /* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
 function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
 /* Fenêtre « Niveau supérieur » : nouveau niveau, nouveau rang, récompenses de palier et spécialisation. */
@@ -318,7 +318,7 @@ document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#c
   sfx('click');vib(20);toast("Ouvre d'abord ton coffre !");},true);
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{arenaPop();roadRemind();passRemind();},450);});
+$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{arenaPop();giftPop();roadRemind();passRemind();},450);});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();
@@ -329,4 +329,5 @@ try{const wg=new THREE.Group();wg.position.set(0,-50,0);
     new THREE.Mesh(orbGeo,orbMat),new THREE.Mesh(arrowGeo,arrowMat),new THREE.Mesh(blobGeo,blobMat));
   scene.add(wg);renderer.compile(scene,cam);scene.remove(wg);}catch(err){}
 requestAnimationFrame(loop);
-setTimeout(()=>{arenaPop();roadRemind(true);passRemind();},1800);   // au lancement : rappel s'il reste des récompenses d'arène à récupérer
+giftCheck();persist();   // joueurs qui ont déjà fait assez de combats
+setTimeout(()=>{arenaPop();giftPop();roadRemind(true);passRemind();},1800);   // au lancement : rappel s'il reste des récompenses d'arène à récupérer

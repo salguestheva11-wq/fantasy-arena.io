@@ -883,3 +883,15 @@ body:not(:has(#menu.room:not(.hide))) #rgo,body:not(:has(#menu.room:not(.hide)))
 .arwing img{width:52px;height:52px;object-fit:contain}.arwing span{flex:1}.arwing small{display:block;color:var(--mut);font-size:12px}
 @media (max-height:480px){.arimg{height:112px}.arnew{margin-top:6px}.arpop h2{margin:0 0 6px;font-size:24px}.arwing{margin-bottom:8px;padding:4px 10px}.arwing img{width:42px;height:42px}}
 @media (prefers-reduced-motion:reduce){.arimg{animation:none}}
+
+/* prochains objectifs (écran de fin) et héros offert */
+#egoal{flex-basis:100%;display:flex;justify-content:center;gap:8px}#egoal:empty{display:none}
+.goal{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;flex:0 1 300px;min-width:0;background:rgba(18,26,54,.95);border-radius:10px;padding:5px 10px;box-shadow:inset 0 0 0 1px rgba(255,194,58,.45)}
+.goal .gi svg{width:20px;height:20px;display:block;color:var(--gold)}.goal .gt{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}.goal .gt b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.goal .gt small{font-size:12px;color:var(--gold);font-weight:700;white-space:nowrap}
+.goal .gb{grid-column:1/-1;height:6px;margin-top:4px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.goal .gb i{display:block;height:100%;background:linear-gradient(90deg,#ff9a2e,#ffd55a)}
+#end{padding-bottom:calc(138px + env(safe-area-inset-bottom))}
+@media (max-width:560px){#egoal{flex-direction:column}.goal{flex:none}#end{padding-bottom:calc(200px + env(safe-area-inset-bottom))}}
+.gimg img{width:150px;height:150px;object-fit:contain;animation:arin .7s cubic-bezier(.2,1.3,.4,1)}.giftl{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--gold);font-weight:800;margin:6px 0}
+@media (max-height:480px){.gimg img{width:110px;height:110px}.giftpop .sum{margin:0 0 6px}}
+@media (prefers-reduced-motion:reduce){.gimg img{animation:none}}
+body.chestwait #egoal{display:none}   /* le coffre d'abord : les objectifs arrivent quand Revanche devient actif */

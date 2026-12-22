@@ -211,7 +211,8 @@ function checkSave(next, prev, minutes, opts = {}) {
   const charsBefore = new Set(Array.isArray(p.chars) ? p.chars : []);
   s.chars = [...new Set(Array.isArray(s.chars) ? s.chars : [])].filter((c) => CARTES.PAID[c]);
   let goldSpent = 0;
-  for (const c of s.chars) if (!charsBefore.has(c)) {
+  const gifted = (c) => c === CARTES.GIFT.cls && nonNeg(s.matches, 0) >= CARTES.GIFT.matches;   // héros offert après 5 combats
+  for (const c of s.chars) if (!charsBefore.has(c) && !gifted(c)) {
     const P = CARTES.PAID[c], room = prevCry + cryLeft - spent - s.cry;
     if (room >= P.cry) spent += P.cry; else goldSpent += P.gold;
   }
@@ -223,7 +224,7 @@ function checkSave(next, prev, minutes, opts = {}) {
   /* 7. Or : vente d'objets comprise dans le plafond */
   const goldMax = (p.gold || 0) + m * GOLD_PER_MIN + (first ? 1000 : 0) + Math.max(0, opts.extraGold || 0) + roadGold; // extraGold : récompenses du serveur
   if (goldSpent && s.gold > goldMax - goldSpent) {                 // personnage « acheté » sans assez d'or
-    s.chars = s.chars.filter((c) => charsBefore.has(c) || !CARTES.PAID[c] || false);
+    s.chars = s.chars.filter((c) => charsBefore.has(c) || gifted(c));
     fixes.push('personnage non payé retiré');
     if (s.cls && CARTES.PAID[s.cls] && !s.chars.includes(s.cls)) s.cls = 'guerrier';
   }

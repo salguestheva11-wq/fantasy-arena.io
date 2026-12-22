@@ -201,7 +201,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     {const A=adCry(),done=A.n>=AD_CRY.n;
       h+=`<div class="adcry${done?' done':''}"><span class="adi">${svg(ICO.cam)}</span><div class="grow"><b>Vidéos du jour : ${svg(ICO.gem,'mini')} ${AD_CRY.cry} cristaux</b><span class="sum">${done?'Récompense reçue ! Reviens demain pour en regagner.':`Regarde ${AD_CRY.n} vidéos aujourd'hui pour gagner ${AD_CRY.cry} cristaux.`}</span>
         <div class="xpb"><i style="width:${Math.round(Math.min(A.n,AD_CRY.n)/AD_CRY.n*100)}%"></i></div></div>${done?`<span class="rchip" style="--rc:#2f7d4f">${svg(ICO.check,'mini')} ${AD_CRY.n}/${AD_CRY.n}</span>`:`<button class="go sm" data-a="adcry">${svg(ICO.cam,'mini')} Regarder · ${A.n}/${AD_CRY.n}</button>`}</div>`;}
-    h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits. Les autres sont un peu plus forts : débloque-les avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
+    h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits, et l'Assassin est offert après ${CARTES.GIFT.matches} combats. Débloque les autres avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
       +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
     h+=`<h3>${svg(ICO.vkey,'mini')} Clés de voie</h3><p class="sum">Une clé débloque pour toujours la 2e voie d'un héros niveau ${SPEC_L} ou plus : tu passes ensuite de l'une à l'autre gratuitement.</p><div class="grid"><div class="pk">${svg(ICO.vkey)}<b>Lot de ${KEYPACK.n} clés</b><span class="sum">Tu en as ${save.vkeys}</span><button data-a="vkeys" ${save.cry<KEYPACK.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${KEYPACK.cry}</button></div></div>`;
@@ -336,7 +336,7 @@ function passView(id){const t=id[0],i=+id.slice(1),own=(t==='f'?save.pass.cf:sav
 function passAll(){const got=passTake(passReady().map(x=>x.id));persist();wallet();$('#sheet').classList.add('hide');if(!$('#panel').classList.contains('hide'))renderPanel();passGain(got);}
 /* ---------- fenêtre « nouvelle arène débloquée » ----------
    save.arSeen = nombre d'arènes déjà annoncées. S'ouvre sur l'écran de fin (après « Niveau supérieur ») ou au menu. */
-if(!(save.arSeen>0))save.arSeen=Math.min(4,CARTES.ORDER.indexOf(CARTES.mapFor(save.troBest||0))+1);   // ancienne sauvegarde : on n'annonce que les arènes ajoutées depuis
+if(!(save.arSeen>0))save.arSeen=[0,150,400,800].filter(t=>(save.troBest||0)>=t).length;   // ancienne sauvegarde : on n'annonce que les arènes ajoutées depuis
 let arTry=0;
 function arenaPop(n=0){clearTimeout(arTry);const have=CARTES.ORDER.indexOf(CARTES.mapFor(save.troBest||0))+1;if((state!=='menu'&&state!=='end')||have<=save.arSeen)return;
   if(['#sheet','#panel','#daily','#lvlup'].some(s=>!$(s).classList.contains('hide'))){if(n<400)arTry=setTimeout(()=>arenaPop(n+1),600);return;}
@@ -345,6 +345,22 @@ function arenaPop(n=0){clearTimeout(arTry);const have=CARTES.ORDER.indexOf(CARTE
     <p class="arnew">Nouvelle arène débloquée !</p><h2>${M.n}</h2>${w?`<div class="arwing"><img src="${portraitOf(chosen,{tier:0,wing:w.id})}" alt=""><span><small>Ailes gagnées</small><b>${w.n}</b></span><button class="go sm" data-arw="${w.id}">Équiper</button></div>`:''}
     <button class="go" data-arp="${id}">${svg(ICO.check,'mini')} Choisir cette arène</button><button class="go alt" data-arc>Continuer</button></div>`;
   $('#sheet').classList.remove('hide');sfx('lvl');vib(60);if(typeof sparks==='function'&&!lootFxOff){const [x,y]=ctr($('#sheet .arimg'));sparks(x,y,hex(M.theme.glow),44,190);lflash(x,y,hex(M.theme.glow),.6);}}
+/* ---------- héros offert après quelques combats (CARTES.GIFT) ----------
+   giftCheck l'ajoute dès que le compte y est ; giftPop l'annonce quand aucune autre fenêtre n'est ouverte. */
+const giftLeft=()=>owns(CARTES.GIFT.cls)?0:Math.max(0,CARTES.GIFT.matches-(save.matches||0));
+function giftCheck(){const c=CARTES.GIFT.cls;if(owns(c)||(save.matches||0)<CARTES.GIFT.matches)return;save.chars.push(c);if(!save.giftSeen)save.giftNew=1;track('gift_char',{id:c});}
+let giTry=0;
+function giftPop(n=0){clearTimeout(giTry);if((state!=='menu'&&state!=='end')||!save.giftNew)return;
+  if(['#sheet','#panel','#daily','#lvlup'].some(s=>!$(s).classList.contains('hide'))){if(n<400)giTry=setTimeout(()=>giftPop(n+1),700);return;}
+  const c=CARTES.GIFT.cls,C=CLASSES[c];save.giftNew=0;save.giftSeen=1;persist();
+  $('#sheet').innerHTML=`<div class="dbox arpop giftpop" style="--ac:#b070ff"><div class="gimg"><img src="${portraitOf(c,{tier:2})}" alt=""></div><p class="arnew">Nouveau héros offert !</p><h2>${C.name}</h2><p class="sum">${C.desc}</p>
+    <button class="go" data-cbuy="${c}" data-cur="play">${svg(ICO.check,'mini')} Jouer ce héros</button><button class="go alt" id="shx">Plus tard</button></div>`;
+  $('#sheet').classList.remove('hide');sfx('lvl');vib(60);if(!lootFxOff){const [x,y]=ctr($('#sheet .gimg'));sparks(x,y,'#b070ff',44,180);lflash(x,y,'#b070ff',.6);}}
+/* prochains objectifs, affichés au-dessus de « Revanche » à la fin d'un combat */
+function goalsHTML(){const b=save.troBest||0,t=save.tro||0,L=[],bar=(ic,n,txt,p)=>`<div class="goal"><span class="gi">${svg(ic)}</span><span class="gt"><b>${n}</b><small>${txt}</small></span><span class="gb"><i style="width:${Math.max(4,Math.min(100,Math.round(p*100)))}%"></i></span></div>`;
+  const id=CARTES.ORDER.find(k=>CARTES.MAPS[k].tro>b);if(id){const M=CARTES.MAPS[id],i=CARTES.ORDER.indexOf(id),t0=CARTES.MAPS[CARTES.ORDER[i-1]].tro,d=M.tro-t;L.push(bar(ICO.trophy,M.n,d>1?`Plus que ${d} trophées`:`Plus que ${d} trophée`,(t-t0)/(M.tro-t0)));}
+  else{const r=CARTES.ROAD.find(x=>!x.map&&x.t>b);if(r)L.push(bar(ICO.gift,'Prochaine récompense',`Plus que ${r.t-t} trophées`,t/r.t));}
+  const g=giftLeft();if(g)L.push(bar(ICO.user,`${CLASSES[CARTES.GIFT.cls].name} offert`,g>1?`Encore ${g} combats`:`Encore ${g} combat`,1-g/CARTES.GIFT.matches));return L.join('');}
 // fenêtre « palier débloqué » au retour au menu : une seule fois par nouveau palier, et après les autres fenêtres
 let passTry=0;
 function passRemind(n=0){clearTimeout(passTry);const t=passTier(),L=passReady();if(state!=='menu'||!L.length||t<=(save.passAsk||0))return;
@@ -464,7 +480,7 @@ function renderPortraits(){for(const c of Object.keys(CLASSES))portraits[c]=port
 function treeHTML(){return Object.keys(CLASSES).map(c=>{const pr=save.prog[c],open=pr.lvl>=SPEC_L,sp=specOf(c,pr.spec);
   const own=owns(c),P=CLASSES[c].paid;
   if(!own)return `<div class="branch locked"><button class="cnode buyc" data-buyc="${c}" aria-label="${CLASSES[c].name}, à débloquer">${portraits[c]?`<img src="${portraits[c]}" alt="">`:''}<span class="lkc">${svg(ICO.lock)}</span></button>
-    <b class="cname">${CLASSES[c].name}</b><span class="rank">À débloquer</span><span class="cprice">${svg(ICO.gem,'mini')} ${P.cry} · ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}</span></div>`;
+    <b class="cname">${CLASSES[c].name}</b><span class="rank">${c===CARTES.GIFT.cls?`Offert dans ${giftLeft()} ${giftLeft()>1?'combats':'combat'}`:'À débloquer'}</span><span class="cprice">${svg(ICO.gem,'mini')} ${P.cry} · ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}</span></div>`;
   return `<div class="branch${c===chosen?' on':''}"><button class="cnode" data-c="${c}" style="--p:${xpPct(pr)}" aria-label="${CLASSES[c].name}, niveau ${pr.lvl}">${portraits[c]?`<img src="${portraits[c]}" alt="">`:`<span class="ph">${svg(ICON[CLASSES[c].atk.icon])}</span>`}<span class="lvb">${pr.lvl}</span></button>
     <b class="cname">${CLASSES[c].name}</b><span class="rank">${RANKS[tierOf(pr.lvl,pr.spec)]}</span><div class="pips">${[ICO.heart,ICO.target,ICO.boot].map((ic,i)=>`<span class="pip">${svg(ic)}${[0,1,2,3,4].map(k=>`<i class="${k<PIPS[c][i]?'f':''}"></i>`).join('')}</span>`).join('')}</div>
     <svg class="links${open?' open':''}" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M50 0V9M25 9H75M25 9V24M75 9V24"/></svg>
