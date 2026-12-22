@@ -4,6 +4,9 @@
    3. récupère la sauvegarde en ligne du joueur (module Data) et la recopie là où le jeu la lit ;
    4. charge ensuite les fichiers du jeu, dans l'ordre (liste écrite par build.mjs). */
 window.FA_CG=true;
+/* Pubs : CrazyGames les désactive pendant le « Basic Launch » et refuse les boutons de pub sans effet.
+   Passer à true une fois le jeu sélectionné pour le « Full Launch » (pubs activées par CrazyGames). */
+window.FA_CG_ADS=false;
 (async()=>{
   const KEY='fantasy-arena-save-v1',FILES=window.FA_FILES||[];let sdk=window.CrazyGames&&window.CrazyGames.SDK,on=false;
   try{if(sdk){await sdk.init();on=sdk.environment==='crazygames'||sdk.environment==='local';}}catch(err){on=false;}

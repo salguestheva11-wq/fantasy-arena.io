@@ -248,28 +248,31 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
     rk.forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills)+hearts(e.lives,e.out),e.isPlayer,e.out));
     const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
   else{const w=coop.cleared;win=!!coopWin;endHead(win?'win':'lose',win?`Les ${WAVES} vagues sont repoussées`:`La horde l'emporte à la vague ${coop.wave}`);
-    ents.filter(e=>e.team==='hero'&&!e.summon).sort((a,b)=>b.kills-a.kills).forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills,ICO.skull),e.isPlayer));
-    gold=30+w*25+player.kills*5;xp=80+w*45+player.kills*8;n=win?2:1;luck=1+w*.1;}
+    const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;   // classement aux dégâts infligés
+    hs.forEach((e,i)=>row(i+1,e.name,`${sb(e)} · ${Math.round(e.dmgDone/tot*100)} % des dégâts`,`<span class="kills dmgc">${svg(ICO.sword)}${fmtDmg(e.dmgDone)}</span>`+kl(e.kills,ICO.skull),e.isPlayer));
+    gold=30+w*50+player.kills*5;xp=80+w*90+player.kills*8;n=win?2:1;luck=1+w*.18;}
   if(troGain!=null){const bestB=save.troBest||0,mapB=CARTES.mapFor(bestB);save.tro=Math.max(0,(save.tro||0)+troGain);save.troBest=Math.max(bestB,save.tro);
 const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>arenaPop(),1300);   // après l'éventuelle fenêtre « Niveau supérieur »
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;giftCheck();if(save.giftNew)setTimeout(()=>giftPop(),1500);qEv('match');qEv('cls',1,chosen);
-  const lootLvl=pr.lvl,ct=chestTier(luck),{items,forced}=rollChest(n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  const lootLvl=pr.lvl,ct=chestTier(luck),won=awardChest(ct,n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;lastXp=xp;lastPr=pr;lastLv=before;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
-  save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
+  save.gold+=gold;
   refillMarket();persist();wallet();renderCards();renderQuests();
   const lv=pr.lvl>before,t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0)renderPortraits();
   let h=`<h3 class="eh">Récompenses</h3><div class="rchips"><span class="rchip xp"><b>XP</b>+${xp}</span><span class="rchip">${svg(ICO.coin)}+${gold}</span>${troGain!=null?`<span class="rchip${troGain<0?' neg':''}">${svg(ICO.trophy)}${troGain>0?'+':''}${troGain}</span>`:''}${ptGain>0?`<button class="rchip" data-open2="pass">${svg(ICO.crown)}Palier ${passTier()}</button>`:''}</div>
     <div class="lvline"><span>${esc(player.C.name)}</span><b>niv. ${before}${lv?` → ${pr.lvl}`:''}</b>${lv?'<em>Niveau supérieur !</em>':''}</div>${xpBar(pr)}`;
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice espec">Niveau ${SPEC_L} : choisis ta spécialisation ! <button class="go sm" data-open2="cls">Choisir</button></div>`;
-  const best=Math.max(...items.map(i=>i.r));
-  h+=`<div class="chrow"><div class="chest q${Math.min(best,3)}${best>=4?' myth':''}${best>=2?' big':''}" id="chest" data-best="${best}" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="rays"></div><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
-    <div class="chinfo"><p class="chname" style="color:${CHQ[best].c}">${CHQ[best].n}</p><p class="sum" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum cpity">${forced?`${svg(ICO.star,'mini')} Garantie atteinte : un objet légendaire t'attend !`:`${svg(ICO.star,'mini')} Légendaire garanti dans ${pityLeft()} coffre${pityLeft()>1?'s':''}`}</p><p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>
-    <div id="citems" class="hide"><h3 class="eh">Butin du coffre</h3><button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button><div class="grid" style="margin-top:12px">${items.map(it=>`<div class="lootc r${it.r}" style="--rc:${RAR[it.r].c}">${card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`)}<i class="rv"></i></div>`).join('')}</div></div>`;
+  /* coffre gagné : rangé dans un emplacement du camp, il s'ouvre après un délai (js/coffres.js) */
+  h+=`<div class="wonchest t-${CTYPE[ct].k}">${chestSvg(ct)}<div><p class="chname">${CH.n} gagné !</p>`
+    +(won.full?`<p class="sum">Tes 4 emplacements sont pleins : le coffre est converti en <span class="cur gold">+${won.gold}</span></p>`
+      :`<p class="sum">Il s'ouvre en <b>${fmtT(CTYPE[ct].dur)}</b>. Retrouve-le dans tes coffres au camp.</p><button class="go sm" data-a="seechest">Voir mes coffres</button>`)
+    +`<p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>`
+    +`<button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button>`;
   $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
-  document.body.classList.toggle('chestwait',!!$('#chest'));   // coffre à ouvrir avant de rejouer ou de quitter
+  document.body.classList.remove('chestwait');
   $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
 /* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
 function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
@@ -304,7 +307,7 @@ function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1
         setTimeout(()=>{w.classList.add('landed');if(lootFxOff)return;const [lx,ly]=ctr(w),rc=RAR[r].c;sfx(['click','coin','kill','lvl','boom'][r]);
           if(r>=2)sparks(lx,ly,rc,[0,0,14,24,36][r],[0,0,80,110,150][r]);if(r>=3){lflash(lx,ly,rc,r===4?.8:.5);vib(40);}if(r===4)sfx('lvl');},560);},t);
       t+=lootFxOff?0:(r>=2?520:380);});},charge);}
-$('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();
+$('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();if(ev.target.closest('[data-a=seechest]')){$('#back').click();return;}
   const ad=ev.target.closest('[data-a=ad]');if(ad&&!ad.disabled){ad.disabled=true;Portal.rewarded().then(ok=>{track('ad',{placement:'double_gold',ok});
     if(ok){save.gold+=lastGold;const pr=lastPr,lv0=pr?pr.lvl:0;if(pr){addXp(pr,lastXp);   // pub regardée : or et XP doublés
         const L=document.querySelector('#end .lvline');if(L){L.querySelector('b').textContent=`niv. ${lastLv}${pr.lvl>lastLv?` → ${pr.lvl}`:''}`;const xb=L.nextElementSibling,bl=xb&&xb.nextElementSibling;if(xb&&xb.classList.contains('xpb')){xb.outerHTML=xpBar(pr);if(bl)bl.remove();}}

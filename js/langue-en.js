@@ -149,3 +149,22 @@ const item={base:{'Lame':'Blade','Croc':'Fang','Éclat':'Shard','Serre':'Talon',
  suf:{'de fer':'Iron #','de bronze':'Bronze #','de cuir':'Leather #','de jade':'Jade #','d\'acier bleu':'Blue Steel #','du guetteur':'Watcher\'s #','du dragon':'Dragon #','des brumes':'# of the Mists','du lotus noir':'Black Lotus #',
   'du phénix':'Phoenix #','de l\'empereur':'Emperor\'s #','du tigre blanc':'White Tiger #','des neuf cieux':'# of the Nine Heavens','du dragon d\'or':'Golden Dragon #','de l\'aube éternelle':'# of the Eternal Dawn'}};
 return {dict:d,pats,item};})();
+/* Horde en 5 vagues, tableau des dégâts, coffres à ouverture différée et sabliers. */
+(()=>{const E=window.FA_EN,d=E.dict,C=s=>d[s]||s;Object.assign(d,{
+'Vague # / # : monstres niveau #':'Wave # / #: level # monsters','Vague finale : le Roi squelette arrive !':'Final wave: the Skeleton King is coming!',
+'Coffre du temple':'Temple chest',"Coffre d'argent":'Silver chest',"Coffre d'or":'Gold chest','Temple':'Temple','Argent':'Silver','Or':'Gold',
+'Emplacement libre':'Empty slot','Ouvrir !':'Open!','Coffres':'Chests','Fermer':'Close','Super !':'Great!',
+'Touche le coffre pour l\'ouvrir !':'Tap the chest to open it!','S\'ouvre dans':'Opens in','Déverrouiller ·':'Unlock ·','Ouvrir maintenant ·':'Open now ·',
+'Un autre coffre est déjà en cours d\'ouverture.':'Another chest is already unlocking.','Pas de sablier :':'No hourglass:','achète-en à la boutique':'buy some in the shop',
+'Petit sablier':'Small hourglass','Grand sablier':'Large hourglass','Sabliers de coffre':'Chest hourglasses','Voir mes coffres':'See my chests',
+'Il s\'ouvre en':'It opens in','. Retrouve-le dans tes coffres au camp.':'. Find it in your chests at camp.','Butin :':'Loot:',
+'Ils réduisent le temps d\'ouverture du coffre en cours.':'They shorten the unlock time of the chest in progress.',
+'Tes 4 emplacements sont pleins : le coffre est converti en':'Your 4 slots are full: the chest is converted into',
+'# min':'# min','# s':'# s','# h #':'# h #','# min #':'# min #','−# min':'−# min','×#':'×#','# objet':'# item','# objets':'# items',
+});E.pats.push(
+ [/^(.+) niv\. (\d+)$/,m=>`${C(m[1])} lvl ${m[2]}`],
+ [/^(.+) · (\d+) % des dégâts$/,(m,tr)=>`${tr(m[1])} · ${m[2]}% of damage`],
+ [/^(.+) gagné !$/,m=>`${C(m[1])} won!`],
+ [/^(.+) acheté !$/,m=>`${C(m[1])} bought!`],
+ [/^Tu en as : petit sablier ×(\d+), grand sablier ×(\d+)\.$/,m=>`You have: small hourglass ×${m[1]}, large hourglass ×${m[2]}.`],
+ [/^(\d+)–(\d+) or · (\d+) objets?( dont 1 légendaire garanti)?$/,m=>`${m[1]}–${m[2]} gold · ${m[3]} item${m[3]>1?'s':''}${m[4]?' incl. 1 guaranteed legendary':''}`]);})();

@@ -204,6 +204,7 @@ function renderPanel(){wallet();document.querySelectorAll('.tabs button').forEac
     h+=`<h3>${svg(ICO.crown,'mini')} Personnages</h3><p class="sum">Guerrier, Mage et Archer sont gratuits, et l'Assassin est offert après ${CARTES.GIFT.matches} combats. Débloque les autres avec des cristaux ou avec de l'or gagné en jouant.</p><div class="grid">`
       +Object.keys(CLASSES).filter(c=>CLASSES[c].paid).map(c=>{const P=CLASSES[c].paid,own=owns(c),img=portraits[c];
         return `<div class="skcard" style="--rc:#b070ff"><button class="skimg" data-buyc="${c}" aria-label="${CLASSES[c].name}">${img?`<img src="${img}" alt="">`:''}</button><b>${CLASSES[c].name}</b><span class="sum">${own?'Débloqué':`${svg(ICO.gem,'mini')} ${P.cry} ou ${svg(ICO.coin,'mini')} ${P.gold.toLocaleString('fr-FR')}`}</span><button data-buyc="${c}">${own?'Voir':'Découvrir'}</button></div>`;}).join('')+`</div>`;
+    h+=hgShop();
     h+=`<h3>${svg(ICO.vkey,'mini')} Clés de voie</h3><p class="sum">Une clé débloque pour toujours la 2e voie d'un héros niveau ${SPEC_L} ou plus : tu passes ensuite de l'une à l'autre gratuitement.</p><div class="grid"><div class="pk">${svg(ICO.vkey)}<b>Lot de ${KEYPACK.n} clés</b><span class="sum">Tu en as ${save.vkeys}</span><button data-a="vkeys" ${save.cry<KEYPACK.cry?'disabled':''}>${svg(ICO.gem,'mini')} ${KEYPACK.cry}</button></div></div>`;
     if(PAYW)h+=`<h3 id="crysec">${svg(ICO.gem,'mini')} Cristaux</h3>${canPay?'':'<p class="sum"><b>Connecte-toi à ton compte</b> (onglet Compte) pour acheter des cristaux.</p>'}<div class="grid">${PACKS.map((k,i)=>`<div class="pk">${svg(ICO.gem)}<b>${k.c}</b><span class="sum">${k.p}</span><button data-a="pack" data-id="${i}" ${canPay?'':'disabled'}>${'Acheter'}</button></div>`).join('')}</div>`;
     h+=`<button class="tolink" data-a="goskins"><span>${svg(ICO.shirt)}</span><b>Skins, couleurs, effets et auras</b>${svg(ICO.play,'mini')}</button>`;}
@@ -264,6 +265,7 @@ $('#pbody').addEventListener('click',ev=>{const b=ev.target.closest('button[data
     case 'fuse':{const it=fuseItems(+id);if(it){persist();renderPanel();revealItem(it,'Fusion réussie !');}return;}
     case 'upg':{const it=save.eq[id];if(upgradeItem(it)){sfx('coin');toast(`${it.name} +${it.up} !`);}break;}
     case 'pack':buyPack(+id);return;
+    case 'hgbuy':buyHG(id);break;
     case 'vkeys':if(save.cry>=KEYPACK.cry){save.cry-=KEYPACK.cry;save.vkeys+=KEYPACK.n;track('purchase',{type:'vkeys',id:'pack3',cur:'cry',amount:KEYPACK.cry});sfx('chest');toast(`${KEYPACK.n} clés de voie ajoutées !`);}break;
     case 'skcls':skinTab=id;break;
     case 'sksub':skSub=id;break;

@@ -230,6 +230,16 @@ function checkSave(next, prev, minutes, opts = {}) {
   }
   if (s.gold > goldMax) { s.gold = Math.floor(goldMax); fixes.push('or corrigé'); }
 
+  /* Coffres à ouverture différée et sabliers : formes et bornes plausibles (le contenu est tiré à l'ouverture,
+     les objets obtenus restent soumis aux plafonds ci-dessus). */
+  const chests = Array.isArray(s.chests) ? s.chests.slice(0, 4) : [];
+  s.chests = chests.map((c) => (c && typeof c === 'object' && isInt(c.ct) && c.ct >= 0 && c.ct <= 2 && isInt(c.n) && c.n >= 1 && c.n <= 3
+    && Number.isFinite(c.luck) && c.luck > 0 && c.luck <= 4 && isInt(c.lvl) && c.lvl >= 1 && c.lvl <= MAXL
+    && (c.ends === null || Number.isFinite(c.ends)) ? { id: String(c.id || '').slice(0, 20), ct: c.ct, n: c.n, luck: c.luck, lvl: c.lvl, ends: c.ends } : null));
+  if (chests.some((c, i) => c && !s.chests[i])) fixes.push('coffres corrigés');
+  const hg = s.hg && typeof s.hg === 'object' ? s.hg : {};
+  s.hg = { p: Math.min(99, nonNeg(hg.p, 0)), g: Math.min(99, nonNeg(hg.g, 0)) };
+
   return { save: s, fixes, cryGained };
 }
 

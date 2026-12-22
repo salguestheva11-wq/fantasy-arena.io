@@ -1,0 +1,5 @@
+Polices embarquées dans le jeu, toutes sous licence SIL Open Font License 1.1 (texte complet : OFL.txt) :
+- Lilita One : Copyright (c) 2011 Juan Montoreano, Reserved Font Name "Lilita".
+- Noto Sans (latin, police variable) : Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic).
+- Shippori Mincho B1 (latin, graisses 700 et 800) : Copyright 2020 The Shippori Mincho Project Authors (https://github.com/fontdasu/ShipporiMincho).
+Fichiers woff2 issus de Google Fonts (sous-ensembles latin et latin-ext).

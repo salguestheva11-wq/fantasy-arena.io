@@ -6,7 +6,7 @@
 
 | Domaine | Réalisé | Où |
 |---|---|---|
-| Jeu | 3 classes, 9 spécialisations, niveaux 1 à 50, arène PvP de 2 min, coopération en 10 vagues avec boss, tutoriel interactif | `index.html` |
+| Jeu | 3 classes, 9 spécialisations, niveaux 1 à 50, arène PvP de 2 min, coopération en 5 vagues de niveau croissant avec boss et tableau des dégâts, tutoriel interactif | `index.html` |
 | Rétention | Récompense quotidienne sur 7 jours, 3 quêtes du jour, coffres, récompenses aux niveaux 5 à 25, passe de saison 30 paliers | `index.html` |
 | Monétisation | Boutique 100 % cosmétique (tenues, effets de sorts, auras), passe premium, packs de cristaux (démo), pub récompensée « doubler l'or » | `index.html` |
 | Portails web | Détection automatique des SDK CrazyGames et Poki (pubs récompensées, début et fin de partie) | `index.html` |

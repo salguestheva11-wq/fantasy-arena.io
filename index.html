@@ -11,12 +11,9 @@
 <meta name="theme-color" content="#070b18">
 <meta name="description" content="Arène fantasy en 3D : choisis ton héros parmi 6 classes, affronte tes rivaux ou repousse des hordes de squelettes, gagne du butin et monte en niveau. Gratuit, sur ordinateur et téléphone.">
 <meta name="claude:search" content="Fantasy Arena.io, un jeu d'arène PvP en 3D vu de dessus dans le navigateur. On choisit parmi six classes (Guerrier, Mage, Archer, Assassin, Samouraï, Nécromancien), on se déplace au clavier ou au joystick tactile et on affronte trois adversaires contrôlés par l'ordinateur avec une attaque, deux compétences et une esquive. Arène de pierre circulaire aux runes bleues, lanternes rouges et ambiance fantasy asiatique de nuit. Genre arena brawler, action RPG, jeu .io.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222d">
-<script src="js/langue-en.js?v=20261222d"></script>
-<script src="js/langue.js?v=20261222d"></script>
+<link rel="stylesheet" href="css/style.css?v=20261222e">
+<script src="js/langue-en.js?v=20261222e"></script>
+<script src="js/langue.js?v=20261222e"></script>
 </head>
 <body>
 
@@ -50,9 +47,10 @@
 <section id="menu" class="ov">
   <div class="box">
     <div class="mtop"><h1>Fantasy Arena<span>.io</span></h1><div class="wallet"><button class="cur tro" id="mtro" data-open="tro">0</button><span class="cur gold" id="mgold">0</span><button class="cur cry" id="mcry" data-cry>0</button></div></div>
+    <div id="chests" class="cslots" aria-label="Coffres"></div>
     <div class="modes">
       <button class="mode pvp" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M13 15l3 3M11 15l-3 3M15 20l4-4M9 20l-4-4"/></svg><span><b>Arène</b><small>Combat à 4 · 2 min</small></span></button>
-      <button class="mode coopm" id="coop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/></svg><span><b>Horde</b><small>Coop · 10 vagues</small></span></button>
+      <button class="mode coopm" id="coop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/></svg><span><b>Horde</b><small>Coop · 5 vagues</small></span></button>
       <button class="mode online hide" id="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>En ligne</b><small>Vrais adversaires</small></span></button>
     </div>
     <div id="tree" class="tree" aria-label="Arbre des classes"></div>
@@ -108,18 +106,19 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/lib/GLTFLoader.js?v=20261222d"></script>
-<script src="js/lib/SkeletonUtils.js?v=20261222d"></script>
-<script src="js/cartes.js?v=20261222d"></script>
-<script src="js/moteur.js?v=20261222d"></script>
-<script src="js/personnages.js?v=20261222d"></script>
-<script src="js/combat.js?v=20261222d"></script>
-<script src="js/musique.js?v=20261222d"></script>
-<script src="js/economie.js?v=20261222d"></script>
-<script src="js/progression.js?v=20261222d"></script>
-<script src="js/reseau.js?v=20261222d"></script>
-<script src="js/partie.js?v=20261222d"></script>
-<script src="js/chambre.js?v=20261222d"></script>
+<script src="js/lib/GLTFLoader.js?v=20261222e"></script>
+<script src="js/lib/SkeletonUtils.js?v=20261222e"></script>
+<script src="js/cartes.js?v=20261222e"></script>
+<script src="js/moteur.js?v=20261222e"></script>
+<script src="js/personnages.js?v=20261222e"></script>
+<script src="js/combat.js?v=20261222e"></script>
+<script src="js/musique.js?v=20261222e"></script>
+<script src="js/economie.js?v=20261222e"></script>
+<script src="js/progression.js?v=20261222e"></script>
+<script src="js/reseau.js?v=20261222e"></script>
+<script src="js/partie.js?v=20261222e"></script>
+<script src="js/coffres.js?v=20261222e"></script>
+<script src="js/chambre.js?v=20261222e"></script>
 
 </body>
 </html>

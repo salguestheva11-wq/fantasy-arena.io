@@ -3,7 +3,7 @@
 
 /* ---------- quêtes et récompense du jour ---------- */
 const QPOOL=[{ev:'win',t:'Gagne en arène',goal:1},{ev:'kill',t:'Éliminations en arène',goal:8},{ev:'dodge',t:'Esquives',goal:15},
-  {ev:'skill',t:'Compétences',goal:25},{ev:'match',t:'Parties jouées',goal:3},{ev:'wave',t:'Vague 5 en coop',goal:5},
+  {ev:'skill',t:'Compétences',goal:25},{ev:'match',t:'Parties jouées',goal:3},{ev:'wave',t:'Vague 3 en coop',goal:3},
   {ev:'mkill',t:'Monstres vaincus',goal:30},{ev:'cls',t:'Partie en {cls}',goal:1}];
 const QIC={win:ICO.trophy,kill:ICO.skull,dodge:ICO.dodge,skill:ICO.spark,match:ICO.swords,wave:ICO.wave,mkill:ICO.monster,cls:ICO.swords};
 function toast(t,ms=3000){const d=document.createElement('div');d.id='toast';d.textContent=t;document.querySelectorAll('#toast').forEach(x=>x.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
@@ -60,14 +60,18 @@ function monWarm(){if(mWarm||!['imp','brute','boss'].every(monModelReady))return
   try{renderer.compile(scene,cam);}catch(err){}
   for(const [k,h] of tmp){scene.remove(h.root);h.root.position.set(0,0,0);MPOOL[k].push(h);}}
 /* ---------- coopération ---------- */
-function waveDef(n){const l=[];const imps=2+Math.round(n*1.3),br=n>=3?Math.floor((n-1)/2):0;for(let i=0;i<imps;i++)l.push('imp');for(let i=0;i<br;i++)l.push('brute');if(n===5||n===10)l.push('boss');return l;}
-function spawnMon(kind){const M=MON[kind],w=coop.wave,pl=save.prog[chosen].lvl,e=makeEnt('monstre',M.n,false,0,'mon',kind);
-  e.maxHp=Math.round(M.hp*(1+(w-1)*.14)*(.7+.3*save.diff)*(1+(pl-1)*.02));e.atkM=(1+(w-1)*.05)*save.diff*(1+(pl-1)*.01);
+/* 5 vagues, chacune d'un niveau de monstres plus élevé (PV et dégâts), la dernière avec le Roi squelette. */
+const WAVE_DEF=[{imp:5,brute:0},{imp:6,brute:2},{imp:6,brute:3},{imp:7,brute:4},{imp:4,brute:2,boss:1}];
+const WAVE_HP=[1,1.35,1.75,2.2,2.7],WAVE_ATK=[1,1.12,1.25,1.4,1.55];
+function waveDef(n){const d=WAVE_DEF[n-1]||WAVE_DEF[WAVE_DEF.length-1],l=[];if(d.boss)l.push('boss');
+  for(const k of ['brute','imp'])for(let i=0;i<(d[k]||0);i++)l.push(k);return l;}
+function spawnMon(kind){const M=MON[kind],w=coop.wave,i=Math.min(w,WAVES)-1,pl=save.prog[chosen].lvl,e=makeEnt('monstre',`${M.n} niv. ${w}`,false,0,'mon',kind);
+  e.maxHp=Math.round(M.hp*WAVE_HP[i]*(.7+.3*save.diff)*(1+(pl-1)*.02));e.atkM=WAVE_ATK[i]*save.diff*(1+(pl-1)*.01);
   const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*19,0,Math.sin(a)*19));e.ghost=.6;ents.push(e);
   burst(e.pos,0x9a4aff,LOWGFX?10:24,6,1,.8,.6);ringFx(e.pos,.3,2*M.scale,0x9a4aff,.4);}   // téléphone : apparition plus légère (sans éclair de lumière)
 function coopTick(dt){const c=coop;if(c.wave>0||c.pause<2.1)monWarm();monPoolTick();   // préparation faite pendant « Prépare-toi », avant le 1er monstre
   if(ents.filter(e=>e.team==='hero'&&!e.summon).every(e=>e.dead)){endGame(false);return;}
-  if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave}`,2);if(c.queue.includes('boss')){sfx('roar');banner(`Vague ${c.wave} : le Roi squelette arrive !`,2.5);}}return;}
+  if(c.pause>0){c.pause-=dt;if(c.pause<=0){c.wave++;c.queue=waveDef(c.wave);banner(`Vague ${c.wave} / ${WAVES} : monstres niveau ${c.wave}`,2.2);if(c.queue.includes('boss')){sfx('roar');banner('Vague finale : le Roi squelette arrive !',2.5);}}return;}
   if(c.queue.length){c.spawnT-=dt;if(c.spawnT<=0){c.spawnT=.45;spawnMon(c.queue.shift());}}
   else if(!ents.some(e=>e.monster&&!e.summon)){c.cleared=c.wave;qEv('wave',c.cleared);if(c.wave>=WAVES){endGame(true);return;}
     c.pause=3;banner(`Vague ${c.wave} repoussée !`,2);sfx('kill');for(const e of ents)if(!e.dead)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.3);}}

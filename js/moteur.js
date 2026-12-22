@@ -2,10 +2,10 @@
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 const $=s=>document.querySelector(s);
-const V3=THREE.Vector3, TAU=Math.PI*2, R=22, KILLS=5, MATCH=120, WAVES=10;
+const V3=THREE.Vector3, TAU=Math.PI*2, R=22, KILLS=5, MATCH=120, WAVES=5;
 const touch=window.FA_TOUCH!=null?!!window.FA_TOUCH:(matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0));   // FA_TOUCH : donné par CrazyGames (type d'appareil)
 if(touch)document.body.classList.add('touch');
-if(window.FA_CG)document.body.classList.add('cg');   // version CrazyGames : pas de comptes, guilde ni mode en ligne
+if(window.FA_CG){document.body.classList.add('cg');if(!window.FA_CG_ADS)document.body.classList.add('noads');}   // noads : boutons de pub cachés (Basic Launch CrazyGames : pubs désactivées)   // version CrazyGames : pas de comptes, guilde ni mode en ligne
 /* bloque le zoom par double-tap et par pincement (Safari iOS ignore user-scalable=no) */
 {let lastT=0;const field=t=>t&&t.closest&&t.closest('input,textarea,select');
   document.addEventListener('touchend',ev=>{const now=Date.now();if(now-lastT<350&&!field(ev.target))ev.preventDefault();lastT=now;},{passive:false});
