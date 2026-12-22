@@ -91,31 +91,29 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto')return;state='end';at
     if(mapA!==mapB)setTimeout(()=>toast(`Nouvelle arène débloquée : ${CARTES.MAPS[mapA].n} !`),900);
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;qEv('match');qEv('cls',1,chosen);
-  const lootLvl=pr.lvl,items=Array.from({length:n},()=>genItem(rollR(luck,lootLvl)));addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  const lootLvl=pr.lvl,won=awardChest(chestKind(mode,win,mode==='coop'?coop.cleared:0),luck,lootLvl);addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
-  save.gold+=gold;save.bag.push(...items);while(save.bag.length>40){const it=save.bag.shift();save.gold+=sellP(it);}
+  save.gold+=gold;
   refillMarket();persist();wallet();renderCards();renderQuests();if(pr.lvl>before)setTimeout(()=>sfx('lvl'),300);
   let h=`<h3>Expérience : +${xp} XP</h3><p class="sum">${player.C.name} niveau ${before}${pr.lvl>before?` → <b>niveau ${pr.lvl}</b>`:''}</p>${xpBar(pr)}`;
   if(ptGain>0)h+=`<div class="mile">${svg(ICO.crown)}<span>Passe de saison : palier ${passTier()} atteint</span><button class="go sm" data-open2="pass">Voir</button></div>`;
   for(const m of miles)h+=`<div class="notice" style="margin-top:10px">Récompense du niveau ${m.L} : +${m.M.g} or et <b>${esc(m.it.name)}</b> (${RAR[m.it.r].n.toLowerCase()}) ajouté à ton sac !</div>`;
   const t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0){renderPortraits();h+=`<div class="mile">${portraits[chosen]?`<img src="${portraits[chosen]}" alt="" style="width:64px;height:64px;border-radius:50%">`:svg(ICO.star)}<span>Nouveau rang <b>${RANKS[t1]}</b> : ${UNLOCK[t1]} !</span></div>`;}
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice">Niveau ${SPEC_L} atteint : choisis ta spécialisation !<br><button class="go sm" data-open2="cls">Choisir ma spécialisation</button></div>`;
-  const best=Math.max(...items.map(i=>i.r));
-  h+=`<div class="chest" id="chest" style="--gc:${RAR[best].c}" role="button" tabindex="0" aria-label="Ouvrir le coffre"><div class="glow"></div><div class="lid"></div><div class="base"></div><div class="lock"></div></div>
-    <p class="sum ctr" id="chint">Touche le coffre pour l'ouvrir</p><p class="sum ctr">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}
-    <div id="citems" class="hide"><h3>Butin : <span class="cur gold">+${gold}</span></h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button><div class="grid" style="margin-top:12px">${items.map((it,i)=>card(it,`<button data-a="equip" data-id="${it.id}">Équiper</button>`).replace('class="it" style="',`class="it pop" style="animation-delay:${.15+i*.25}s;`)).join('')}</div></div>`;
+  const CT=CHESTS[won.t];
+  h+=`<div class="wonchest t-${won.t}">${chestSvg(won.t)}<div><h3>${CT.n} gagné !</h3>`
+    +(won.full?`<p class="sum">Tes 4 emplacements sont pleins : le coffre est converti en <span class="cur gold">+${won.gold}</span></p>`
+      :`<p class="sum">Il s'ouvre en <b>${fmtT(CT.dur)}</b>. Retrouve-le dans tes coffres sur le menu.</p><button class="go sm" data-a="seechest">Voir mes coffres</button>`)+`</div></div>`;
+  h+=`<h3>Or gagné : <span class="cur gold">+${gold}</span></h3><button class="go sm adb" data-a="ad">${svg(ICO.play,'mini')} Pub : doubler l'or (+${gold})</button>`;
   $('#loot').innerHTML=h;['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));$('#end').classList.remove('hide');}
-function openChest(){const c=$('#chest');if(!c||c.dataset.o)return;c.dataset.o=1;audioOn();c.classList.add('shake');sfx('click');
-  setTimeout(()=>{c.classList.remove('shake');c.classList.add('open');sfx('chest');vib(30);$('#chint').textContent='';$('#citems').classList.remove('hide');},520);}
-$('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChest();
+$('#loot').addEventListener('click',ev=>{if(ev.target.closest('[data-a=seechest]')){$('#back').click();return;}
   const ad=ev.target.closest('[data-a=ad]');if(ad&&!ad.disabled){ad.disabled=true;Portal.rewarded().then(ok=>{track('ad',{placement:'double_gold',ok});
     if(ok){save.gold+=lastGold;persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or doublé !';sfx('coin');}else{ad.disabled=false;}});}});
-$('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
 $('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();});
+$('#back').addEventListener('click',()=>{clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();renderChests();});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();

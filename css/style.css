@@ -123,16 +123,44 @@ h3.sec{font-size:22px;margin:18px 0 10px}
 .days b{display:block;font-size:14px}.days em{display:block;font-size:10px;font-style:normal}
 .bigtxt{font-size:24px;font-weight:800;color:var(--gold);margin:6px 0}
 .ctr{text-align:center}
-.chest{width:150px;height:112px;position:relative;margin:16px auto 6px;cursor:pointer}
-.chest .base{position:absolute;bottom:0;left:0;right:0;height:64%;background:linear-gradient(#8a4b22,#5a2d12);border-radius:8px;box-shadow:inset 0 0 0 4px #d9a93c}
-.chest .lid{position:absolute;top:0;left:0;right:0;height:42%;background:linear-gradient(#b0662e,#7a3e18);border-radius:44px 44px 6px 6px;box-shadow:inset 0 0 0 4px #d9a93c;transition:transform .45s cubic-bezier(.3,1.6,.5,1);transform-origin:20% 100%;z-index:2}
-.chest .lock{position:absolute;left:50%;top:34%;width:22px;height:26px;margin-left:-11px;background:#f2c14e;border-radius:4px;z-index:3;transition:opacity .2s}
-.chest .glow{position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,var(--gc) 0%,transparent 62%);opacity:0;transition:opacity .5s}
-.chest:not(.open){animation:bob 1.6s ease-in-out infinite}
+.cx{display:block;width:100%;height:auto;overflow:visible}
+.cx .lid{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-origin:16px 48px}
+.cx .lock{transition:opacity .25s}.cx .spk{fill:#fff;animation:spk 1.8s ease-in-out infinite;transform-origin:60px 50px}
+@keyframes spk{50%{opacity:.15;transform:scale(.9)}}
 @keyframes bob{50%{transform:translateY(-6px)}}
-.chest.shake{animation:shk .5s}
 @keyframes shk{20%{transform:rotate(-7deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(4deg)}}
-.chest.open .lid{transform:translateY(-26px) rotate(-24deg)}.chest.open .lock{opacity:0}.chest.open .glow{opacity:.95}
+.cslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px;max-width:560px}
+.cslot{position:relative;display:grid;justify-items:center;gap:1px;padding:8px 6px 8px;border-radius:14px;background:linear-gradient(#18224a,#0d1430);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:12px;color:var(--mut);min-height:104px}
+.cslot .cx{width:64px}.cslot small{font-weight:700;color:var(--ink);font-size:12px}
+.cslot.empty{align-content:center;opacity:.55;border:2px dashed rgba(255,255,255,.14);background:none;box-shadow:none;font-size:11px;text-align:center}
+.cslot.run{box-shadow:inset 0 0 0 2px var(--jade)}.cslot.run .ctime{color:var(--jade);font-weight:700}
+.cslot.ready{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px rgba(242,193,78,.45)}.cslot.ready .cx{animation:bob 1.4s ease-in-out infinite}.cslot.ready b{color:var(--gold)}
+.cslot.t-or,.cslot.t-jade{background:linear-gradient(#2a2148,#120d2a)}
+#cmod{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,16,.82);overflow:auto}
+#cmod.hide{display:none}
+.cmbox{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:radial-gradient(circle at 50% 18%,#26346a,#0b1129 70%);border-radius:18px;padding:18px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.1)}
+.cmbox.t-or{background:radial-gradient(circle at 50% 18%,#5a2a24,#140b1e 70%)}.cmbox.t-jade{background:radial-gradient(circle at 50% 18%,#145a4c,#07161c 70%)}
+.cmbox h2{text-align:center;font:800 26px "Shippori Mincho B1",serif;margin:2px 0 4px}
+.cmx{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px}
+.cbig{position:relative;width:170px;margin:14px auto 4px}
+.cbig .cx{position:relative;z-index:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.cbig.ready{cursor:pointer}.cbig.ready:not(.open) .cx{animation:bob 1.4s ease-in-out infinite}
+.cbig.shake .cx{animation:shk .55s}
+.cbig.open .lid{transform:translate(-2px,-8px) rotate(-14deg)}
+.cx .cin{opacity:0;transition:opacity .4s}.cbig.open .cin{opacity:.95;filter:blur(2px)}.cbig.open .lock{opacity:0}
+.rays{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;opacity:.35;background:repeating-conic-gradient(rgba(255,230,150,.55) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spin 9s linear infinite;transition:opacity .4s}
+.cbig.open .rays{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cmtimer{text-align:center;font-size:16px;margin:10px 0 2px}.cmtimer b{color:var(--jade);font-size:20px}
+.cmrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.cmrow button{background:#1f2c5c;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px}.cmrow button i{font-style:normal;color:var(--gold);margin-left:4px}
+.cmrow .go{margin-top:0;background:var(--red)}.cmrow .go.gem{background:#7b3fe0;box-shadow:0 6px 20px rgba(123,63,224,.35)}
+.cmrow button:disabled{opacity:.45}
+.lnk{color:var(--jade);text-decoration:underline;font:inherit;background:none;padding:0}
+.cmloot{margin-top:6px}.cmloot h3{text-align:center}
+.wonchest{display:flex;gap:14px;align-items:center;margin:16px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(20,28,58,.85);max-width:520px}
+.wonchest .cx{width:96px;flex:none;animation:bob 1.6s ease-in-out infinite}.wonchest h3{margin:0 0 4px}.wonchest .go{margin-top:8px}
+.pk.hg{box-shadow:inset 0 0 0 2px var(--gold);font-size:26px}.pk.hg b{font-size:17px}.pk.hg .cmrow{margin-top:2px}
 .it.pop{animation:pop .45s backwards}
 @keyframes pop{from{opacity:0;transform:scale(.6) translateY(16px)}}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
@@ -342,3 +370,4 @@ body.touch .chip{font-size:12px;padding:3px 8px}
 .acard.lk{opacity:.55}.acard.lk .aimg{filter:grayscale(.8)}.acard .aimg svg{width:22px;height:22px;stroke:#fff}.acard .grow{flex:1}.acard small{display:block;color:var(--mut)}
 .acard button{padding:8px 12px;border-radius:8px;background:#1f6fb8;font-weight:700;min-height:40px}
 .go:disabled{opacity:.45;filter:grayscale(.6)}
+.pk.hg .cmrow button{font-size:14px;display:inline-flex;align-items:center;gap:5px;padding:8px 12px}.pk.hg .cmrow svg{width:16px;height:16px;flex:none}

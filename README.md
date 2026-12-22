@@ -25,7 +25,7 @@ Combats en temps réel, 3 classes et 9 spécialisations, mode coopération contr
 
 - 3 classes (Guerrier, Mage, Archer), niveaux 1 à 50, spécialisations au niveau 30, arbre des classes
 - Arène PvP de 2 minutes, coopération en 5 vagues de niveau croissant avec boss et tableau des dégâts, tutoriel interactif
-- Équipement en 5 raretés, coffres de fin de combat, marché en or
+- Équipement en 5 raretés, coffres de fin de combat (bois, argent, or, jade) à ouverture différée avec 4 emplacements et sabliers, marché en or
 - Boutique cosmétique (tenues, effets de sorts, auras), passe de saison gratuit et premium
 - Récompense quotidienne, quêtes du jour, récompenses de palier
 - Pubs récompensées (prêtes pour CrazyGames et Poki), statistiques de jeu
