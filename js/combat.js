@@ -509,8 +509,9 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   h.rig.rotation.y=e.whirl>0?h.rig.rotation.y+dt*26:0;
   h.rig.rotation.x=e.stun>0?Math.sin(clock*20)*.06:0;
   h.rig.position.y=Math.abs(sw)*.07*amt;
+  if(h.drag)dragonPose(e,h,dt);   // Dragon de lave (js/boss.js)
   // ennemi à moitié caché (buisson, invisibilité) : il luit en violet pour qu'on le repère quand même de près
-  const sh=e._semi&&player&&e.team!==player.team,em=e.flash>0?1:e.slow>0?.45:e.stun>0?.3:sh?.45+.25*Math.sin(clock*7):0,ec=e.flash>0?0xffffff:e.slow>0?0x4fb8ff:sh?0xb070ff:0xffd060;
+  const sh=e._semi&&player&&e.team!==player.team,em=(e.flash>0?1:e.slow>0?.45:e.stun>0?.3:sh?.45+.25*Math.sin(clock*7):0)*(h.drag?.35:1),ec=e.flash>0?0xffffff:e.slow>0?0x4fb8ff:sh?0xb070ff:0xffd060;
   for(const m of h.mats)if(m.emissive){m.emissive.setHex(ec);m.emissiveIntensity=em;}   // certaines matières (or poli, plumes) ne s'allument pas : on les saute
   if(h.orb)h.orb.scale.setScalar(1+Math.sin(clock*6)*.12);
   h.root.visible=!(e.ghost>0&&Math.floor(clock*16)%2);

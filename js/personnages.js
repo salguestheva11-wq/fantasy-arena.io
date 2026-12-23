@@ -651,7 +651,7 @@ function dressSkin(H,id,P){const S=SKINS[id],{rig}=H,bas=c=>new THREE.MeshBasicM
 const MON={imp:{n:'Squelette',hp:70,speed:6,dmg:9,range:1.6,cd:1.1,scale:.8,col:0x6a2a8a},
   brute:{n:'Squelette guerrier',hp:180,speed:4.3,dmg:17,range:2,cd:1.6,scale:1.25,col:0x8a3a2a},
   boss:{n:'Roi squelette',hp:1300,speed:4,dmg:24,range:2.6,cd:1.5,scale:2.1,col:0x3a1a4a}};
-function makeMonster(kind){const M=MON[kind],root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
+function makeMonster(kind){if(MON[kind]&&MON[kind].dragon&&typeof makeDragon==='function')return makeDragon(kind);const M=MON[kind],root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
   const mk=(c,o)=>{const m=std(c,o);mats.push(m);return m;};
   const body=mk(M.col,{roughness:.55}),belly=mk(0xc98a6a),horn=mk(0xe8dcc0,{roughness:.4}),dark=mk(0x1c1420),eye=new THREE.MeshBasicMaterial({color:isBossKind(kind)?0xff3a2a:0xffe14a});
   const legs=[],arms=[];
