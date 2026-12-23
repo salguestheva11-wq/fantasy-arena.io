@@ -171,7 +171,7 @@ $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'||ev.target.i
 $('#infob').addEventListener('click',()=>$('#info').classList.toggle('hide'));
 selCls(chosen);wallet();
 save.diff=save.diff||1;save.matches=save.matches||0;
-function clearEnts(){if(typeof gfxReset==='function')gfxReset();document.body.classList.remove('ended');$('#lvlup').classList.add('hide');netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);freeObj(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;tuto=null;bannerT=0;
+function clearEnts(){if(typeof gfxReset==='function')gfxReset();document.body.classList.remove('ended');$('#lvlup').classList.add('hide');netStop();healsReset(false);clearTimeout(pvpEndT);pvpEndT=0;for(const e of ents){scene.remove(e.h.root);freeObj(e.h.root);e.lbl.remove();}ents=[];for(const p of projs)scene.remove(p.m);projs.length=0;setLock(null);coop=null;bossFight=null;if(typeof bossBar==='function')bossBar(false);tuto=null;bannerT=0;
   document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
 function setupHud(m){const C=player.C;
   for(const s of['atk','s1','s2']){$('#b-'+s+' svg').innerHTML=ICON[C[s].icon];}
@@ -214,7 +214,7 @@ function exitTrial(){const t=trial;$('#tuto').classList.remove('mini');clearEnts
 function trainTick(dt){if(ents.filter(e=>e.monster&&!e.summon&&!e.dead).length>=3)return;trainT-=dt;if(trainT>0)return;trainT=2.5;
   const e=makeEnt('monstre','Squelette',false,0,'mon','imp');e.atkM=.35;const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*11,0,Math.sin(a)*11));ents.push(e);
   e.lbl.querySelector('b').textContent='Squelette';burst(e.pos,0x9a4aff,18,5,1,.8,.6);}
-function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():m==='boss'?bossArena():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   const tr=m==='train'&&trial,pc=tr?trial.c:chosen,pr=tr?{lvl:trial.sp?Math.max(SPEC_L,save.prog[pc].lvl):Math.max(10,save.prog[pc].lvl),spec:trial.sp}:save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
   const sk=tr?null:cosOf(save.cos.skin);player=makeEnt(pc,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,tr?{tier:tierOf(pr.lvl,pr.spec),spec:pr.spec}:myLook(chosen));applyStats(player,pr.lvl,pr.spec,tr?null:bonus());if(!tr)applyCos(player);ents=[player];
   if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
@@ -224,6 +224,7 @@ function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?
     ents.forEach((e,i)=>{spawn(e,i);e.lives=LIVES;e.out=false;});}
   else if(m==='coop'){for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
     ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,3)));coop={wave:0,cleared:0,pause:2.5,queue:[],spawnT:0};banner('Prépare-toi : les monstres arrivent !',2.5);}
+  else if(m==='boss')bossSetup(pr,others);
   else if(m==='train'){for(const x of[-3.2,3.2]){const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=d.hp=2000;ents.push(d);place(d,new V3(x,0,-3));}
     place(player,new V3(0,0,5));trainT=1.5;}
   else{const d=makeEnt('guerrier','Mannequin',false,0x8a7a5a,'dummy');d.dummy=true;d.maxHp=600;ents.push(d);place(player,new V3(0,0,6));place(d,new V3(0,0,-3));tuto={i:0,c:0,dist:0,done:false};}
@@ -231,7 +232,7 @@ function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?
   ents.forEach(e=>e.ghost=0);healsReset(m!=='tuto');
   setupHud(m);
   matchT=MATCH;  state='play';if(m==='tuto')showTuto();if(m==='train'){const sp=trial.sp?specOf(trial.c,trial.sp):null;showTuto(`Entraînement : ${sp?sp.n:CLASSES[trial.c].name}`);$('#tuto').classList.remove('mini');$('#tuto').insertAdjacentHTML('beforeend','<small>Essaie l\'attaque, les 2 compétences et l\'esquive</small>');setTimeout(()=>{if(mode==='train')$('#tuto').classList.add('mini');},4000);}score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
-let matchStart=0,lastGold=0,lastXp=0,lastPr=null,lastLv=1;
+let bossRes=null,matchStart=0,lastGold=0,lastXp=0,lastPr=null,lastLv=1;
 function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')return;state='end';atkHeld=false;
   const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck,troGain=null;
   const row=(pos,name,sub,right,me,out)=>{const li=document.createElement('li');li.className=(me?'me':'')+(out?' out':'');
@@ -247,6 +248,10 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
     const tieMe=tie&&rankCmp(player,rk[0])===0;endHead(tieMe?'tie':win?'win':'lose',tieMe?'Match nul au sommet':win?(ents.filter(e=>!e.out&&!e.summon).length===1?'Dernier survivant de l\'arène':'Tu domines l\'arène'):`${rk[0].name} l'emporte`);
     rk.forEach((e,i)=>row(i+1,e.name,sb(e),kl(e.kills)+hearts(e.lives,e.out),e.isPlayer,e.out));
     const place=rk.indexOf(player);troGain=CARTES.troDelta('pvp',place,save.tro);gold=40+player.kills*20+[80,40,20,10][place];xp=100+player.kills*40+[150,80,40,20][place]+(win?100:0);n=win?2:1;luck=1+player.kills*.15+(win?.5:0);if(win)qEv('win');}
+  else if(mode==='boss'){win=!!coopWin;const B=bossFight.B,bi=B.i,R=bossEnd(win);endHead(win?'win':'lose',win?`${B.n} est vaincu${B.f?'e':''}`:`${B.n} l'emporte`);
+    const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;
+    hs.forEach((e,i)=>row(i+1,e.name,`${sb(e)} · ${Math.round(e.dmgDone/tot*100)} % des dégâts`,`<span class="kills dmgc">${svg(ICO.sword)}${fmtDmg(e.dmgDone)}</span>`,e.isPlayer));
+    gold=win?80+bi*30:30+bi*10;xp=win?150+bi*50:70+bi*15;n=win?(bi>=4?3:2):1;luck=win?1.35+bi*.1:1+bi*.05;bossRes=R;}
   else{const w=coop.cleared;win=!!coopWin;endHead(win?'win':'lose',win?`Les ${WAVES} vagues sont repoussées`:`La horde l'emporte à la vague ${coop.wave}`);
     const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;   // classement aux dégâts infligés
     hs.forEach((e,i)=>row(i+1,e.name,`${sb(e)} · ${Math.round(e.dmgDone/tot*100)} % des dégâts`,`<span class="kills dmgc">${svg(ICO.sword)}${fmtDmg(e.dmgDone)}</span>`+kl(e.kills,ICO.skull),e.isPlayer));
@@ -264,6 +269,7 @@ const mapA=CARTES.mapFor(save.troBest);
   const lv=pr.lvl>before,t0=tierOf(before,pr.spec),t1=tierOf(pr.lvl,pr.spec);if(t1>t0)renderPortraits();
   let h=`<h3 class="eh">Récompenses</h3><div class="rchips"><span class="rchip xp"><b>XP</b>+${xp}</span><span class="rchip">${svg(ICO.coin)}+${gold}</span>${troGain!=null?`<span class="rchip${troGain<0?' neg':''}">${svg(ICO.trophy)}${troGain>0?'+':''}${troGain}</span>`:''}${ptGain>0?`<button class="rchip" data-open2="pass">${svg(ICO.crown)}Palier ${passTier()}</button>`:''}</div>
     <div class="lvline"><span>${esc(player.C.name)}</span><b>niv. ${before}${lv?` → ${pr.lvl}`:''}</b>${lv?'<em>Niveau supérieur !</em>':''}</div>${xpBar(pr)}`;
+  if(mode==='boss'&&bossRes&&bossRes.first)h+=`<div class="notice bfirst">${svg(ICO.trophy,'mini')} Première victoire contre ce boss : <span class="cur gold">+${bossRes.gold}</span> <span class="cur cry">+${bossRes.cry}</span>${bossRes.next?`<br>Boss suivant débloqué : <b>${bossRes.next.n}</b>`:'<br>Tous les boss sont vaincus !'}</div>`;
   if(pr.lvl>=SPEC_L&&!pr.spec)h+=`<div class="notice espec">Niveau ${SPEC_L} : choisis ta spécialisation ! <button class="go sm" data-open2="cls">Choisir</button></div>`;
   /* coffre gagné : rangé dans un emplacement du camp, il s'ouvre après un délai (js/coffres.js) */
   h+=`<div class="wonchest t-${CTYPE[ct].k}">${chestSvg(ct)}<div><p class="chname">${CH.n} gagné !</p>`
@@ -273,7 +279,7 @@ const mapA=CARTES.mapFor(save.troBest);
     +`<button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button>`;
   $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
   document.body.classList.remove('chestwait');
-  $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
+  $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':mode==='boss'?(bossRes&&bossRes.next?'Boss suivant':'Réessayer'):'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
 /* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
 function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
 /* Fenêtre « Niveau supérieur » : nouveau niveau, nouveau rang, récompenses de palier et spécialisation. */
@@ -314,7 +320,7 @@ $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChes
         if(pr.lvl>lv0){toast('Niveau supérieur !');renderPortraits();}}
       persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or et XP doublés !';sfx('coin');}else if(Portal.kind){ad.remove();toast('Publicité indisponible pour le moment');}else{ad.disabled=false;}});}});
 $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
-$('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));
+$('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));$('#boss').addEventListener('click',()=>bossPick());
 /* Tant que le coffre n'est pas ouvert, les boutons Revanche / Équipement / Retour au camp le montrent au lieu de partir. */
 document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#chest');if(!c||c.dataset.o||!ev.target.closest('button'))return;
   ev.stopImmediatePropagation();ev.preventDefault();c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');

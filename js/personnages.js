@@ -653,7 +653,7 @@ const MON={imp:{n:'Squelette',hp:70,speed:6,dmg:9,range:1.6,cd:1.1,scale:.8,col:
   boss:{n:'Roi squelette',hp:1300,speed:4,dmg:24,range:2.6,cd:1.5,scale:2.1,col:0x3a1a4a}};
 function makeMonster(kind){const M=MON[kind],root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
   const mk=(c,o)=>{const m=std(c,o);mats.push(m);return m;};
-  const body=mk(M.col,{roughness:.55}),belly=mk(0xc98a6a),horn=mk(0xe8dcc0,{roughness:.4}),dark=mk(0x1c1420),eye=new THREE.MeshBasicMaterial({color:kind==='boss'?0xff3a2a:0xffe14a});
+  const body=mk(M.col,{roughness:.55}),belly=mk(0xc98a6a),horn=mk(0xe8dcc0,{roughness:.4}),dark=mk(0x1c1420),eye=new THREE.MeshBasicMaterial({color:isBossKind(kind)?0xff3a2a:0xffe14a});
   const legs=[],arms=[];
   for(const s of[-1,1]){const p=new THREE.Group();p.position.set(.24*s,.62,0);add(G.cyl(.13,.1,.58),body,0,-.29,0,p);const f=add(G.sph(.13),dark,0,-.58,.06,p);f.scale.set(1,.6,1.4);rig.add(p);legs.push(p);}
   const b=add(G.sph(.56,18,14),body,0,1.08,0,rig);b.scale.set(1,.9,.92);
@@ -663,7 +663,7 @@ function makeMonster(kind){const M=MON[kind],root=new THREE.Group(),rig=new THRE
   add(new THREE.BoxGeometry(.32,.05,.05),dark,0,.98,.52,rig);
   for(const s of[-1,1]){const p=new THREE.Group();p.position.set(.56*s,1.2,0);add(G.cyl(.1,.08,.6),body,0,-.3,0,p);
     for(const c of[-1,0,1]){const cl=add(new THREE.ConeGeometry(.04,.2,5),horn,c*.06,-.68,.05,p);cl.rotation.x=Math.PI;}rig.add(p);arms.push(p);}
-  if(kind==='boss'){add(new THREE.TorusGeometry(.32,.06,6,16),mk(0xd9a93c,{metalness:.8,roughness:.3}),0,1.72,0,rig).rotation.x=Math.PI/2;}
+  if(isBossKind(kind)){add(new THREE.TorusGeometry(.32,.06,6,16),mk(0xd9a93c,{metalness:.8,roughness:.3}),0,1.72,0,rig).rotation.x=Math.PI/2;}
   const blob=add(blobGeo,blobMat,0,.02,0,root);blob.rotation.x=-Math.PI/2;
   const fr=add(footGeo,addMat(0xff5a4a),0,.04,0,root);fr.material.opacity=.7;fr.rotation.x=-Math.PI/2;
   root.scale.setScalar(M.scale);const H={root,rig,legs,arms,mats,orb:null,kind};if(MON_MODEL[kind])useMonModel(H);return H;}
@@ -704,7 +704,8 @@ function attachMon(H,M){const V=MON_MODEL[H.kind];if(H.dead0)return;mergeSkel(M,
      Aux vagues 6 à 10 il y a jusqu'à 20 squelettes à l'écran : c'est là que la carte graphique saturait. */
   const lite=m=>LOWGFX&&m.isMeshStandardMaterial?new THREE.MeshLambertMaterial({map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,skinning:m.skinning,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side,color:m.color.clone().multiplyScalar(.82)}):m.clone();   // un peu plus sombre : Lambert rend plus clair
   obj.traverse(o=>{if(o.isMesh){o.material=lite(o.material);H.mats.push(o.material);o.frustumCulled=false;
-    if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes,skinning:true});}}});   // yeux rouges du Roi squelette
+    if(V.eyes&&/Eyes/.test(o.name)){o.material=new THREE.MeshBasicMaterial({color:V.eyes,skinning:true});}
+    else if(V.tint&&o.material.color)o.material.color.multiply(new THREE.Color(V.tint));}});   // couleur propre à chaque boss du mode Boss   // yeux rouges du Roi squelette
   H.rig.visible=false;H.root.add(obj);H.model=obj;
   const arm=()=>{for(const [side,bone] of [['r','handslotr'],['l','handslotl']]){const n=V[side],b=obj.getObjectByName(bone);if(!n||!b||!WEAP.g[n])continue;
       const w=new THREE.Mesh(WEAP.g[n].geometry,lite(WEAP.g[n].material));H.mats.push(w.material);w.frustumCulled=false;b.add(w);}};

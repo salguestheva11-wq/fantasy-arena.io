@@ -38,7 +38,8 @@ const PASS = { tiers: 30, per: 350, price: 950 };
 /* Plafonds de gain, volontairement larges pour ne jamais pénaliser un joueur honnête. */
 const GOLD_PER_MIN = 400;       // une partie de 3 min rapporte au plus environ 850 or (pub comprise)
 const XP_PER_MIN = 400;         // une partie de 3 min rapporte au plus environ 1 000 XP
-const CRY_PER_DAY = 120;        // série de 7 jours et paliers du passe (hors achats)
+const CRY_PER_DAY = 120;
+const BOSS_IDS = ['temple', 'bambou', 'volcan', 'neige', 'desert', 'tombes', 'celeste'];   // ordre des boss du mode Boss (js/boss.js)        // série de 7 jours et paliers du passe (hors achats)
 const ITEMS_PER_MIN = 2;
 const RARE_ITEM_EVERY_MIN = 10;  // légendaires et mythiques : rares par nature
 const BURST_MIN = 2;            // marge accordée à chaque envoi
@@ -109,6 +110,14 @@ function checkSave(next, prev, minutes, opts = {}) {
   s.troad = [...new Set(Array.isArray(s.troad) ? s.troad : [])].filter((t) => CARTES.ROAD.some((r) => r.t === t && !r.map && t <= s.troBest));
   let roadGold = 0, roadCry = 0, roadItems = 0;
   for (const t of s.troad) if (!roadBefore.has(t)) { const r = CARTES.ROAD.find((x) => x.t === t); roadGold += r.gold || 0; roadCry += r.cry || 0; if (r.item != null) roadItems++; }
+  /* Mode Boss : première victoire contre chaque boss = 150 + 100×i or et 10 + 5×i cristaux (i = rang du boss, voir js/boss.js).
+     Une victoire demande au moins une minute de combat : pas plus de nouveaux boss vaincus que de minutes écoulées. */
+  const beatBefore = new Set(p.boss && Array.isArray(p.boss.beat) ? p.boss.beat : []);
+  const beatNext = [...new Set(s.boss && Array.isArray(s.boss.beat) ? s.boss.beat : [])].filter((id) => BOSS_IDS.includes(id));
+  let newBeats = beatNext.filter((id) => !beatBefore.has(id));
+  if (newBeats.length > Math.max(1, Math.floor(m))) { newBeats = newBeats.slice(0, Math.max(1, Math.floor(m))); fixes.push('boss corrigés'); }
+  s.boss = { beat: [...beatBefore].filter((id) => BOSS_IDS.includes(id)).concat(newBeats) };
+  for (const id of newBeats) { const i = BOSS_IDS.indexOf(id); roadGold += 150 + i * 100; roadCry += 10 + i * 5; }
 
   /* 2. Objets : structure et statistiques possibles */
   if (!Array.isArray(s.bag)) s.bag = [];

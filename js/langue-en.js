@@ -168,3 +168,12 @@ return {dict:d,pats,item};})();
  [/^(.+) acheté !$/,m=>`${C(m[1])} bought!`],
  [/^Tu en as : petit sablier ×(\d+), grand sablier ×(\d+)\.$/,m=>`You have: small hourglass ×${m[1]}, large hourglass ×${m[2]}.`],
  [/^(\d+)–(\d+) or · (\d+) objets?( dont 1 légendaire garanti)?$/,m=>`${m[1]}–${m[2]} gold · ${m[3]} item${m[3]>1?'s':''}${m[4]?' incl. 1 guaranteed legendary':''}`]);})();
+/* Mode Boss */
+(()=>{const E=window.FA_EN,d=E.dict,C=s=>d[s]||s;Object.assign(d,{
+'Boss':'Boss','1 par arène':'1 per arena','Boss des arènes':'Arena bosses','Vaincu':'Defeated','À affronter':'Next fight','Verrouillé':'Locked',
+'Affronte le boss de chaque arène avec tes deux alliés. Chaque victoire débloque le boss suivant.':'Fight the boss of each arena with your two allies. Each victory unlocks the next boss.',
+'Gardien des lanternes':'Lantern Guardian','Spectre des bambous':'Bamboo Wraith','Roi de lave':'Lava King','Reine du givre':'Frost Queen','Pharaon des sables':'Sand Pharaoh',
+'Seigneur des âmes':'Lord of Souls','Empereur céleste':'Celestial Emperor','Serviteur':'Servant','Boss suivant':'Next boss','Réessayer':'Try again',
+'Boss # / #':'Boss # / #','Première victoire contre ce boss :':'First victory against this boss:','Boss suivant débloqué :':'Next boss unlocked:','Tous les boss sont vaincus !':'All bosses defeated!',
+});E.pats.push(
+ [/^(.+) vous attend !$/,m=>`${C(m[1])} awaits you!`],[/^(.+) est enragée? !$/,m=>`${C(m[1])} is enraged!`],[/^(.+) est vaincue?$/,m=>`${C(m[1])} is defeated`]);})();

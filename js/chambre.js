@@ -238,7 +238,7 @@ function roomAct(a){audioOn();sfx('click');ROOM.keys={};
   else if(a==='train'){startTrial(chosen,save.prog[chosen].spec||null);trial.room=true;}
   else if(a.startsWith('cls:')){selCls(a.slice(4));renderCards();}}
 function roomModes(){roomRescueQ();const m=id=>{const b=$('#'+id);return b&&!b.classList.contains('hide')?`<button class="mode ${b.className.replace('mode','').trim()}" data-rm="${id}">${b.innerHTML}</button>`:'';};
-  $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Arène</h2><div class="modes">${m('play')}${m('coop')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
+  $('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Arène</h2><div class="modes">${m('play')}${m('coop')}${m('boss')}${m('online')}</div><button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}
 function roomPC(){roomRescueQ();$('#sheet').innerHTML=`<div class="dbox rmodes"><h2>Ordinateur</h2>
     <div class="rpc"><button data-rx="market" style="--c:#4fd88a">${svg(ICO.coin)}<b>Marché</b></button><button data-rx="skins" style="--c:#b979ff">${svg(ICO.shirt)}<b>Skins</b></button></div>
     <button class="go alt" id="shx">Fermer</button></div>`;$('#sheet').classList.remove('hide');}

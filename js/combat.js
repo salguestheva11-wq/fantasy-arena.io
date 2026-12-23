@@ -205,7 +205,7 @@ let ents=[],player=null,state='menu',mode='pvp',chosen='guerrier',matchT=MATCH,l
 const labels=$('#labels');
 function makeEnt(cls,name,isPlayer,cloth,team,kind,trimC,look){const mon=cls==='monstre';
   const h=mon?monFromPool(kind):makeHero(cls,cloth,isPlayer?0x4fd1ff:team==='hero'?0x5fe08a:0xff5a4a,trimC,look);scene.add(h.root);
-  const lbl=document.createElement('div');lbl.className='lbl'+(isPlayer?' me':team==='hero'?' ally':'')+(mon?' mon':'')+(kind==='boss'?' boss':'');lbl.innerHTML='<b></b><i><s></s></i>';lbl.style.display='none';lbl.querySelector('b').textContent=name;labels.appendChild(lbl);
+  const lbl=document.createElement('div');lbl.className='lbl'+(isPlayer?' me':team==='hero'?' ally':'')+(mon?' mon':'')+(isBossKind(kind)?' boss':'');lbl.innerHTML='<b></b><i><s></s></i>';lbl.style.display='none';lbl.querySelector('b').textContent=name;labels.appendChild(lbl);
   const C=mon?{name:MON[kind].n,hp:MON[kind].hp,en:1,enName:'',speed:MON[kind].speed,dodge:99,atk:{cd:MON[kind].cd},s1:{cd:99},s2:{cd:99}}:CLASSES[cls];
   return {cls,C,name,isPlayer,team:team||name,monster:mon,kind,rad:mon?.45*MON[kind].scale:.475,h,maxHp:C.hp,atkM:1,defM:1,spdM:1,mod:makeMod(cls,null),lvl:1,spec:null,pos:new V3(),vel:new V3(),kb:new V3(),mv:new V3(),aim:new V3(),face:0,hp:C.hp,en:C.en,
     cd:{atk:0,s1:0,s2:0,dodge:0},stun:0,slow:0,inv:0,ghost:0,flash:0,dash:null,whirl:0,animT:0,animD:1,animType:'',
@@ -244,12 +244,12 @@ function hit(src,t,dmg,o={}){
   if(src&&src.isPlayer){sfx('hit');if(t.dummy)tutoEv('hit');}
   if(t.hp<=0)die(t,src);}
 function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}if(src&&src.summon)src=src.owner;   // les éliminations d'un serviteur comptent pour son maître
-  t.hp=0;t.dead=true;t.respawn=t.monster?1.2:mode==='coop'?6:2;if(!t.monster)t.deaths++;t.dash=null;
+  t.hp=0;t.dead=true;t.respawn=t.monster?1.2:(mode==='coop'||mode==='boss')?6:2;if(!t.monster)t.deaths++;t.dash=null;
   if(mode==='pvp'&&!t.monster){t.lives=Math.max(0,(t.lives??LIVES)-1);if(!t.lives){t.out=true;t.outAt=clock;t.respawn=1e9;feed(`${t.name} est éliminé !`);if(t.isPlayer)banner('Tu es éliminé',2);}}
-  burst(t.pos,t.isPlayer?0x4fd1ff:t.monster?0xb050ff:0xff5a4a,t.kind==='boss'?90:40,8,1.2,.8,.8);sfx('death',t);
+  burst(t.pos,t.isPlayer?0x4fd1ff:t.monster?0xb050ff:0xff5a4a,isBossKind(t.kind)?90:40,8,1.2,.8,.8);sfx('death',t);
   if(src&&src!==t&&!t.summon){src.kills++;if(src.cls==='necro'&&(!t.monster||Math.random()<.34))raiseSkel(src,t.pos);
     if(src.isPlayer){sfx('kill');hitstop=Math.max(hitstop,.06);vib(40);qEv(t.monster?'mkill':'kill');}
-    if(!t.monster)feed(`${src.name} a éliminé ${t.name}`);else if(t.kind==='boss')feed(`${src.name} a vaincu le ${t.name} !`);
+    if(!t.monster)feed(`${src.name} a éliminé ${t.name}`);else if(isBossKind(t.kind))feed(`${src.name} a vaincu le ${t.name} !`);
   }
   if(mode==='pvp')pvpCheck();
   if(locked===t)setLock(null);}
@@ -329,6 +329,7 @@ function thinkMon(e,dt){const M=MON[e.kind],a=e.ai;e.mv.set(0,0,0);
         for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(e.pos,o.pos)<4.6)hit(e,o,M.dmg*1.3,{kb:away(e,o),kbF:3});}
       else{anim(e,'slash',.25);slashFx(e,dir,0xff5a4a);sfx('swing',e);if(!t.dead&&d<M.range*M.scale*.7+1.3)hit(e,t,M.dmg,{kb:dir,kbF:.8});}}
     return;}
+  if(M.boss&&bossAI(e,M,t,d,dir,dt))return;   // boss du mode Boss : attaques spéciales (js/boss.js)
   if(e.kind==='boss'){e.slam=(e.slam===undefined?4:e.slam)-dt;
     if(e.slam<=0&&d<6){e.slam=6;e.wind=.9;e.windBig=true;anim(e,'nova',.9);const r=add(new THREE.CircleGeometry(4.6,40),addMat(0xff3a2a),e.pos.x,.05,e.pos.z);r.rotation.x=-Math.PI/2;
       fx.push({m:r,t:0,dur:.9,upd:k=>{r.scale.setScalar(.2+k*.8);r.material.opacity=.15+k*.3;}});return;}}
@@ -468,7 +469,7 @@ const lerpA=(a,b,t)=>{let d=((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI;return a+d*t;};
 function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   if(e.net){if(!netEnt(e,dt))return;}else{
   if(e.dead){h.rig.rotation.x=Math.max(-Math.PI/2,h.rig.rotation.x-dt*6);e.respawn-=dt;e.lbl.style.display='none';
-    if(e.respawn<=0&&state==='play'){if(e.monster)e.gone=true;else if(mode==='coop')place(e,new V3(rnd(3),0,rnd(3)));else spawn(e);}return;}
+    if(e.respawn<=0&&state==='play'){if(e.monster)e.gone=true;else if(mode==='coop'||mode==='boss')place(e,new V3(rnd(3),0,rnd(3)+(mode==='boss'?7:0)));else spawn(e);}return;}
   for(const k in e.cd)e.cd[k]=Math.max(0,e.cd[k]-dt);
   e.stun-=dt;e.slow-=dt;e.inv-=dt;e.ghost-=dt;e.flash-=dt;e.whirl-=dt;e.animT-=dt;e.invis-=dt;e.reveal-=dt;e.parry-=dt;
   if(e.poison){const P=e.poison;P.t-=dt;P.acc+=dt;if(P.acc>=.5){P.acc=0;hit(P.src,e,Math.max(1,Math.round(P.dps*.5)),{dot:true});}if(P.t<=0)e.poison=null;}
@@ -555,14 +556,14 @@ function updFx(dt){
 function hud(){if(!player)return;const e=player;
     for(const s of['atk','s1','s2','dodge']){const b=$('#b-'+s),sk=skOf(e,s);b.style.setProperty('--p',e.cd[s]/sk.cd);
     const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';}
-  const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+  const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:mode==='boss'?`Boss ${bossSel+1} / ${BOSSES.length}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
   $('#banner').textContent=e.out?'Éliminé : plus de vies':e.dead?`Réapparition dans ${Math.ceil(e.respawn)}`:bannerT>0?bannerMsg:'';}
 const monLeft=()=>ents.filter(e=>e.monster&&!e.summon&&!e.dead).length+(coop?coop.queue.length:0);
 function banner(t,d){bannerMsg=t;bannerT=d;}
 const heroesByDmg=()=>ents.filter(e=>e.team==='hero'&&!e.summon).sort((a,b)=>b.dmgDone-a.dmgDone);
 const fmtDmg=n=>n>=10000?(n/1000).toFixed(1).replace('.',',')+' k':String(Math.round(n));
 function score(){const el=$('#score');el.textContent='';
-  if(mode==='coop'){const rows=[['Monstres',monLeft()]];for(const h of heroesByDmg())rows.push([h.isPlayer?'Toi':h.name,fmtDmg(h.dmgDone),h.isPlayer]);   // dégâts de chaque héros, en direct
+  if(mode==='coop'||mode==='boss'){const rows=mode==='boss'?[]:[['Monstres',monLeft()]];for(const h of heroesByDmg())rows.push([h.isPlayer?'Toi':h.name,fmtDmg(h.dmgDone),h.isPlayer]);   // dégâts de chaque héros, en direct
     for(const [t,v,me] of rows){const c=document.createElement('span');c.className='chip'+(me?' me':'');c.textContent=t;const b=document.createElement('b');b.textContent=v;c.appendChild(b);el.appendChild(c);}return;}
   ents.filter(o=>!o.summon).sort(rankCmp).forEach(o=>{const c=document.createElement('span');c.className='chip'+(o.isPlayer?' me':'')+(o.out?' out':'');c.textContent=o.name;
     if(o.lives!=null){const h=document.createElement('i');h.className='lives';h.textContent=o.out?'✖':'♥'.repeat(o.lives);c.appendChild(h);}
@@ -595,7 +596,7 @@ function edgeTick(){let n=0;
       if(!back&&Math.abs(x)<.96&&Math.abs(y)<.96)continue;                 // déjà visible à l'écran
       list.push([flat(e.pos,player.pos),x,y,e]);}
     list.sort((a,b)=>a[0]-b[0]);
-    for(const [d,x,y,e] of list.slice(0,mode==='coop'?5:6)){
+    for(const [d,x,y,e] of list.slice(0,(mode==='coop'||mode==='boss')?5:6)){
       let a=EDGE[n];if(!a){a=document.createElement('div');a.className='edgear';a.innerHTML='<i></i>';labels.appendChild(a);EDGE[n]=a;}n++;
       const m=touch?40:32,hw=W/2-m,hh=H/2-m,px=x*W/2,py=-y*H/2,k=Math.min(hw/Math.max(Math.abs(px),1e-3),hh/Math.max(Math.abs(py),1e-3));
       const s=d<14?1.15:d<24?.95:.75;                                         // plus grosse quand l'ennemi est proche
@@ -659,11 +660,12 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     for(const e of ents)updEnt(e,dt);if(mode!=='online')separate();updProj(dt);if(net)netFrame(dt);
     if(ents.some(e=>e.gone)){for(const e of ents)if(e.gone){scene.remove(e.h.root);freeObj(e.h.root);e.lbl.remove();if(locked===e)setLock(null);}ents=ents.filter(e=>!e.gone);}
     healsTick(dt);zoneTick(dt);visTick();
+    if(mode==='boss'&&state==='play')bossTick(dt);
     if(mode==='coop'&&state==='play')coopTick(dt);
     if(mode==='train'&&state==='play')trainTick(dt);
     if(mode==='tuto'&&tuto&&!tuto.done&&TSTEPS[tuto.i].k==='move'){tuto.dist+=player.vel.length()*dt;if(tuto.dist>6)tutoEv('move');}
     bannerT-=dt;
-    const sig=mode==='coop'?`${coop.wave}|${monLeft()}|`+heroesByDmg().map(h=>h.name+fmtDmg(h.dmgDone)).join():ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
+    const sig=(mode==='coop'||mode==='boss')?`${coop?coop.wave:'b'}|${monLeft()}|`+heroesByDmg().map(h=>h.name+fmtDmg(h.dmgDone)).join():ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}
   else if(state==='end'){for(const e of ents)updEnt(e,dt*.25);}
   updFx(dt);
   if(locked){lockRing.position.set(locked.pos.x,.08,locked.pos.z);lockRing.rotation.y+=dt*1.6;const sc=(locked.monster?MON[locked.kind].scale:1)*(1+Math.sin(clock*6)*.06);lockRing.scale.setScalar(sc);$('#thp').style.width=(locked.hp/locked.maxHp*100)+'%';}
