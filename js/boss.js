@@ -64,7 +64,8 @@ function bossSetup(pr,others){const B=BOSSES[bossSel];
   for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
   ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,7)));
   const pl=save.prog[chosen].lvl,e=makeEnt('monstre',B.n,false,0,'mon',B.k);
-  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.015));   // les héros gagnent déjà en force avec le niveaue.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.rad)e.rad=B.rad;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
+  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.015));   /* les héros gagnent déjà en force avec le niveau */
+  e.hp=e.maxHp;e.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.rad)e.rad=B.rad;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
   bossFight={B,e,spT:3,spI:0,rage:false,t:0};
   bossBar(true);banner(`${B.n} vous attend !`,2.5);sfx('roar');}
 function bossBar(on){let el=$('#bossbar');if(!el){el=document.createElement('div');el.id='bossbar';el.innerHTML='<b></b><div class="bb"><i></i></div>';document.body.appendChild(el);}
