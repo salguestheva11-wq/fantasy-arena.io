@@ -125,48 +125,10 @@ function bossBolt(e,d,V){const mat=boltMats[V.col]||(boltMats[V.col]=new THREE.M
    Dessiné en formes simples (pas de modèle 3D) : corps, cou, tête à mâchoire mobile, cornes, ailes, queue en 6 anneaux, 4 pattes.
    Attaques : souffle de feu en cône (brûle tant qu'on reste dedans), envol puis atterrissage fracassant, pluie de boules de feu. */
 const BREATH={r:7.5,a:.5},LEAP_R=4.6;
-function makeDragon(kind){const M=MON[kind],root=new THREE.Group(),rig=new THREE.Group();root.add(rig);const mats=[];
-  const mk=(c,o)=>{const m=std(c,o);m.color.convertSRGBToLinear();mats.push(m);return m;};   // couleurs en sRGB, comme le reste de l'affichage
-  const scale=mk(0x8a1a10,{roughness:.5}),dark=mk(0x4a0e0a,{roughness:.6}),belly=mk(0xe8a43a,{roughness:.6}),horn=mk(0x2a1a14,{roughness:.35}),
-    wingM=mk(0xd2481e,{roughness:.8,side:THREE.DoubleSide}),eye=new THREE.MeshBasicMaterial({color:0xffd040}),fire=new THREE.MeshBasicMaterial({color:0xff9a2a});wingM.color.setHex(0xc03a18).convertSRGBToLinear();
-  const sph=(r,m,x,y,z,sx,sy,sz,p=rig)=>{const o=add(G.sph(r,16,12),m,x,y,z,p);o.scale.set(sx,sy,sz);return o;};
-  // corps, ventre et crête dorsale
-  sph(.7,scale,0,1.15,0,.86,.74,1.45);sph(.6,belly,0,1.0,.14,.78,.6,1.22);
-  for(let i=0;i<6;i++){const z=.75-i*.32,c=add(new THREE.ConeGeometry(.09,.32-i*.02,6),horn,0,1.72-Math.abs(i-1.5)*.05,z,rig);c.rotation.x=-.35;}
-  // cou et tête
-  const neck=new THREE.Group();neck.position.set(0,1.4,.8);neck.rotation.x=.7;rig.add(neck);
-  add(G.cyl(.22,.32,1,10),scale,0,.45,0,neck);for(let i=0;i<3;i++){const c=add(new THREE.ConeGeometry(.06,.2,5),horn,0,.25+i*.28,-.22,neck);c.rotation.x=-.9;}
-  const head=new THREE.Group();head.position.set(0,.98,0);head.rotation.x=-.7;neck.add(head);
-  sph(.3,scale,0,0,0,1,.85,1.15,head);const snout=add(new THREE.BoxGeometry(.28,.17,.46),scale,0,-.05,.36,head);snout.rotation.x=.08;
-  for(const s of[-1,1]){add(G.sph(.055,8,6),eye,.17*s,.1,.18,head);add(G.sph(.03,6,4),fire,.08*s,0,.65,head);   // yeux et naseaux incandescents
-    const h1=add(new THREE.ConeGeometry(.07,.5,7),horn,.17*s,.22,-.12,head);h1.rotation.set(-1.1,0,-.35*s);
-    const h2=add(new THREE.ConeGeometry(.04,.26,6),horn,.27*s,.05,-.05,head);h2.rotation.set(-1.3,0,-.9*s);}
-  const jaw=new THREE.Group();jaw.position.set(0,-.12,.05);head.add(jaw);add(new THREE.BoxGeometry(.3,.09,.5),dark,0,-.03,.3,jaw);
-  for(const s of[-1,1])for(let i=0;i<3;i++){const t=add(new THREE.ConeGeometry(.025,.08,4),belly,.11*s,.04,.18+i*.15,jaw);}
-  const glow=add(G.sph(.12,8,6),fire,0,-.04,.4,head);glow.visible=false;   // braise dans la gueule pendant le souffle
-  // pattes : arrière (legs, pour la marche) et avant (arms)
-  const leg=(x,y,z,big)=>{const p=new THREE.Group();p.position.set(x,y,z);rig.add(p);sph(big?.26:.2,scale,0,-.2,0,1,1.5,1,p);
-    add(G.cyl(.12,.09,.5,8),dark,0,-.6,.04,p);const f=sph(.15,dark,0,-.85,.12,1.1,.5,1.5,p);
-    for(const c of[-1,0,1]){const cl=add(new THREE.ConeGeometry(.035,.14,5),horn,c*.07,-.88,.33,p);cl.rotation.x=Math.PI/2;}return p;};
-  const legs=[leg(-.48,.95,-.55,1),leg(.48,.95,-.55,1)],arms=[leg(-.44,.95,.6),leg(.44,.95,.6)];
-  // ailes : os du bras et 3 doigts, membrane tendue entre eux (même forme, retournée pour l'aile gauche)
-  const wg=new THREE.BufferGeometry(),P=[[0,0,0],[1.9,.5,-.15],[1.55,-.25,-.75],[1.05,-.45,-1.05],[.45,-.3,-.9]],v=[];
-  for(let i=1;i<P.length-1;i++)v.push(...P[0],...P[i],...P[i+1]);wg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));wg.computeVertexNormals();
-  const wings=[];for(const s of[-1,1]){const w=new THREE.Group();w.position.set(.42*s,1.62,.25);w.scale.x=s;rig.add(w);
-    add(wg,wingM,0,0,0,w);for(let i=1;i<P.length-1;i++){const [x,y,z]=P[i],L=Math.hypot(x,y,z),b=add(G.cyl(.035,.05,L,5),dark,x/2,y/2,z/2,w);
-      b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,y,z).normalize());}
-    add(new THREE.ConeGeometry(.05,.22,5),horn,P[1][0],P[1][1]+.08,P[1][2],w);wings.push(w);}
-  // queue : 6 anneaux de plus en plus fins, chacun accroché au précédent, et une pointe en fer de lance
-  const tail=[];let par=rig;for(let i=0;i<6;i++){const g=new THREE.Group();g.position.set(0,i?0:1.05,i?-.38:-.95);par.add(g);
-    sph(.26-i*.035,scale,0,0,-.2,1,.85,1.4,g);if(i<5){const c=add(new THREE.ConeGeometry(.05,.18,5),horn,0,.2-i*.025,-.2,g);c.rotation.x=-.4;}tail.push(g);par=g;}
-  const tip=add(new THREE.ConeGeometry(.16,.34,4),horn,0,0,-.35,par);tip.rotation.x=-Math.PI/2;tip.scale.set(1,1,.35);
-  const blob=add(blobGeo,blobMat,0,.02,0,root);blob.rotation.x=-Math.PI/2;blob.scale.setScalar(2.4);
-  const fr=add(footGeo,addMat(0xff5a4a),0,.04,0,root);fr.material.opacity=.7;fr.rotation.x=-Math.PI/2;fr.scale.setScalar(2.2);
-  root.scale.setScalar(M.scale);
-  return {root,rig,legs,arms,mats,orb:null,kind,mouth:head,drag:{neck,head,jaw,glow,wings,tail}};}
-BEAST.dragon={make:makeDragon,pose:dragonPose};
+// modèle du dragon : js/betes.js (BEAST.dragon), animé par dragonPose ci-dessous
 /* pose propre à chaque créature, appelée par combat.js après la pose commune ; bond ou envol : hauteur selon la créature */
 function beastPose(e,h,dt){const P=BEAST[h.bst];if(P&&P.pose)P.pose(e,h,dt);
+  if(h.glows){const r=bossFight&&bossFight.e===e&&bossFight.rage,k=(1+Math.sin(clock*3)*.25)*(r?1.7:1);for(const m of h.glows)m.emissiveIntensity=m.userData.ei*k;}   // détails lumineux qui pulsent, plus vifs quand le boss est enragé
   if(e.leap)h.rig.position.y=Math.sin(Math.min(1,e.leap.t/e.leap.dur)*Math.PI)*e.leap.h;}
 function makeBeast(kind){const H=BEAST[MON[kind].beast].make(kind);H.bst=MON[kind].beast;return H;}
 /* animation propre au dragon, après la pose commune (combat.js) : ailes, queue, cou, mâchoire, envol */
