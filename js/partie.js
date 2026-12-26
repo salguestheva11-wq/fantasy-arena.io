@@ -251,7 +251,7 @@ function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')retur
   else if(mode==='boss'){win=!!coopWin;const B=bossFight.B,bi=B.i,R=bossEnd(win);endHead(win?'win':'lose',win?`${B.n} est vaincu${B.f?'e':''}`:`${B.n} l'emporte`);
     const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;
     hs.forEach((e,i)=>row(i+1,e.name,`${sb(e)} · ${Math.round(e.dmgDone/tot*100)} % des dégâts`,`<span class="kills dmgc">${svg(ICO.sword)}${fmtDmg(e.dmgDone)}</span>`,e.isPlayer));
-    gold=win?80+bi*30:30+bi*10;xp=win?150+bi*50:70+bi*15;n=win?(bi>=4?3:2):1;luck=win?1.35+bi*.1:1+bi*.05;bossRes=R;}
+    {const W=bossReward(bi,win);gold=W.gold;xp=W.xp;n=W.n;luck=W.luck;}bossRes=R;}   // récompenses proportionnelles au rang du boss (boss.js)
   else{const w=coop.cleared;win=!!coopWin;endHead(win?'win':'lose',win?`Les ${WAVES} vagues sont repoussées`:`La horde l'emporte à la vague ${coop.wave}`);
     const hs=heroesByDmg(),tot=hs.reduce((s,e)=>s+e.dmgDone,0)||1;   // classement aux dégâts infligés
     hs.forEach((e,i)=>row(i+1,e.name,`${sb(e)} · ${Math.round(e.dmgDone/tot*100)} % des dégâts`,`<span class="kills dmgc">${svg(ICO.sword)}${fmtDmg(e.dmgDone)}</span>`+kl(e.kills,ICO.skull),e.isPlayer));

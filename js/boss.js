@@ -13,26 +13,32 @@
 const BEAST={};   // créatures dessinées en formes simples : dragon (ci-dessous), les autres dans js/betes.js
 const BOSSES=[
   {id:'temple', n:'Golem des lanternes',beast:'golem',aura:0xff9a3a,
-   hp:2200,dmg:22,speed:3.6,scale:1.25,cd:1.6,range:2.8,rad:1.3,sp:['slam','charge','volley'],spCd:5.2,slam:{r:5,col:0xffa040},volley:{n:8,ring:1,col:0xffb040,dmg:14,sp:10}},
+   hp:1800,dmg:18,speed:3.6,scale:1.25,cd:1.6,range:2.8,rad:1.3,sp:['slam','charge','volley'],spCd:5.6,slam:{r:5,col:0xffa040},volley:{n:8,ring:1,col:0xffb040,dmg:14,sp:10}},
   {id:'bambou', n:'Panda colosse',beast:'panda',aura:0x5fd86a,
-   hp:2600,dmg:20,speed:4.4,scale:1.25,cd:1.2,range:2.6,rad:1.2,sp:['charge','volley','slam'],spCd:4.8,slam:{r:4.6,col:0x7de05a},volley:{n:5,fan:.9,col:0x7de05a,dmg:15,sp:15}},
+   hp:2600,dmg:21,speed:4.3,scale:1.25,cd:1.2,range:2.6,rad:1.2,sp:['charge','volley','slam'],spCd:5.1,slam:{r:4.6,col:0x7de05a},volley:{n:5,fan:.9,col:0x7de05a,dmg:15,sp:15}},
   {id:'volcan', n:'Dragon de lave',beast:'dragon',aura:0xff4a1a,
-   hp:3400,dmg:26,speed:3.6,scale:1.45,cd:1.6,range:2.4,rad:1.5,sp:['breath','volley','leap'],spCd:4.6,volley:{n:10,ring:1,col:0xff7a2a,dmg:16,sp:11},
+   hp:3500,dmg:24,speed:3.8,scale:1.45,cd:1.6,range:2.4,rad:1.5,sp:['breath','volley','leap'],spCd:4.7,volley:{n:10,ring:1,col:0xff7a2a,dmg:16,sp:11},
    breath:{col:[0xff7a1a,0xffd04a],tele:0xff5a1a},leap:{h:4.2,r:4.6,col:0xff5a1a}},
   {id:'neige',  n:'Grizzli des glaces',beast:'grizzli',aura:0x7fd8ff,
-   hp:3500,dmg:24,speed:4.4,scale:1.35,cd:1.4,range:2.6,rad:1.3,sp:['slam','leap','volley'],spCd:4.6,slam:{r:5,col:0x9fe8ff,slow:2.2},
+   hp:4500,dmg:27,speed:4.5,scale:1.35,cd:1.4,range:2.6,rad:1.3,sp:['slam','leap','volley'],spCd:4.3,slam:{r:5,col:0x9fe8ff,slow:2.2},
    leap:{h:1.8,r:4,col:0x9fe8ff,slow:1.5},volley:{n:7,fan:1.1,col:0xaef0ff,dmg:15,sp:14,slow:1.6}},
   {id:'desert', n:'Scorpion des sables',beast:'scorpion',aura:0xffb040,
-   hp:4000,dmg:24,speed:4.8,scale:1.3,cd:1.3,range:2.8,rad:1.5,sp:['charge','volley','slam'],spCd:4.6,slam:{r:4.6,col:0xffc060},
+   hp:5700,dmg:30,speed:4.9,scale:1.3,cd:1.3,range:2.8,rad:1.5,sp:['charge','volley','slam'],spCd:4.0,slam:{r:4.6,col:0xffc060},
    volley:{n:6,fan:1.2,col:0x9dff4a,dmg:12,sp:14,poison:{dps:8,t:3}}},
   {id:'tombes', n:'Spectre des tombes',beast:'spectre',aura:0x9a4aff,
-   hp:4600,dmg:24,speed:4.2,scale:1.3,cd:1.5,range:2.8,rad:1.2,sp:['summon','slam','volley'],spCd:4.6,slam:{r:5,col:0x5dff9a},volley:{n:12,ring:1,col:0x5dff9a,dmg:16,sp:10}},
+   hp:7000,dmg:33,speed:4.4,scale:1.3,cd:1.5,range:2.8,rad:1.2,sp:['summon','slam','volley'],spCd:3.7,slam:{r:5,col:0x5dff9a},volley:{n:12,ring:1,col:0x5dff9a,dmg:16,sp:10}},
   {id:'celeste',n:'Phénix céleste',beast:'phenix',aura:0xffd76a,
-   hp:5400,dmg:26,speed:4.8,scale:1.35,cd:1.3,range:2.7,rad:1.4,sp:['leap','breath','volley'],spCd:4.2,
+   hp:8500,dmg:37,speed:5.0,scale:1.35,cd:1.3,range:2.7,rad:1.4,sp:['leap','breath','volley'],spCd:3.4,
    leap:{h:5,r:5,col:0xffd76a},breath:{col:[0xfff0a0,0xffb040],tele:0xffd76a},volley:{n:12,ring:1,col:0xfff0a0,dmg:18,sp:12}}];
 /* chaque boss devient un type de monstre (stats dans MON ; apparence : BEAST[beast]) */
 BOSSES.forEach((B,i)=>{const k='B_'+B.id;B.k=k;B.i=i;
   MON[k]={n:B.n,hp:B.hp,speed:B.speed,dmg:B.dmg,range:B.range,cd:B.cd,scale:B.scale,col:B.aura,boss:true,beast:B.beast};});
+/* rang de difficulté : chaque boss est plus fort que le précédent, et ses récompenses grandissent dans la même proportion
+   (×1 pour le premier, ×4 pour le dernier). Utilisé par bossEnd, l'écran de fin (partie.js), la liste des boss et le serveur (anticheat.js). */
+const bossMul=i=>1+i*.5;
+function bossReward(i,win){const m=bossMul(i);
+  return win?{gold:Math.round(80*m),xp:Math.round(150*m),n:i>=4?3:2,luck:1.25+i*.12,fGold:Math.round(150*m),fCry:Math.round(10*m)}
+            :{gold:Math.round(25*m),xp:Math.round(60*m),n:1,luck:1,fGold:0,fCry:0};}
 const isBossKind=k=>k==='boss'||!!(MON[k]&&MON[k].boss);
 
 if(!save.boss||typeof save.boss!=='object')save.boss={beat:[]};if(!Array.isArray(save.boss.beat))save.boss.beat=[];
@@ -45,7 +51,9 @@ function bossPick(){const fst=BOSSES.findIndex(B=>!save.boss.beat.includes(B.id)
   $('#sheet').innerHTML=`<div class="dbox bpick"><h2>Boss des arènes</h2><p class="sum">Affronte le boss de chaque arène avec tes deux alliés. Chaque victoire débloque le boss suivant.</p><div class="blist">`
     +BOSSES.map((B,i)=>{const beat=save.boss.beat.includes(B.id),open=bossOpen(i),M=CARTES.MAPS[B.id];
       return `<button class="bcard${beat?' beat':''}${open?'':' lk'}${i===fst?' next':''}" data-bs="${i}" ${open?'':'disabled'} style="--bc:${hex(B.aura)}">`
-        +`<span class="bico">${svg(open?ICO.skull:ICO.lock)}</span><span class="grow"><b>${B.n}</b><small>${M?M.n:''}</small></span>`
+        +`<span class="bico">${svg(open?ICO.skull:ICO.lock)}</span><span class="grow"><b>${B.n}</b><small>${M?M.n:''}</small>`
+        +`<span class="bdif" title="Difficulté">${'★'.repeat(i+1)}<i>${'★'.repeat(BOSSES.length-1-i)}</i></span>`
+        +`<span class="brew">${(R=>`<span class="cur gold">+${R.gold}</span> par victoire${beat?'':` · 1<sup>re</sup> fois <span class="cur gold">+${R.fGold}</span> <span class="cur cry">+${R.fCry}</span>`}`)(bossReward(i,true))}</span></span>`
         +`<span class="bst">${beat?`${svg(ICO.check,'mini')} Vaincu`:open?(i===fst?'À affronter':''):'Verrouillé'}</span></button>`;}).join('')
     +`</div><button class="go alt" id="shx">Fermer</button></div>`;
   $('#sheet').classList.remove('hide');}
@@ -56,7 +64,7 @@ function bossSetup(pr,others){const B=BOSSES[bossSel];
   for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
   ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,7)));
   const pl=save.prog[chosen].lvl,e=makeEnt('monstre',B.n,false,0,'mon',B.k);
-  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.03));e.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.rad)e.rad=B.rad;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
+  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.015));   // les héros gagnent déjà en force avec le niveaue.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.rad)e.rad=B.rad;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
   bossFight={B,e,spT:3,spI:0,rage:false,t:0};
   bossBar(true);banner(`${B.n} vous attend !`,2.5);sfx('roar');}
 function bossBar(on){let el=$('#bossbar');if(!el){el=document.createElement('div');el.id='bossbar';el.innerHTML='<b></b><div class="bb"><i></i></div>';document.body.appendChild(el);}
@@ -110,7 +118,7 @@ function teleLine(e,dir,len,col,dur){const m=add(new THREE.PlaneGeometry(1.6,len
   fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.1+k*.35;}});}
 const boltGeo=new THREE.SphereGeometry(.22,10,8),boltMats={};
 function bossBolt(e,d,V){const mat=boltMats[V.col]||(boltMats[V.col]=new THREE.MeshBasicMaterial({color:V.col}));const m=add(boltGeo,mat,e.pos.x+d.x*1.2,1.2,e.pos.z+d.z*1.2);
-  projs.push({m,d,sp:V.sp,left:18,owner:e,dmg:V.dmg,slow:V.slow,poison:V.poison,hitS:new Set(),col:V.col,trail:.6});}
+  projs.push({m,d,sp:V.sp,left:18,owner:e,dmg:Math.round(V.dmg*(bossFight?bossFight.B.dmg/22:1)),slow:V.slow,poison:V.poison,hitS:new Set(),col:V.col,trail:.6});}
 
 /* ---------- Dragon de lave (Cratère du volcan) ----------
    Dessiné en formes simples (pas de modèle 3D) : corps, cou, tête à mâchoire mobile, cornes, ailes, queue en 6 anneaux, 4 pattes.
@@ -188,6 +196,6 @@ function teleCone(e,dir,r,a,col,dur){const m=add(new THREE.CircleGeometry(r,32,M
 
 /* ---------- fin de partie : récompenses (appelée par endGame) ---------- */
 function bossEnd(win){const B=bossFight.B,first=win&&!save.boss.beat.includes(B.id);
-  if(first){save.boss.beat.push(B.id);save.gold+=150+B.i*100;save.cry+=10+B.i*5;track('boss_first',{id:B.id});}
+  const W=bossReward(B.i,true);if(first){save.boss.beat.push(B.id);save.gold+=W.fGold;save.cry+=W.fCry;track('boss_first',{id:B.id});}
   if(win&&B.i+1<BOSSES.length)bossSel=B.i+1;bossBar(false);bossFight=null;
-  return {first,gold:150+B.i*100,cry:10+B.i*5,next:win&&B.i+1<BOSSES.length?BOSSES[B.i+1]:null};}
+  return {first,gold:W.fGold,cry:W.fCry,next:win&&B.i+1<BOSSES.length?BOSSES[B.i+1]:null};}

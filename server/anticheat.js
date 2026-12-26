@@ -110,14 +110,14 @@ function checkSave(next, prev, minutes, opts = {}) {
   s.troad = [...new Set(Array.isArray(s.troad) ? s.troad : [])].filter((t) => CARTES.ROAD.some((r) => r.t === t && !r.map && t <= s.troBest));
   let roadGold = 0, roadCry = 0, roadItems = 0;
   for (const t of s.troad) if (!roadBefore.has(t)) { const r = CARTES.ROAD.find((x) => x.t === t); roadGold += r.gold || 0; roadCry += r.cry || 0; if (r.item != null) roadItems++; }
-  /* Mode Boss : première victoire contre chaque boss = 150 + 100×i or et 10 + 5×i cristaux (i = rang du boss, voir js/boss.js).
+  /* Mode Boss : première victoire contre chaque boss = 150×(1 + i/2) or et 10×(1 + i/2) cristaux (i = rang du boss, voir js/boss.js).
      Une victoire demande au moins une minute de combat : pas plus de nouveaux boss vaincus que de minutes écoulées. */
   const beatBefore = new Set(p.boss && Array.isArray(p.boss.beat) ? p.boss.beat : []);
   const beatNext = [...new Set(s.boss && Array.isArray(s.boss.beat) ? s.boss.beat : [])].filter((id) => BOSS_IDS.includes(id));
   let newBeats = beatNext.filter((id) => !beatBefore.has(id));
   if (newBeats.length > Math.max(1, Math.floor(m))) { newBeats = newBeats.slice(0, Math.max(1, Math.floor(m))); fixes.push('boss corrigés'); }
   s.boss = { beat: [...beatBefore].filter((id) => BOSS_IDS.includes(id)).concat(newBeats) };
-  for (const id of newBeats) { const i = BOSS_IDS.indexOf(id); roadGold += 150 + i * 100; roadCry += 10 + i * 5; }
+  for (const id of newBeats) { const i = BOSS_IDS.indexOf(id); roadGold += Math.round(150 * (1 + i * .5)); roadCry += Math.round(10 * (1 + i * .5)); }
 
   /* 2. Objets : structure et statistiques possibles */
   if (!Array.isArray(s.bag)) s.bag = [];
