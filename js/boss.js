@@ -1,32 +1,38 @@
 /* Fantasy Arena.io · Mode Boss : un boss par arène
    Toi et deux alliés affrontez le boss de chaque arène, dans l'ordre des arènes : vaincre un boss débloque le suivant.
-   Chaque boss a son apparence (squelette, armes, couleur, yeux, aura) et ses attaques spéciales :
+   Chaque boss est une créature de son arène (golem, panda, dragon, grizzli, scorpion, spectre, phénix) avec ses attaques spéciales :
      slam   : onde de choc autour de lui (annoncée par un cercle au sol)
      charge : fonce en ligne droite sur sa cible (annoncée par une flèche au sol)
      volley : salve de projectiles en éventail ou en cercle
      summon : invoque des serviteurs squelettes
+     breath : souffle en cône qui suit lentement la cible
+     leap   : bond ou envol, puis atterrissage en onde de choc sur le cercle annoncé
    Sous la moitié de sa vie, le boss est enragé : attaques spéciales plus fréquentes.
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
+const BEAST={};   // créatures dessinées en formes simples : dragon (ci-dessous), les autres dans js/betes.js
 const BOSSES=[
-  {id:'temple', n:'Gardien des lanternes',m:'skel_warrior',r:'Skeleton_Axe',l:'Skeleton_Shield_Small_A',tint:0xffc890,eyes:0xffb040,aura:0xff8a3a,
-   hp:2200,dmg:20,speed:4.2,scale:2,cd:1.5,range:2.4,sp:['slam','charge'],spCd:5.5},
-  {id:'bambou', n:'Spectre des bambous',m:'skel_minion',r:'Skeleton_Blade',l:'Skeleton_Blade',tint:0xa8ffb0,eyes:0x7dffa0,aura:0x3dff7a,
-   hp:2500,dmg:18,speed:5.4,scale:2,cd:1.1,range:2.2,sp:['charge','volley'],spCd:5,volley:{n:5,fan:.9,col:0x7dffa0,dmg:14,sp:15}},
-  {id:'volcan', n:'Dragon de lave',dragon:1,tint:0,eyes:0xffd040,aura:0xff4a1a,
-   hp:3400,dmg:26,speed:3.6,scale:1.45,cd:1.6,range:2.4,sp:['breath','volley','leap'],spCd:4.6,volley:{n:10,ring:1,col:0xff7a2a,dmg:16,sp:11}},
-  {id:'neige',  n:'Reine du givre',f:1,m:'skel_mage',r:'Skeleton_Staff',tint:0xbfe8ff,eyes:0x9fe8ff,aura:0x7fd8ff,
-   hp:3500,dmg:20,speed:4.3,scale:2.1,cd:1.4,range:2.5,sp:['volley','slam'],spCd:4.6,slam:{r:5,col:0x9fe8ff,slow:2.2},volley:{n:7,fan:1.1,col:0xaef0ff,dmg:15,sp:14,slow:1.6}},
-  {id:'desert', n:'Pharaon des sables',m:'skel_mage',r:'Skeleton_Staff',tint:0xffe0a0,eyes:0xffc040,aura:0xffb040,
-   hp:4000,dmg:22,speed:4,scale:2.2,cd:1.5,range:2.5,sp:['summon','volley'],spCd:5,volley:{n:8,fan:1.4,col:0xffd04a,dmg:16,sp:13}},
-  {id:'tombes', n:'Seigneur des âmes',m:'skel_mage',r:'Skeleton_Staff',tint:0xd0b0ff,eyes:0x5dffa0,aura:0x9a4aff,
-   hp:4600,dmg:24,speed:4.1,scale:2.3,cd:1.5,range:2.6,sp:['summon','slam','volley'],spCd:4.6,slam:{r:5,col:0x5dffa0},volley:{n:12,ring:1,col:0x5dffa0,dmg:16,sp:10}},
-  {id:'celeste',n:'Empereur céleste',m:'skel_warrior',r:'Skeleton_Blade',l:'Skeleton_Shield_Small_A',tint:0xfff4d0,eyes:0xffffff,aura:0xffd76a,
-   hp:5400,dmg:26,speed:4.6,scale:2.4,cd:1.3,range:2.7,sp:['charge','slam','volley'],spCd:4.2,slam:{r:5.6,col:0xffd76a},volley:{n:9,fan:1.6,col:0xfff0a0,dmg:18,sp:15}}];
-/* chaque boss devient un type de monstre (stats dans MON, apparence dans MON_MODEL) */
+  {id:'temple', n:'Golem des lanternes',beast:'golem',aura:0xff9a3a,
+   hp:2200,dmg:22,speed:3.6,scale:1.25,cd:1.6,range:2.8,rad:1.3,sp:['slam','charge','volley'],spCd:5.2,slam:{r:5,col:0xffa040},volley:{n:8,ring:1,col:0xffb040,dmg:14,sp:10}},
+  {id:'bambou', n:'Panda colosse',beast:'panda',aura:0x5fd86a,
+   hp:2600,dmg:20,speed:4.4,scale:1.25,cd:1.2,range:2.6,rad:1.2,sp:['charge','volley','slam'],spCd:4.8,slam:{r:4.6,col:0x7de05a},volley:{n:5,fan:.9,col:0x7de05a,dmg:15,sp:15}},
+  {id:'volcan', n:'Dragon de lave',beast:'dragon',aura:0xff4a1a,
+   hp:3400,dmg:26,speed:3.6,scale:1.45,cd:1.6,range:2.4,rad:1.5,sp:['breath','volley','leap'],spCd:4.6,volley:{n:10,ring:1,col:0xff7a2a,dmg:16,sp:11},
+   breath:{col:[0xff7a1a,0xffd04a],tele:0xff5a1a},leap:{h:4.2,r:4.6,col:0xff5a1a}},
+  {id:'neige',  n:'Grizzli des glaces',beast:'grizzli',aura:0x7fd8ff,
+   hp:3500,dmg:24,speed:4.4,scale:1.35,cd:1.4,range:2.6,rad:1.3,sp:['slam','leap','volley'],spCd:4.6,slam:{r:5,col:0x9fe8ff,slow:2.2},
+   leap:{h:1.8,r:4,col:0x9fe8ff,slow:1.5},volley:{n:7,fan:1.1,col:0xaef0ff,dmg:15,sp:14,slow:1.6}},
+  {id:'desert', n:'Scorpion des sables',beast:'scorpion',aura:0xffb040,
+   hp:4000,dmg:24,speed:4.8,scale:1.3,cd:1.3,range:2.8,rad:1.5,sp:['charge','volley','slam'],spCd:4.6,slam:{r:4.6,col:0xffc060},
+   volley:{n:6,fan:1.2,col:0x9dff4a,dmg:12,sp:14,poison:{dps:8,t:3}}},
+  {id:'tombes', n:'Spectre des tombes',beast:'spectre',aura:0x9a4aff,
+   hp:4600,dmg:24,speed:4.2,scale:1.3,cd:1.5,range:2.8,rad:1.2,sp:['summon','slam','volley'],spCd:4.6,slam:{r:5,col:0x5dff9a},volley:{n:12,ring:1,col:0x5dff9a,dmg:16,sp:10}},
+  {id:'celeste',n:'Phénix céleste',beast:'phenix',aura:0xffd76a,
+   hp:5400,dmg:26,speed:4.8,scale:1.35,cd:1.3,range:2.7,rad:1.4,sp:['leap','breath','volley'],spCd:4.2,
+   leap:{h:5,r:5,col:0xffd76a},breath:{col:[0xfff0a0,0xffb040],tele:0xffd76a},volley:{n:12,ring:1,col:0xfff0a0,dmg:18,sp:12}}];
+/* chaque boss devient un type de monstre (stats dans MON ; apparence : BEAST[beast]) */
 BOSSES.forEach((B,i)=>{const k='B_'+B.id;B.k=k;B.i=i;
-  MON[k]={n:B.n,hp:B.hp,speed:B.speed,dmg:B.dmg,range:B.range,cd:B.cd,scale:B.scale,col:B.aura,boss:true,dragon:!!B.dragon};
-  if(!B.dragon)MON_MODEL[k]={m:B.m,r:B.r,l:B.l,tint:B.tint,eyes:B.eyes,aura:B.aura,clips:B.m==='skel_mage'?{slash:'2H_Melee_Attack_Chop',nova:'Spellcast_Summon'}:{slash:'1H_Melee_Attack_Chop',nova:'1H_Melee_Attack_Slice_Horizontal'}};});
+  MON[k]={n:B.n,hp:B.hp,speed:B.speed,dmg:B.dmg,range:B.range,cd:B.cd,scale:B.scale,col:B.aura,boss:true,beast:B.beast};});
 const isBossKind=k=>k==='boss'||!!(MON[k]&&MON[k].boss);
 
 if(!save.boss||typeof save.boss!=='object')save.boss={beat:[]};if(!Array.isArray(save.boss.beat))save.boss.beat=[];
@@ -50,7 +56,7 @@ function bossSetup(pr,others){const B=BOSSES[bossSel];
   for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
   ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,7)));
   const pl=save.prog[chosen].lvl,e=makeEnt('monstre',B.n,false,0,'mon',B.k);
-  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.03));e.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.dragon)e.rad=1.5;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
+  e.maxHp=Math.round(B.hp*(.7+.3*save.diff)*(1+(pl-1)*.03));e.atkM=save.diff*(1+(pl-1)*.012);e.lvl=(bossSel+1)*5;if(B.rad)e.rad=B.rad;place(e,new V3(0,0,-8));e.face=0;e.ghost=1.2;ents.push(e);
   bossFight={B,e,spT:3,spI:0,rage:false,t:0};
   bossBar(true);banner(`${B.n} vous attend !`,2.5);sfx('roar');}
 function bossBar(on){let el=$('#bossbar');if(!el){el=document.createElement('div');el.id='bossbar';el.innerHTML='<b></b><div class="bb"><i></i></div>';document.body.appendChild(el);}
@@ -81,16 +87,16 @@ function bossAI(e,M,t,d,dir,dt){const f=bossFight;if(!f||f.e!==e)return false;co
   else if(kind==='charge'){e.spWind=.75;anim(e,'nova',.75);teleLine(e,dir,10,B.aura,.75);}
   else if(kind==='volley'){e.spWind=.55;anim(e,'nova',.55);ringFx(e.pos,.3,2.2,(B.volley||{}).col||B.aura,.55);}
   else if(kind==='summon'){e.spWind=.8;anim(e,'nova',.8);ringFx(e.pos,.5,3.2,B.aura,.8);}
-  else if(kind==='breath'){e.spWind=.8;teleCone(e,dir,BREATH.r,BREATH.a,0xff5a1a,.8);sfx('roar');}
+  else if(kind==='breath'){e.spWind=.8;teleCone(e,dir,BREATH.r,BREATH.a,(B.breath||{}).tele||B.aura,.8);sfx('roar');}
   else if(kind==='leap'){e.spWind=.6;e.spDir=t.pos.clone();anim(e,'nova',.6);}
   e.face=Math.atan2(dir.x,dir.z);return true;}
 function bossFire(e,M,kind,dir){const B=bossFight.B;
   if(kind==='slam'){const S=B.slam||{r:4.8,col:0xff3a2a};ringFx(e.pos,.5,S.r+.2,S.col,.4);burst(e.pos,S.col,LOWGFX?16:34,8,.6,.8,.6);sfx('boom',e);if(player&&flat(e.pos,player.pos)<10)shake=.3;
     for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(e.pos,o.pos)<S.r+o.rad)hit(e,o,M.dmg*1.3,{kb:away(e,o),kbF:3,slow:S.slow});}
   else if(kind==='charge'){e.chg={t:.6,dir:dir.clone(),hit:new Set()};e.spdM=3.4;sfx('swing',e);}
-  else if(kind==='breath'){e.breath=1.5;e.brT=0;e.brDir=dir.clone();}
-  else if(kind==='leap'){const to=dir.clone();const r=Math.hypot(to.x,to.z);if(r>R-4)to.multiplyScalar((R-4)/r);
-    e.leap={t:0,dur:1.15,from:e.pos.clone(),to};tele(to,LEAP_R,0xff5a1a,1.15);sfx('swing',e);}
+  else if(kind==='breath'){e.breath=1.5;e.brT=0;e.brDir=dir.clone();e.brCol=(B.breath||{}).col||[B.aura,0xffffff];}
+  else if(kind==='leap'){const to=dir.clone();const r=Math.hypot(to.x,to.z);if(r>R-4)to.multiplyScalar((R-4)/r);const L=B.leap||{};
+    e.leap={t:0,dur:1.15,from:e.pos.clone(),to,h:L.h??3,r:L.r??LEAP_R,col:L.col??B.aura,slow:L.slow};tele(to,e.leap.r,e.leap.col,1.15);sfx('swing',e);}
   else if(kind==='volley'){const V=B.volley||{n:6,fan:1,col:B.aura,dmg:14,sp:13};sfx('swing',e);
     for(let i=0;i<V.n;i++){const a=V.ring?i/V.n*TAU:Math.atan2(dir.x,dir.z)+(V.n>1?(i/(V.n-1)-.5)*V.fan:0);bossBolt(e,new V3(Math.sin(a),0,Math.cos(a)),V);}}
   else if(kind==='summon'){const n=ents.filter(o=>o.monster&&!o.summon&&!o.dead&&o!==e).length;
@@ -104,7 +110,7 @@ function teleLine(e,dir,len,col,dur){const m=add(new THREE.PlaneGeometry(1.6,len
   fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.1+k*.35;}});}
 const boltGeo=new THREE.SphereGeometry(.22,10,8),boltMats={};
 function bossBolt(e,d,V){const mat=boltMats[V.col]||(boltMats[V.col]=new THREE.MeshBasicMaterial({color:V.col}));const m=add(boltGeo,mat,e.pos.x+d.x*1.2,1.2,e.pos.z+d.z*1.2);
-  projs.push({m,d,sp:V.sp,left:18,owner:e,dmg:V.dmg,slow:V.slow,hitS:new Set(),col:V.col,trail:.6});}
+  projs.push({m,d,sp:V.sp,left:18,owner:e,dmg:V.dmg,slow:V.slow,poison:V.poison,hitS:new Set(),col:V.col,trail:.6});}
 
 /* ---------- Dragon de lave (Cratère du volcan) ----------
    Dessiné en formes simples (pas de modèle 3D) : corps, cou, tête à mâchoire mobile, cornes, ailes, queue en 6 anneaux, 4 pattes.
@@ -148,7 +154,12 @@ function makeDragon(kind){const M=MON[kind],root=new THREE.Group(),rig=new THREE
   const blob=add(blobGeo,blobMat,0,.02,0,root);blob.rotation.x=-Math.PI/2;blob.scale.setScalar(2.4);
   const fr=add(footGeo,addMat(0xff5a4a),0,.04,0,root);fr.material.opacity=.7;fr.rotation.x=-Math.PI/2;fr.scale.setScalar(2.2);
   root.scale.setScalar(M.scale);
-  return {root,rig,legs,arms,mats,orb:null,kind,drag:{neck,head,jaw,glow,wings,tail}};}
+  return {root,rig,legs,arms,mats,orb:null,kind,mouth:head,drag:{neck,head,jaw,glow,wings,tail}};}
+BEAST.dragon={make:makeDragon,pose:dragonPose};
+/* pose propre à chaque créature, appelée par combat.js après la pose commune ; bond ou envol : hauteur selon la créature */
+function beastPose(e,h,dt){const P=BEAST[h.bst];if(P&&P.pose)P.pose(e,h,dt);
+  if(e.leap)h.rig.position.y=Math.sin(Math.min(1,e.leap.t/e.leap.dur)*Math.PI)*e.leap.h;}
+function makeBeast(kind){const H=BEAST[MON[kind].beast].make(kind);H.bst=MON[kind].beast;return H;}
 /* animation propre au dragon, après la pose commune (combat.js) : ailes, queue, cou, mâchoire, envol */
 function dragonPose(e,h,dt){const D=h.drag,t=clock,fly=e.leap?Math.sin(Math.min(1,e.leap.t/e.leap.dur)*Math.PI):0,br=e.breath>0||(e.spWind>0&&e.spKind==='breath');
   const flap=fly?Math.sin(t*14)*.7:Math.sin(t*2.6)*.18+(e.spWind>0&&e.spKind==='leap'?-.6:0);
@@ -157,21 +168,21 @@ function dragonPose(e,h,dt){const D=h.drag,t=clock,fly=e.leap?Math.sin(Math.min(
   D.neck.rotation.x=.7+(br?.35:Math.sin(t*1.8)*.05);D.head.rotation.x=-.7+(br?.15:0);
   D.jaw.rotation.x=br?.55:(e.animT>0&&e.animType==='slash'?.4*Math.sin((1-e.animT/e.animD)*Math.PI):.05);D.glow.visible=br;
   h.arms[0].rotation.x*=.4;h.arms[1].rotation.x*=.4;   // pattes avant : pas de grands moulinets comme un héros
-  h.rig.position.y=fly*4.2+(e.leap?0:h.rig.position.y);}
+}
 /* souffle de feu : le dragon tourne lentement vers sa cible, brûle tout ce qui est dans le cône */
 function dragonBreath(e,M,t,dt){e.breath-=dt;e.brT-=dt;e.mv.set(0,0,0);
   if(t){const want=Math.atan2(t.pos.x-e.pos.x,t.pos.z-e.pos.z),cur=Math.atan2(e.brDir.x,e.brDir.z),a=lerpA(cur,want,1-Math.exp(-1.6*dt));e.brDir.set(Math.sin(a),0,Math.cos(a));}
-  e.face=Math.atan2(e.brDir.x,e.brDir.z);const D=e.h.drag,mo=new V3();if(D)D.head.getWorldPosition(mo);else mo.set(e.pos.x,2.5,e.pos.z);
+  e.face=Math.atan2(e.brDir.x,e.brDir.z);const mo=new V3();if(e.h.mouth)e.h.mouth.getWorldPosition(mo);else mo.set(e.pos.x,2.5,e.pos.z);const bc=e.brCol||[0xff7a1a,0xffd04a];
   for(let i=0;i<(LOWGFX?2:5);i++){const s=7+Math.random()*5,sp=(Math.random()-.5)*BREATH.a*1.6,c=Math.cos(sp),n=Math.sin(sp),dx=e.brDir.x*c-e.brDir.z*n,dz=e.brDir.x*n+e.brDir.z*c;
-    spawnP(mo,Math.random()<.5?0xff7a1a:0xffd04a,new V3(dx*s,-mo.y/1.1+Math.random(),dz*s),.9,.9+Math.random()*.6);}
+    spawnP(mo,Math.random()<.5?bc[0]:bc[1],new V3(dx*s,-mo.y/1.1+Math.random(),dz*s),.9,.9+Math.random()*.6);}
   if(Math.random()<.3)sfx('swing',e);
   if(e.brT<=0){e.brT=.22;for(const o of ents){if(o.team===e.team||o.dead)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);
       if(d<BREATH.r+o.rad&&d>.01&&Math.acos(Math.max(-1,Math.min(1,(dx*e.brDir.x+dz*e.brDir.z)/d)))<BREATH.a)hit(e,o,M.dmg*.32,{dot:true});}}}
 /* envol : le dragon s'élève, plane jusqu'au cercle annoncé et retombe en onde de choc */
 function dragonLeap(e,M,dt){const L=e.leap;L.t+=dt;e.mv.set(0,0,0);const k=Math.min(1,L.t/L.dur),q=k*k*(3-2*k);
   e.pos.set(L.from.x+(L.to.x-L.from.x)*q,0,L.from.z+(L.to.z-L.from.z)*q);e.face=Math.atan2(L.to.x-L.from.x,L.to.z-L.from.z);e.ghost=k<.9?.1:0;
-  if(k>=1){e.leap=null;ringFx(e.pos,.5,LEAP_R+.3,0xff5a1a,.45);burst(e.pos,0xff6a2a,LOWGFX?20:44,9,.6,.9,.7);sfx('boom',e);if(player&&flat(e.pos,player.pos)<12)shake=.45;
-    for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(e.pos,o.pos)<LEAP_R+o.rad)hit(e,o,M.dmg*1.5,{kb:away(e,o),kbF:3.4,stun:.5});}}
+  if(k>=1){e.leap=null;ringFx(e.pos,.5,L.r+.3,L.col,.45);burst(e.pos,L.col,LOWGFX?20:44,9,.6,.9,.7);sfx('boom',e);if(player&&flat(e.pos,player.pos)<12)shake=.45;
+    for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(e.pos,o.pos)<L.r+o.rad)hit(e,o,M.dmg*1.5,{kb:away(e,o),kbF:3.4,stun:.5,slow:L.slow});}}
 function teleCone(e,dir,r,a,col,dur){const m=add(new THREE.CircleGeometry(r,32,Math.PI/2-a,a*2),addMat(col),e.pos.x,.06,e.pos.z);m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z)+Math.PI,0);
   fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.12+k*.33;}});}
 
