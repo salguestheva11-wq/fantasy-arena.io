@@ -25,7 +25,8 @@ function checkDaily(){const now=new Date(),today=dstr(now),y=new Date(now);y.set
   save.streak=save.day===dstr(y)?(save.streak||0)+1:1;save.day=today;genQuests();
   const d=((save.streak-1)%7)+1,g=50+d*25,cr=d===7?20:0;save.gold+=g;save.cry+=cr;persist();
   $('#daily').innerHTML=`<div class="dbox"><h2>Récompense du jour</h2><p class="sum">Jour ${d} / 7</p><div class="days">${[1,2,3,4,5,6,7].map(i=>`<div class="${i<d?'past':i===d?'now':''}"><span>J${i}</span><b>${50+i*25}</b>${i===7?'<em>+20 cristaux</em>':''}</div>`).join('')}</div><p class="bigtxt">+${g} or${cr?` et +${cr} cristaux`:''}</p><button class="go" id="dok">Récupérer</button></div>`;
-  $('#daily').classList.remove('hide');$('#dok').addEventListener('click',()=>{audioOn();sfx('coin');$('#daily').classList.add('hide');wallet();renderQuests();});}
+  if(introWanted())dailyLater=true;else $('#daily').classList.remove('hide');   // premier lancement : montrée au retour du premier combat
+  $('#dok').addEventListener('click',()=>{audioOn();sfx('coin');$('#daily').classList.add('hide');wallet();renderQuests();});}
 
 /* ---------- tutoriel ---------- */
 const TSTEPS=[
@@ -38,7 +39,19 @@ const TSTEPS=[
 function showTuto(msg){const el=$('#tuto');document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));
   if(msg){el.innerHTML=`<b>${esc(msg)}</b>`;return;}const st=TSTEPS[tuto.i];
   el.innerHTML=`<span>Étape ${tuto.i+1} sur ${TSTEPS.length}</span><b>${esc(st.t())}${st.n?` (${tuto.c}/${st.n})`:''}</b>`;if(st.b&&touch)$(st.b).classList.add('pulse');}
-function tutoEv(k){if(mode!=='tuto'||!tuto||tuto.done)return;const st=TSTEPS[tuto.i];if(st.k!==k)return;tuto.c++;
+/* ---------- tout premier combat ----------
+   Un nouveau joueur n'arrive ni dans la chambre ni sur une fenêtre : il entre directement dans un combat facile
+   (3 rivaux faibles, une seule vie chacun) avec trois consignes courtes affichées pendant qu'il joue. */
+let intro=null,dailyLater=false;
+const INTRO=[{k:'move',t:()=>touch?'Glisse ton pouce à gauche pour bouger':'Bouge avec ZQSD, WASD ou les flèches'},
+  {k:'hit',t:()=>touch?'Touche le gros bouton pour attaquer':'Clique pour attaquer',b:'#b-atk'},
+  {k:'s1',t:()=>touch?'Essaie ta compétence !':'Clic droit : essaie ta compétence !',b:'#b-s1'}];
+function introShow(){const el=$('#tuto'),st=INTRO[intro.i];document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));
+  el.classList.remove('hide');el.classList.add('intro');el.innerHTML=`<b>${st?esc(st.t()):'Bats tes 3 rivaux !'}</b>`;if(st&&st.b)$(st.b).classList.add('pulse');
+  if(!st)setTimeout(()=>{if(intro)introHide();},2500);}
+function introHide(){const el=$('#tuto');el.classList.add('hide');el.classList.remove('intro');document.querySelectorAll('.pulse').forEach(b=>b.classList.remove('pulse'));}
+function introEv(k){const st=INTRO[intro.i];if(!st)return;const at=INTRO.findIndex(s=>s.k===k);if(at<intro.i)return;track('tuto_step',{k});intro.i=at+1;sfx('coin');introShow();}   // qui attaque déjà n'a pas besoin qu'on lui dise de bouger
+function tutoEv(k){if(intro){introEv(k);return;}if(mode!=='tuto'||!tuto||tuto.done)return;const st=TSTEPS[tuto.i];if(st.k!==k)return;tuto.c++;
   if(tuto.c>=(st.n||1)){track('tuto_step',{k:st.k});tuto.i++;tuto.c=0;sfx('coin');
     if(tuto.i>=TSTEPS.length){tuto.done=true;save.tuto=true;track('tuto_done');persist();showTuto('Bravo ! Ton premier vrai combat commence…');sfx('lvl');setTimeout(()=>{if(mode==='tuto'&&state==='play')start('pvp');},2300);}
     else showTuto();}else showTuto();}

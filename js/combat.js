@@ -241,7 +241,7 @@ function hit(src,t,dmg,o={}){
   burst(t.pos,0xffffff,5,4,1.4,.4,.3);
   floatText(t,dmg,t.isPlayer?'#ff6b5e':src&&src.isPlayer?'#ffd966':'#d8def0');
   if(t.isPlayer){shake=Math.max(shake,.15);sfx('hurt');hitstop=Math.max(hitstop,.03);vib(25);}
-  if(src&&src.isPlayer){sfx('hit');if(t.dummy)tutoEv('hit');}
+  if(src&&src.isPlayer){sfx('hit');if(t.dummy||intro)tutoEv('hit');}
   if(t.hp<=0)die(t,src);}
 function die(t,src){if(t.dummy){t.hp=t.maxHp;return;}if(src&&src.summon)src=src.owner;   // les éliminations d'un serviteur comptent pour son maître
   t.hp=0;t.dead=true;t.respawn=t.monster?1.2:(mode==='coop'||mode==='boss')?6:2;if(!t.monster)t.deaths++;t.dash=null;
@@ -652,7 +652,7 @@ function healsTick(dt){if(!healsOn)return;
       const n=Math.round(Math.min(e.maxHp-e.hp,e.maxHp*HEAL_PCT));e.hp+=n;healFx(e,n);h.t=HEAL_REGEN;healSet(h,false);break;}}}
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
-  if(typeof rotCheck==='function'){rotCheck();if(rotOn&&mode!=='online')dt=0;}   // téléphone à la verticale : jeu en pause
+  if(window.FA_HOLD)dt=0;   // écran de chargement encore affiché : le combat attend (voir depart.js)
   hitstop=0;   // plus de ralenti à l'impact : avec beaucoup de monstres (vagues 6 à 10) il se déclenchait sans arrêt et donnait une impression de lag
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;
@@ -664,6 +664,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     if(mode==='boss'&&state==='play')bossTick(dt);
     if(mode==='coop'&&state==='play')coopTick(dt);
     if(mode==='train'&&state==='play')trainTick(dt);
+    if(intro&&!intro.i){intro.dist+=player.vel.length()*dt;if(intro.dist>3)tutoEv('move');}
     if(mode==='tuto'&&tuto&&!tuto.done&&TSTEPS[tuto.i].k==='move'){tuto.dist+=player.vel.length()*dt;if(tuto.dist>6)tutoEv('move');}
     bannerT-=dt;
     const sig=(mode==='coop'||mode==='boss')?`${coop?coop.wave:'b'}|${monLeft()}|`+heroesByDmg().map(h=>h.name+fmtDmg(h.dmgDone)).join():ents.map(e=>e.kills+':'+e.lives).join();if(sig!==scoreSig){scoreSig=sig;score();}hud();}

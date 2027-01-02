@@ -304,7 +304,13 @@ function kitCeleste(put,rr){   // palais au-dessus des nuages : colonnes de marb
   for(let k=0;k<30;k++){const a=(k+rr()*.5)/30*TAU,r=R+4.5+rr()*4,low=camSide(a);put('cloud_big@marble',Math.cos(a)*r,low?-2.6:-1.4,Math.sin(a)*r,rr()*TAU,low?1.3:1.5+rr()*.8);}   // mer de nuages (basse devant la caméra)
   for(let k=0;k<34;k++){const a=rr()*TAU,r=R+12+rr()*22;put('cloud_big@marble',Math.cos(a)*r,-2.2,Math.sin(a)*r,rr()*TAU,2.4+rr()*1.8);}}
 
-function kitLoad(url,fix){if(!THREE.GLTFLoader)return;new THREE.GLTFLoader().load(url,gl=>{gl.scene.updateMatrixWorld(true);
+/* Charge un modèle 3D : d'abord la version compressée (X.bin, faite par outils/compresser-modeles.mjs), sinon le .glb d'origine. */
+function glbLoad(url,done,prog,fail){const L=new THREE.GLTFLoader(),plain=()=>L.load(url,done,prog,fail);
+  if(typeof DecompressionStream==='undefined'||!location.protocol.startsWith('http'))return plain();
+  (async()=>{const r=await fetch(url.replace(/\.glb$/,'.bin'));if(!r.ok)throw 0;let b=await r.arrayBuffer();const h=new Uint8Array(b,0,2);
+    if(h[0]===0x1f&&h[1]===0x8b)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();   // certains sites le décompressent eux-mêmes
+    return new Promise((ok,ko)=>L.parse(b,'',ok,ko));})().then(g=>setTimeout(()=>done(g)),plain);}
+function kitLoad(url,fix){if(!THREE.GLTFLoader)return;glbLoad(url,gl=>{gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(o=>{if(!o.isMesh)return;let m=o.material;if(m.map){m.map.anisotropy=4;}if(LOWGFX)m=new THREE.MeshLambertMaterial({map:m.map});
     const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);KIT.g[o.name]={geo:g,mat:m};if(fix)fix(o.name,KIT.g[o.name]);});
   if(++KIT.n===2){KIT.ready=true;if(KIT_MAPS[mapId])buildMap(mapId);}},undefined,()=>console.warn('Décor 3D introuvable ('+url+') : décor simple conservé'));}

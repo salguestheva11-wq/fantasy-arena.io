@@ -19,7 +19,8 @@ window.FA_CG_ADS=false;
         if(a>=b)localStorage.setItem(KEY,v);}}catch(err){}
     window.FA_SAVE_HOOK=(k,j)=>{try{sdk.data.setItem(k,j);}catch(err){}};   // chaque sauvegarde du jeu part aussi en ligne
   }
-  for(const src of FILES)await new Promise(res=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{console.error('Fichier introuvable : '+src);res();};document.body.appendChild(s);});
-  if(on){try{sdk.game.loadingStop();}catch(err){}
-    try{const loc=localStorage.getItem(KEY);if(loc)window.FA_SAVE_HOOK(KEY,loc);}catch(err){}}   // premier envoi (joueur qui jouait déjà en local)
+  window.FA_ON_READY=()=>{if(on)try{sdk.game.loadingStop();}catch(err){}};   // appelé par depart.js quand le jeu est vraiment jouable
+  let got=0;   // téléchargés tous en même temps, exécutés dans l'ordre (async=false)
+  await Promise.all(FILES.map(src=>new Promise(res=>{const s=document.createElement('script'),ok=()=>{if(window.FA_PROG)FA_PROG(.1+.5*++got/FILES.length);res();};s.async=false;s.src=src;s.onload=ok;s.onerror=()=>{console.error('Fichier introuvable : '+src);ok();};document.body.appendChild(s);})));
+  if(on){try{const loc=localStorage.getItem(KEY);if(loc)window.FA_SAVE_HOOK(KEY,loc);}catch(err){}}   // premier envoi (joueur qui jouait déjà en local)
 })();

@@ -98,8 +98,10 @@ const HERO_MODEL={
   // Assassin : capuche violet nuit, pour ne pas ressembler à l'Archer
   assassin:{m:'rogue_hooded',hide:['1H_Crossbow','2H_Crossbow','Throwable'],clips:{slash:'Dualwield_Melee_Attack_Slice',shoot:'Throw'},
     col:{cloth:0x4a2f86,trim:0xb070ff,met:0x3a3a48}}};
-function loadModel(key){const M=MODELS[key];if(!M||M.gltf||M.loading||M.failed||!THREE.GLTFLoader)return;M.loading=true;
-  new THREE.GLTFLoader().load(M.url,g=>{M.gltf=g;M.loading=false;g.scene.traverse(o=>{if(o.geometry)keep(o.geometry);});   // formes d'origine partagées par toutes les copies
+const FIRST_MODELS=['knight','mage'];   // premier combat d'un nouveau joueur : ces deux modèles suffisent, les autres attendent (voir depart.js)
+const introWanted=()=>{try{return !save.tuto&&!save.matches;}catch(err){return true;}};   // nouveau joueur ? (sauvegarde pas encore lue : on suppose que oui)
+function loadModel(key){const M=MODELS[key];if(!M||M.gltf||M.loading||M.failed||!THREE.GLTFLoader)return;if(window.FA_HOLD&&introWanted()&&!FIRST_MODELS.includes(key)){M.late=true;return;}M.loading=true;
+  glbLoad(M.url,g=>{M.gltf=g;M.loading=false;g.scene.traverse(o=>{if(o.geometry)keep(o.geometry);});   // formes d'origine partagées par toutes les copies
     const box=new THREE.Box3();g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isSkinnedMesh)box.expandByObject(o);});   // taille du corps seul (sans armes ni chapeau)
     M.scale=M.height/Math.max(.01,box.max.y-box.min.y);
     for(const H of M.waiting)H.mon?H.mon():attachModel(H,M);M.waiting=[];modelLoaded(key);},
@@ -679,7 +681,7 @@ const MON_MODEL={imp:{m:'skel_minion',r:'Skeleton_Blade',clips:{slash:'1H_Melee_
   boss:{m:'skel_mage',r:'Skeleton_Staff',clips:{slash:'2H_Melee_Attack_Chop',nova:'Spellcast_Summon'},eyes:0xff3a2a,aura:0xb050ff}};
 const WEAP={g:null,wait:[],loading:false};
 function loadWeapons(){if(WEAP.g||WEAP.loading||!THREE.GLTFLoader)return;WEAP.loading=true;
-  new THREE.GLTFLoader().load('assets/models/skel_weapons.glb',g=>{WEAP.g={};g.scene.traverse(o=>{if(o.isMesh)WEAP.g[o.name]=o;});for(const f of WEAP.wait)f();WEAP.wait=[];},undefined,()=>{WEAP.loading=false;});}
+  glbLoad('assets/models/skel_weapons.glb',g=>{WEAP.g={};g.scene.traverse(o=>{if(o.isMesh)WEAP.g[o.name]=o;});for(const f of WEAP.wait)f();WEAP.wait=[];},undefined,()=>{WEAP.loading=false;});}
 function useMonModel(H){const V=MON_MODEL[H.kind],M=MODELS[V.m];if(!M||M.failed||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
   const go=()=>attachMon(H,M);if(M.gltf)go();else{M.waiting.push({mon:go});loadModel(V.m);}}
 /* Un squelette KayKit est fait de 8 ou 9 morceaux (bras, jambes, tête, cape…) qui partagent la même texture et les mêmes os :

@@ -183,7 +183,7 @@ function setupHud(m){const C=player.C;
   $('#tskip').textContent=m==='train'?'Quitter l\'entraînement':'Passer le tutoriel';
   if(touch)$('#joy').classList.remove('hide');}
 /* Téléphone (version web) : le combat se joue à l'horizontale. Plein écran + verrouillage en paysage quand le navigateur
-   l'accepte (Android) ; sinon un écran « Tourne ton téléphone » couvre le jeu et le met en pause (voir loop). */
+   l'accepte (Android) ; sinon on joue aussi bien à la verticale : la caméra recule (camDist) et les boutons se resserrent. */
 function goLandscape(){if(!touch||window.Capacitor||window.FA_CG)return;   // CrazyGames gère lui-même le plein écran et l'orientation
   const d=document.documentElement;
   try{const f=document.fullscreenElement||document.webkitFullscreenElement?null:(d.requestFullscreen||d.webkitRequestFullscreen);
@@ -201,9 +201,6 @@ if(touch&&!window.Capacitor&&!window.FA_CG&&!isStandalone()){
   b.addEventListener('click',()=>{if(canFS())goLandscape();else toast(/iPhone|iPod/.test(navigator.userAgent)?"Pour jouer en plein écran : touche Partager puis « Sur l'écran d'accueil », et ouvre le jeu depuis son icône":"Pour jouer en plein écran : ajoute le jeu à l'écran d'accueil depuis le menu du navigateur",7000);});
   addEventListener('pointerdown',function first(ev){if(ev.target.closest&&ev.target.closest('#fsbtn'))return;removeEventListener('pointerdown',first,true);if(canFS())goLandscape();},true);
   document.addEventListener('fullscreenchange',fsBtnSync);document.addEventListener('webkitfullscreenchange',fsBtnSync);}
-let rotOn=false;
-function rotCheck(){const on=touch&&state==='play'&&innerHeight>innerWidth*1.05;if(on===rotOn)return;rotOn=on;$('#rot').classList.toggle('hide',!on);if(on)atkHeld=false;}
-addEventListener('resize',rotCheck);addEventListener('orientationchange',()=>setTimeout(rotCheck,250));
 /* ---------- terrain d'entraînement : essayer un personnage payant ou une voie avant de l'acheter ----------
    Le héros est prêté (niveau 15 pour une voie, sinon niveau 10 ou le sien s'il est plus haut), sans équipement.
    Deux mannequins et quelques squelettes faibles servent de cibles. Aucune récompense, aucune quête. */
@@ -214,14 +211,14 @@ function exitTrial(){const t=trial;$('#tuto').classList.remove('mini');clearEnts
 function trainTick(dt){if(ents.filter(e=>e.monster&&!e.summon&&!e.dead).length>=3)return;trainT-=dt;if(trainT>0)return;trainT=2.5;
   const e=makeEnt('monstre','Squelette',false,0,'mon','imp');e.atkM=.35;const a=Math.random()*TAU;place(e,new V3(Math.cos(a)*11,0,Math.sin(a)*11));ents.push(e);
   e.lbl.querySelector('b').textContent='Squelette';burst(e.pos,0x9a4aff,18,5,1,.8,.6);}
-function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?arenaNow():m==='boss'?bossArena():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
+function start(m){audioOn();goLandscape();mode=m;intro=m==='pvp'&&introWanted()?{i:0,dist:0}:null;clearEnts();buildMap(m==='pvp'?arenaNow():m==='boss'?bossArena():'temple');['#panel','#daily'].forEach(x=>$(x).classList.add('hide'));
   const tr=m==='train'&&trial,pc=tr?trial.c:chosen,pr=tr?{lvl:trial.sp?Math.max(SPEC_L,save.prog[pc].lvl):Math.max(10,save.prog[pc].lvl),spec:trial.sp}:save.prog[chosen],others=Object.keys(CLASSES).filter(c=>c!==chosen);
   const sk=tr?null:cosOf(save.cos.skin);player=makeEnt(pc,'Toi',true,sk?sk.c:0x2f6fd0,'hero',null,sk?sk.t:null,tr?{tier:tierOf(pr.lvl,pr.spec),spec:pr.spec}:myLook(chosen));applyStats(player,pr.lvl,pr.spec,tr?null:bonus());if(!tr)applyCos(player);ents=[player];
-  if(m==='pvp'){player.team='Toi';const easy=save.matches===0?.4:save.diff;
-    for(const [c,n,col] of [[others[0],'Ryu',0xa8322a],[others[1],'Mei',0x2e7d5b],[pick(Object.keys(CLASSES)),'Kaito',0x7a3d9a]]){
-      const l=Math.max(1,Math.min(MAXL,pr.lvl+Math.round(rnd(2)))),bs=l>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,n,null,null,{tier:tierOf(l,bs),spec:bs,skinId:botSkin(c)});applyStats(e,l,bs);
-      e.maxHp=Math.round(e.maxHp*.85*Math.sqrt(easy));e.atkM*=.62*easy;e.spdM*=.92;ents.push(e);}
-    ents.forEach((e,i)=>{spawn(e,i);e.lives=LIVES;e.out=false;});}
+  if(m==='pvp'){player.team='Toi';const easy=intro?.25:Math.min(save.diff,[.4,.45,.5,.6,.7,.8][save.matches]||9);   // les premiers combats montent en douceur
+    for(const [c,n,col] of [[intro?'ronin':others[0],'Ryu',0xa8322a],[intro?'mage':others[1],'Mei',0x2e7d5b],[intro?'necro':pick(Object.keys(CLASSES)),'Kaito',0x7a3d9a]]){
+      const l=intro?1:Math.max(1,Math.min(MAXL,pr.lvl+Math.round(rnd(2)))),bs=l>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,n,null,null,{tier:tierOf(l,bs),spec:bs,skinId:botSkin(c)});applyStats(e,l,bs);
+      e.maxHp=Math.round(e.maxHp*(intro?.3:.85*Math.sqrt(easy)));e.atkM*=intro?.08:.62*easy;e.spdM*=.92;ents.push(e);}
+    ents.forEach((e,i)=>{spawn(e,i);e.lives=intro&&e!==player?2:LIVES;e.out=false;});}
   else if(m==='coop'){for(const [c,n,col] of [[others[0],'Lin',0x2e7d5b],[others[1],'Hana',0x8a6d2a]]){const as=pr.lvl>=SPEC_L?pick(SPECS[c]).id:null,e=makeEnt(c,n,false,col,'hero',null,null,{tier:tierOf(pr.lvl,as),spec:as,skinId:botSkin(c)});applyStats(e,pr.lvl,as);e.atkM*=.85;ents.push(e);}
     ents.forEach((e,i)=>place(e,new V3((i-1)*2.6,0,3)));coop={wave:0,cleared:0,pause:2.5,queue:[],spawnT:0};banner('Prépare-toi : les monstres arrivent !',2.5);}
   else if(m==='boss')bossSetup(pr,others);
@@ -231,9 +228,9 @@ function start(m){audioOn();goLandscape();mode=m;clearEnts();buildMap(m==='pvp'?
   for(const e of ents)e.lbl.querySelector('b').textContent=e.dummy?'Mannequin':`${e.name} · niv. ${e.lvl}`;
   ents.forEach(e=>e.ghost=0);healsReset(m!=='tuto');
   setupHud(m);
-  matchT=MATCH;  state='play';if(m==='tuto')showTuto();if(m==='train'){const sp=trial.sp?specOf(trial.c,trial.sp):null;showTuto(`Entraînement : ${sp?sp.n:CLASSES[trial.c].name}`);$('#tuto').classList.remove('mini');$('#tuto').insertAdjacentHTML('beforeend','<small>Essaie l\'attaque, les 2 compétences et l\'esquive</small>');setTimeout(()=>{if(mode==='train')$('#tuto').classList.add('mini');},4000);}score();Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
+  matchT=MATCH;  state='play';$('#hud').classList.toggle('first',!!intro);$('#tuto').classList.remove('intro');if(intro)introShow();if(m==='tuto')showTuto();if(m==='train'){const sp=trial.sp?specOf(trial.c,trial.sp):null;showTuto(`Entraînement : ${sp?sp.n:CLASSES[trial.c].name}`);$('#tuto').classList.remove('mini');$('#tuto').insertAdjacentHTML('beforeend','<small>Essaie l\'attaque, les 2 compétences et l\'esquive</small>');setTimeout(()=>{if(mode==='train')$('#tuto').classList.add('mini');},4000);}score();if(!window.FA_HOLD)Portal.start();matchStart=performance.now();track(m==='tuto'?'tuto_start':'match_start',{mode:m,cls:chosen});}
 let bossRes=null,matchStart=0,lastGold=0,lastXp=0,lastPr=null,lastLv=1;
-function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')return;state='end';atkHeld=false;
+function endGame(coopWin){if(state!=='play'||mode==='tuto'||mode==='train')return;state='end';atkHeld=false;const first=!!intro;if(first){introHide();intro=null;save.tuto=true;track('tuto_done');}
   const pr=save.prog[chosen],before=pr.lvl,ol=$('#rank');ol.textContent='';let win,gold,xp,n,luck,troGain=null;
   const row=(pos,name,sub,right,me,out)=>{const li=document.createElement('li');li.className=(me?'me':'')+(out?' out':'');
     li.innerHTML=`<span class="medal m${pos}">${pos}</span><span class="rn"><b></b><small></small></span><span class="rk">${right}</span>`;
@@ -261,7 +258,7 @@ const mapA=CARTES.mapFor(save.troBest);
     if(mapA!==mapB)setTimeout(()=>arenaPop(),1300);   // après l'éventuelle fenêtre « Niveau supérieur »
     const road=CARTES.ROAD.filter(r=>!r.map&&r.t>bestB&&r.t<=save.troBest);if(road.length)setTimeout(()=>toast('Récompense de la route des trophées disponible !'),2200);}   // la fenêtre de rappel s'ouvre au retour au menu
   if(mode!=='online')save.diff=win?Math.min(1.25,save.diff+.05):Math.max(.6,save.diff-.07);save.matches++;giftCheck();if(save.giftNew)setTimeout(()=>giftPop(),1500);qEv('match');qEv('cls',1,chosen);
-  const lootLvl=pr.lvl,ct=chestTier(luck),won=awardChest(ct,n,luck,lootLvl),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
+  const lootLvl=pr.lvl,ct=chestTier(luck),won=awardChest(ct,n,luck,lootLvl,first),CH=CHEST[ct];addXp(pr,xp);const ptBefore=passTier();save.pass.xp+=xp;const ptGain=passTier()-ptBefore;
   Portal.stop();track('match_end',{mode,cls:chosen,win:!!win,kills:player.kills,dur:Math.round((performance.now()-matchStart)/1000)});if(pr.lvl>before)track('level_up',{cls:chosen,lvl:pr.lvl});lastGold=gold;lastXp=xp;lastPr=pr;lastLv=before;
   const miles=[];for(const L of Object.keys(MILE).map(Number))if(before<L&&pr.lvl>=L){const M=MILE[L],it=genItem(M.r);save.gold+=M.g;save.bag.push(it);miles.push({L,M,it});}
   save.gold+=gold;
@@ -274,12 +271,13 @@ const mapA=CARTES.mapFor(save.troBest);
   /* coffre gagné : rangé dans un emplacement du camp, il s'ouvre après un délai (js/coffres.js) */
   h+=`<div class="wonchest t-${CTYPE[ct].k}">${chestSvg(ct)}<div><p class="chname">${CH.n} gagné !</p>`
     +(won.full?`<p class="sum">Tes 4 emplacements sont pleins : le coffre est converti en <span class="cur gold">+${won.gold}</span></p>`
+      :first?`<p class="sum">Ton premier coffre est déjà prêt !</p><button class="go sm" data-a="firstchest">Ouvrir !</button>`
       :`<p class="sum">Il s'ouvre en <b>${fmtT(CTYPE[ct].dur)}</b>. Retrouve-le dans tes coffres au camp.</p><button class="go sm" data-a="seechest">Voir mes coffres</button>`)
     +`<p class="sum codds">Chances de ce coffre (${player.C.name} niv. ${lootLvl}) :</p>${oddsRow(luck,lootLvl)}</div></div>`
     +`<button class="go sm adb" data-a="ad">${svg(ICO.cam,'mini')} Or ×2 (+${gold}) · XP ×2 (+${xp})</button>`;
   $('#loot').innerHTML=h;$('#loot').classList.remove('opened');['#hud','#pad','#joy'].forEach(x=>$(x).classList.add('hide'));document.body.classList.add('ended');
   document.body.classList.remove('chestwait');
-  $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':mode==='boss'?(bossRes&&bossRes.next?'Boss suivant':'Réessayer'):'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
+  $('#egoal').innerHTML=goalsHTML();$('#again').textContent=mode==='coop'?'Repartir':mode==='boss'?(bossRes&&bossRes.next?'Boss suivant':'Réessayer'):first?'Combat suivant':'Revanche';$('#end').classList.remove('hide');$('#end').scrollTop=0;if(first)setTimeout(()=>firstChest(),1700);if(lv)setTimeout(()=>showLvl(before,pr,miles,t0,t1),650);}
 /* En-tête de fin : bannière dorée (victoire), rouge (défaite) ou grise (égalité) et une phrase sous le titre. */
 function endHead(kind,sub){const e=$('#end');e.classList.remove('win','lose','tie');e.classList.add(kind);$('#etitle').textContent={win:'Victoire !',lose:'Défaite',tie:'Égalité'}[kind];$('#esub').textContent=sub||'';}
 /* Fenêtre « Niveau supérieur » : nouveau niveau, nouveau rang, récompenses de palier et spécialisation. */
@@ -320,14 +318,14 @@ $('#loot').addEventListener('click',ev=>{if(ev.target.closest('#chest'))openChes
         if(pr.lvl>lv0){toast('Niveau supérieur !');renderPortraits();}}
       persist();wallet();ad.innerHTML=svg(ICO.check,'mini')+' Or et XP doublés !';sfx('coin');}else if(Portal.kind){ad.remove();toast('Publicité indisponible pour le moment');}else{ad.disabled=false;}});}});
 $('#loot').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.id==='chest'){ev.preventDefault();openChest();}});
-$('#play').addEventListener('click',()=>start(save.tuto?'pvp':'tuto'));$('#coop').addEventListener('click',()=>start('coop'));$('#boss').addEventListener('click',()=>bossPick());
+$('#play').addEventListener('click',()=>start('pvp'));$('#coop').addEventListener('click',()=>start('coop'));$('#boss').addEventListener('click',()=>bossPick());
 /* Tant que le coffre n'est pas ouvert, les boutons Revanche / Équipement / Retour au camp le montrent au lieu de partir. */
 document.querySelector('#end .ebar').addEventListener('click',ev=>{const c=$('#chest');if(!c||c.dataset.o||!ev.target.closest('button'))return;
   ev.stopImmediatePropagation();ev.preventDefault();c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge');
   sfx('click');vib(20);toast("Ouvre d'abord ton coffre !");},true);
 $('#retuto').addEventListener('click',()=>start('tuto'));$('#again').addEventListener('click',()=>mode==='online'?startOnline():start(mode));
 $('#tskip').addEventListener('click',()=>{if(mode==='train'){exitTrial();return;}save.tuto=true;track('tuto_skip',{step:tuto?tuto.i:0});persist();start('pvp');});
-$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');wallet();renderCards();renderQuests();setTimeout(()=>{arenaPop();giftPop();roadRemind();passRemind();},450);});
+$('#back').addEventListener('click',()=>{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(err){}clearEnts();player=null;state='menu';$('#end').classList.add('hide');$('#menu').classList.remove('hide');if(dailyLater){dailyLater=false;$('#daily').classList.remove('hide');}wallet();renderCards();renderQuests();setTimeout(()=>{arenaPop();giftPop();roadRemind();passRemind();},450);});
 const sndTxt=()=>{$('#snd').innerHTML=svg(muted?ICO.mute:ICO.spk)+(muted?'Son coupé':'Son');};sndTxt();
 $('#snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('fa-mute',muted?'1':'0');}catch(err){}audioOn();sndTxt();sfx('coin');});
 renderCards();checkDaily();renderQuests();track('session_start',{portal:Portal.kind||'web'});persist();

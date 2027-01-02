@@ -47,9 +47,14 @@ const cReady=c=>!!c&&!!c.ends&&c.ends<=Date.now();
 const cBusy=()=>save.chests.some(c=>c&&c.ends&&c.ends>Date.now());
 const cGemCost=c=>Math.max(1,Math.ceil(cRem(c)/60e3));   // 1 cristal par minute restante
 /* Range le coffre ; si les 4 emplacements sont pleins, il est converti en or. */
-function awardChest(ct,n,luck,lvl){const i=save.chests.findIndex(c=>!c);
+function awardChest(ct,n,luck,lvl,now){const i=save.chests.findIndex(c=>!c);
   if(i<0){const g=[60,140,300][ct];save.gold+=g;return {ct,full:true,gold:g};}
-  save.chests[i]={id:uid(),ct,n,luck,lvl,ends:null};return {ct,slot:i};}
+  save.chests[i]={id:uid(),ct,n,luck,lvl,ends:now?Date.now()-1:null};return {ct,slot:i};}
+
+/* Tout premier coffre : déjà prêt, il s'ouvre dès l'écran de fin (après « Niveau supérieur »). */
+function firstChest(n=0){if(state!=='end'||cmodI!=null)return;if(!$('#lvlup').classList.contains('hide')||!$('#sheet').classList.contains('hide')){if(n<400)setTimeout(()=>firstChest(n+1),300);return;}
+  const i=save.chests.findIndex(cReady);if(i>=0)openCMod(i);}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-a=firstchest]'))firstChest();});
 
 /* ---------- emplacements du camp ---------- */
 let chestSig='';const sigOf=()=>save.chests.map(c=>c?c.ct+(cReady(c)?'r':c.ends?'u':'l'):'-').join();
@@ -67,7 +72,7 @@ setInterval(()=>{if(sigOf()!==chestSig){renderChests();if(cmodI!=null)renderCMod
 let cmodI=null;
 const cmod=document.createElement('div');cmod.id='cmod';cmod.className='hide';cmod.setAttribute('role','dialog');cmod.setAttribute('aria-modal','true');document.body.appendChild(cmod);
 function openCMod(i){cmodI=i;cmod.classList.remove('hide');renderCMod();}
-function closeCMod(){cmodI=null;cmod.classList.add('hide');cmod.innerHTML='';renderChests();wallet();}
+function closeCMod(){cmodI=null;if(!save.chests.some(cReady)){const b=$('[data-a=firstchest]');if(b)b.remove();}cmod.classList.add('hide');cmod.innerHTML='';renderChests();wallet();}
 function renderCMod(){const c=save.chests[cmodI];if(!c){closeCMod();return;}const gem=svg(ICO.gem,'mini'),t=CTYPE[c.ct].k;
   let h=`<div class="cmbox t-${t}"><button class="cmx" data-cm="close" aria-label="Fermer">✕</button><h2>${cName(c)}</h2>`;
   if(cReady(c))h+=`<div class="cbig ready" data-cm="open" role="button" tabindex="0" aria-label="Ouvrir le coffre">${chestSvg(c.ct)}<div class="rays"></div></div><p class="sum ctr cmhint">Touche le coffre pour l'ouvrir !</p>`;

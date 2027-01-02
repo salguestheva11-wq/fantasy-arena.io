@@ -223,7 +223,7 @@ function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
     L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${fig?'1px':'-100%'})`;   // figurines : nom sous le socle
     L.el.classList.toggle('near',L.act===near);}}
 /* appelé par la boucle du jeu au menu : dessine la chambre à la place de l'arène */
-function roomRender(dt){if(!roomWanted()||$('#menu').classList.contains('hide'))return false;if(!ROOM.built)roomBuild();roomTick(dt);renderer.render(ROOM.sc,ROOM.cam);return true;}
+function roomRender(dt){if(window.FA_HOLD&&introWanted())return false;if(!roomWanted()||$('#menu').classList.contains('hide'))return false;if(!ROOM.built)roomBuild();roomTick(dt);renderer.render(ROOM.sc,ROOM.cam);return true;}
 const roomActive=()=>state==='menu'&&roomWanted()&&ROOM.built&&!$('#menu').classList.contains('hide')&&$('#panel').classList.contains('hide')&&$('#sheet').classList.contains('hide')&&$('#daily').classList.contains('hide')&&$('#lvlup').classList.contains('hide')&&$('#adov').classList.contains('hide');
 
 /* ---------- ouvrir les menus ---------- */

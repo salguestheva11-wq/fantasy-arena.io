@@ -70,6 +70,7 @@ svg.mini{width:15px;height:15px;vertical-align:-2px}
 #help{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font-size:12px;color:var(--mut);background:var(--panel);padding:6px 10px;border-radius:8px;max-width:46vw}
 #help b{color:var(--ink)}
 #tuto{position:absolute;top:20%;left:50%;transform:translateX(-50%);background:var(--panel);padding:12px 18px;border-radius:12px;text-align:center;width:max-content;max-width:min(560px,86vw);box-shadow:0 0 0 2px var(--gold)}
+#tuto.intro{top:15%;padding:10px 20px;pointer-events:none}#hud.first #help{display:none}
 #tuto span{display:block;font-size:12px;color:var(--gold);font-weight:700}
 #tuto b{font-size:18px;line-height:1.3}
 #tskip{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:9px;font-weight:700;min-height:40px}
@@ -977,3 +978,15 @@ body.noads .adb,body.noads .adcry,body.noads [data-vad]{display:none!important}
 .bcard .grow{flex:1;min-width:0}
 .bcard .bdif{display:block;font-size:12px;letter-spacing:1px;color:#ffcf4a;line-height:1.3}.bcard .bdif i{font-style:normal;color:rgba(255,255,255,.18)}
 .bcard .brew{display:block;font-size:12px;color:var(--mut)}.bcard .brew .cur{font-weight:700}
+
+/* écran de chargement */
+#load{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 42%,#2a2a6a,#070b18 75%);transition:opacity .35s}
+#load.out{opacity:0;pointer-events:none}#load b{font:400 clamp(34px,8vw,58px) var(--disp);color:#ffd75a;letter-spacing:.5px}#load em{font-style:normal;color:#fff}
+#load div{width:min(300px,62vw);height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}#load i{display:block;height:100%;width:8%;border-radius:6px;background:linear-gradient(90deg,#ff9a2e,#ffd55a);transition:width .3s}
+/* téléphone tenu droit : scores sur toute la largeur, zone en dessous, boutons de fin moins hauts */
+@media (orientation:portrait) and (max-width:600px){
+#top{left:8px;right:8px;max-width:none;justify-content:center;transform:none;flex-wrap:wrap;gap:4px}#score{width:100%;justify-content:center;flex-wrap:nowrap;gap:4px}#score span{font-size:12px;padding:3px 7px;min-width:0;white-space:nowrap}
+#zone{top:calc(max(6px,env(safe-area-inset-top)) + 66px)}#feed{top:calc(max(6px,env(safe-area-inset-top)) + 102px)}#tuto.intro{top:17%}
+.ebar .go{font-size:16px;padding:12px 8px;min-height:52px}}
+#hud.first #zone:not(.act):not(.soon):not(.fin):not(.out){display:none}
+@media (orientation:portrait) and (max-width:600px){#bossbar{top:calc(max(6px,env(safe-area-inset-top)) + 72px);width:86vw}}
