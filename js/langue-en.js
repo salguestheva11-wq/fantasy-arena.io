@@ -177,3 +177,54 @@ return {dict:d,pats,item};})();
 'Boss # / #':'Boss # / #','Première victoire contre ce boss :':'First victory against this boss:','Boss suivant débloqué :':'Next boss unlocked:','Tous les boss sont vaincus !':'All bosses defeated!',
 });E.pats.push(
  [/^(.+) vous attend !$/,m=>`${C(m[1])} awaits you!`],[/^(.+) est enragée? !$/,m=>`${C(m[1])} is enraged!`],[/^(.+) est vaincue?$/,m=>`${C(m[1])} is defeated`]);})();
+/* Guildes, messages du serveur et oublis */
+(()=>{const E=window.FA_EN,d=E.dict,R={chef:'leader',officier:'officer',membre:'member'},C=s=>d[s]||s;const N={
+'Égalité':'Draw','Mot de passe pour confirmer':'Password to confirm','En ligne · # partie(s)':'Online · # match(es)','Équipé':'Equipped','cristaux':'crystals','Publicité (démo)':'Ad (demo)','Niveau # · encore # niveau':'Level # · # more level','Gratuites : chaque nouvelle arène débloque une paire d\'ailes. Apparence uniquement : aucun avantage en combat.':'Free: every new arena unlocks a pair of wings. Looks only: no advantage in battle.',
+'Ici s\'affichera une vraie publicité récompensée sur CrazyGames, Poki ou dans l\'application mobile.':'A real rewarded ad will show here on CrazyGames, Poki or in the mobile app.',
+'Visée par glissement : oui':'Drag to aim: on','Visée par glissement : non':'Drag to aim: off',
+// écran Guilde
+'Guilde':'Guild','Guildes':'Guilds','Chef':'Leader','Officier':'Officer','Membre':'Member','Membres':'Members','Chat':'Chat','Classement':'Ranking','Gérer':'Manage','Grades':'Ranks','Réglages':'Settings','Invitations':'Invitations','Description':'Description',
+'Aucun serveur branché.':'No server connected.','Chargement…':'Loading…','Serveur injoignable':'Server unreachable','Erreur':'Error',
+'Rejoins une guilde pour discuter avec ton équipe, grimper au classement et gagner des récompenses chaque semaine.':'Join a guild to chat with your team, climb the rankings and earn rewards every week.',
+'Connecte-toi d\'abord':'Log in first','dans l\'onglet Compte.':'in the Account tab.','Aller au compte':'Go to account',
+'Guerre de guildes · cette semaine':'Guild war · this week','Chaque partie':'Every','en ligne':'online',
+'Aucun point cette semaine : à vous de jouer !':'No points this week: it\'s your turn!','Classement par puissance':'Power ranking','Somme du classement en ligne des membres.':'Sum of the members\' online ratings.','Aucune guilde':'No guilds',
+'Rejoindre':'Join','Refuser':'Decline','Trouver une guilde':'Find a guild','Nom ou tag':'Name or tag','Chercher':'Search','Créer ma guilde':'Create my guild','Nom (# à # caractères)':'Name (# to # characters)','Tag (# à # lettres, ex. LTN)':'Tag (# to # letters, e.g. LTN)','Description (facultatif)':'Description (optional)',
+'Ouverte à tous (sinon sur invitation)':'Open to everyone (otherwise invite only)','Créer la guilde':'Create guild','Aucune guilde trouvée. Crée la tienne !':'No guild found. Create your own!',
+'Message à ta guilde':'Message your guild','Envoyer':'Send','Reste respectueux : les insultes sont masquées.':'Be respectful: insults are hidden.','Nommer chef':'Make leader','Exclure':'Kick','Inviter un joueur':'Invite a player','Pseudo exact':'Exact username','Inviter':'Invite','Enregistrer':'Save',
+': tout, y compris nommer les officiers et dissoudre la guilde.':': everything, including naming officers and disbanding the guild.',': inviter, exclure les membres, modifier la guilde.':': invite, kick members, edit the guild.',': discuter et rapporter des points.':': chat and earn points.',
+'Quitter la guilde':'Leave guild','Dissoudre la guilde':'Disband guild','Confirmer la dissolution':'Confirm disband',
+'Guilde créée !':'Guild created!','Bienvenue dans la guilde !':'Welcome to the guild!','Tu as quitté la guilde':'You left the guild','Guilde dissoute':'Guild disbanded','Invitation envoyée':'Invitation sent','Joueur exclu':'Player kicked','Grade modifié':'Rank changed','Guilde mise à jour':'Guild updated',
+// réponses du serveur
+'Adresse de retour invalide':'Invalid return address','Aucun joueur avec ce pseudo':'No player with this username','Ce joueur est déjà dans une guilde':'This player is already in a guild','Ce nom ou ce tag est déjà pris':'This name or tag is already taken','Ce pseudo est déjà pris':'This username is already taken','Cette guilde est sur invitation':'This guild is invite only','Clé admin requise':'Admin key required',
+'Connecte-toi à ton compte pour acheter':'Log in to your account to buy','Connecte-toi à ton compte pour utiliser les guildes':'Log in to your account to use guilds','Grade inconnu':'Unknown rank','Guilde introuvable':'Guild not found','Introuvable':'Not found','Membre introuvable':'Member not found','Message vide':'Empty message','Mot de passe incorrect':'Wrong password','Méthode non permise':'Method not allowed',
+'Nom de # à # caractères (lettres, chiffres, espaces)':'Name must be # to # characters (letters, numbers, spaces)','Non connecté':'Not logged in','Pack inconnu':'Unknown pack','Paiement indisponible (Stripe injoignable)':'Payment unavailable (Stripe unreachable)','Paiements pas encore ouverts':'Payments are not open yet',
+'Pseudo de # à # caractères, mot de passe de # caractères minimum':'Username must be # to # characters, password at least # characters','Pseudo ou mot de passe incorrect':'Wrong username or password','Quitte d\'abord ta guilde actuelle':'Leave your current guild first','Requête invalide':'Invalid request','Réservé au chef':'Leader only','Réservé aux officiers et au chef':'Officers and leader only','Sauvegarde invalide':'Invalid save','Signature invalide':'Invalid signature',
+'Tag de # à # lettres ou chiffres':'Tag must be # to # letters or numbers','Trop de requêtes':'Too many requests','Trop de requêtes, réessaie dans une minute':'Too many requests, try again in a minute','Trop de tentatives, réessaie dans une minute':'Too many attempts, try again in a minute','Trop de sauvegardes, réessaie dans une minute':'Too many saves, try again in a minute','Tu n\'es dans aucune guilde':'You are not in a guild','Tu ne peux pas exclure ce joueur':'You cannot kick this player','Tu écris trop vite':'You are typing too fast','Guilde complète (# membres)':'Guild is full (# members)','Comptes signalés':'Flagged accounts',
+};for(const k in N)if(!(k in d))d[k]=N[k];   // ne remplace aucune traduction existante
+const pl=(n,w)=>n+' '+w+(+n>1?'s':''),th=n=>n+(n==='1'?'st':n==='2'?'nd':n==='3'?'rd':'th');
+E.pats.push(
+ [/^(.+) ·$/,m=>`${C(m[1])} ·`],
+ [/^Déverrouiller · (.+)$/,(m,tr)=>`Unlock · ${tr(m[1])}`],
+ [/^Atteins (\d+) trophées \((.+)\)$/,m=>`Reach ${m[1]} trophies (${C(m[2])})`],
+ [/^rapporte des points à ta guilde \(éliminations et place\)\. Fin dans (\d+) jours?\. Récompense pour chaque membre : 1re (\d+) or \+ (\d+) cristaux · 2e (\d+) or \+ (\d+) cristaux · 3e (\d+) or \+ (\d+) cristaux\.$/,
+  m=>`match earns points for your guild (eliminations and placement). Ends in ${pl(m[1],'day')}. Reward for each member: 1st ${m[2]} gold + ${m[3]} crystals · 2nd ${m[4]} gold + ${m[5]} crystals · 3rd ${m[6]} gold + ${m[7]} crystals.`],
+ [/^(\d+) membres? · puissance (-?\d+) · (ouverte|sur invitation)(?: · (\d+) pts cette semaine)?$/,m=>`${pl(m[1],'member')} · power ${m[2]} · ${m[3]==='ouverte'?'open':'invite only'}${m[4]?` · ${m[4]} pts this week`:''}`],
+ [/^(\d+) membres? · (\d+) pts cette semaine · tu es (Chef|Officier|Membre)$/,m=>`${pl(m[1],'member')} · ${m[2]} pts this week · you are ${R[m[3].toLowerCase()]}`],
+ [/^(Chef|Officier|Membre) · classement (-?\d+)$/,m=>`${C(m[1])} · rating ${m[2]}`],
+ [/^(.+) \(toi\)$/,m=>`${m[1]} (you)`],
+ [/^Semaine dernière : (.+)$/,m=>`Last week: ${m[1]}`],
+ [/^Invitations en attente : (.+)$/,m=>`Pending invitations: ${m[1]}`],
+ [/^(.+) a fondé la guilde (.+)\.$/,m=>`${m[1]} founded the guild ${m[2]}.`],
+ [/^(.+) a rejoint la guilde\.$/,m=>`${m[1]} joined the guild.`],
+ [/^(.+) a quitté la guilde\.$/,m=>`${m[1]} left the guild.`],
+ [/^(.+) devient chef de la guilde\.$/,m=>`${m[1]} is now the guild leader.`],
+ [/^(.+) t'invite dans la guilde (.+)\. Ouvre l'onglet Guilde pour répondre\.$/,m=>`${m[1]} invites you to the guild ${m[2]}. Open the Guild tab to answer.`],
+ [/^(.+) a invité (.+)\.$/,m=>`${m[1]} invited ${m[2]}.`],
+ [/^Tu as été exclu de la guilde (.+)\.$/,m=>`You were kicked from the guild ${m[1]}.`],
+ [/^(.+) a été exclu par (.+)\.$/,m=>`${m[1]} was kicked by ${m[2]}.`],
+ [/^(.+) confie la guilde à (.+)\.$/,m=>`${m[1]} hands the guild over to ${m[2]}.`],
+ [/^(.+) est maintenant (chef|officier|membre)\.$/,m=>`${m[1]} is now ${R[m[2]]}.`],
+ [/^La guilde (.+) a été dissoute\.$/,m=>`The guild ${m[1]} was disbanded.`],
+ [/^Guerre de guildes : (.+) termine (\d)(?:re|e) de la semaine\. \+(\d+) or et \+(\d+) cristaux !$/,m=>`Guild war: ${m[1]} finishes ${th(m[2])} this week. +${m[3]} gold and +${m[4]} crystals!`],
+ [/^🏆 Votre guilde termine (\d)(?:re|e) de la semaine : chaque membre reçoit (\d+) or et (\d+) cristaux\.$/,m=>`🏆 Your guild finishes ${th(m[1])} this week: each member gets ${m[2]} gold and ${m[3]} crystals.`]);})();
