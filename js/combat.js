@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Combat : effets, sons, classes, entités, IA, commandes et boucle de jeu
+/* Bonk Heroes · Combat : effets, sons, classes, entités, IA, commandes et boucle de jeu
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- effets ---------- */

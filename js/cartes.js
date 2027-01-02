@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Cartes des arènes (fichier partagé)
+/* Bonk Heroes · Cartes des arènes (fichier partagé)
    Ce fichier est utilisé tel quel par le jeu (js/cartes.js) et par le serveur (server/cartes.js).
    Après une modification, recopier le fichier à l'autre endroit : les deux doivent rester identiques.
 
@@ -11,49 +11,49 @@
   const MAPS = {
     temple: {
       n: 'Temple des lanternes', tro: 0,
-      theme: { bg: 0x070b18, floor: 0xffffff, hemi: 0x7f98ff, glow: 0x4fd1ff, mote: 0x7fd8ff, bush: 0x2f6b3a, wall: 0x3a4154, pillar: 'lacquer' },
+      theme: { bg: 0x2f8ff0, floor: 0x8a90d0, ground: 0x2f8a3a, hill: 0x2a5fc0, hemi: 0xbfd4ff, glow: 0x4fd1ff, mote: 0x7fd8ff, bush: 0x2f6b3a, wall: 0x3a4154, pillar: 'lacquer' },
       pillars: [45, 135, 225, 315].map((a) => ({ a, d: 10.5, r: 1.2 })),
       walls: [22.5, 112.5, 202.5, 292.5].map((a) => ({ a, d: 17.5, l: 4.2, r: 0.45, t: 'tan' })),
       bushes: [67.5, 157.5, 247.5, 337.5].map((a) => ({ a, d: 13.5, r: 2.1 })),
     },
     bambou: {
       n: 'Forêt de bambous', tro: 40,
-      theme: { bg: 0x06120c, floor: 0xb8e0b0, hemi: 0x9fe0a0, glow: 0x7dffa0, mote: 0xd8ffb0, bush: 0x2f8a3a, wall: 0x6a8a3a, pillar: 'bamboo' },
+      theme: { bg: 0x35b8a0, floor: 0x86bc62, ground: 0x2f9a34, hill: 0x1f8a5a, hemi: 0xd0ffc0, glow: 0x7dffa0, mote: 0xd8ffb0, bush: 0x2f8a3a, wall: 0x6a8a3a, pillar: 'bamboo' },
       pillars: [30, 150, 270].map((a) => ({ a, d: 11, r: 1.1 })),
       walls: [0, 60, 120, 180, 240, 300].map((a) => ({ a: a + 45, d: 16.5, l: 3.6, r: 0.5, t: 'rad' })),
       bushes: [{ a: 0, d: 0, r: 2.4 }, ...[15, 75, 135, 195, 255, 315].map((a) => ({ a, d: 18.5, r: 2.2 }))],
     },
     volcan: {
       n: 'Cratère du volcan', tro: 120,
-      theme: { bg: 0x140604, floor: 0xffb09a, hemi: 0xff9a7a, glow: 0xff6a2a, mote: 0xffa050, bush: 0x5a3a2a, wall: 0x3a2a26, pillar: 'rock' },
+      theme: { bg: 0xc8381a, floor: 0x5e5a84, ground: 0x6a1c14, hill: 0x8a2418, hemi: 0xffc0a0, glow: 0xff6a2a, mote: 0xffa050, bush: 0x5a3a2a, wall: 0x3a2a26, pillar: 'rock' },
       pillars: [30, 90 + 30, 210, 300].map((a) => ({ a, d: 13, r: 1.4 })),
       walls: [45, 135, 225, 315].map((a) => ({ a, d: 7.5, l: 3.4, r: 0.55, t: 'tan' })),
       bushes: [0, 180].map((a) => ({ a: a + 90, d: 19, r: 2 })),
     },
     neige: {
       n: 'Sommet enneigé', tro: 300,
-      theme: { bg: 0x0a1420, floor: 0xe8f4ff, hemi: 0xbfe0ff, glow: 0x9fe8ff, mote: 0xffffff, bush: 0x6a8aa0, wall: 0xa8d8f0, pillar: 'ice' },
+      theme: { bg: 0x58c0ff, floor: 0x6cb0ee, ground: 0xb8dcff, hill: 0x6ab4f0, hemi: 0xe0f4ff, glow: 0x9fe8ff, mote: 0xffffff, bush: 0x6a8aa0, wall: 0xa8d8f0, pillar: 'ice' },
       pillars: [],
       walls: [0, 90, 180, 270].map((a) => ({ a: a + 45, d: 11, l: 5.5, r: 0.5, t: 'tan' })),
       bushes: [45, 135, 225, 315].map((a) => ({ a, d: 17.5, r: 2.2 })),
     },
     desert: {
       n: 'Ruines du désert', tro: 600,
-      theme: { bg: 0x2a1608, floor: 0xffc27a, floorK: 2.8, noHills: 1, ground: 0x8a5a2c, hemi: 0xffd9a0, glow: 0xffc04a, mote: 0xffe0a0, bush: 0x8a8a3a, wall: 0xb98a52, pillar: 'rock' },
+      theme: { bg: 0xff9a30, floor: 0xe0bc80, noHills: 1, ground: 0xe08a30, hemi: 0xffe4b8, glow: 0xffc04a, mote: 0xffe0a0, bush: 0x8a8a3a, wall: 0xb98a52, pillar: 'rock' },
       pillars: [...[45, 135, 225, 315].map((a) => ({ a, d: 6.2, r: 1 })), ...[45, 135, 225, 315].map((a) => ({ a, d: 16.5, r: 1.3 }))],
       walls: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((a) => ({ a, d: 12, l: 2.8, r: 0.5, t: 'rad' })),
       bushes: [22.5, 112.5, 202.5, 292.5].map((a) => ({ a, d: 18.5, r: 2.1 })),
     },
     tombes: {
       n: 'Cimetière des âmes', tro: 1000,
-      theme: { bg: 0x080a14, floor: 0x9ab8c8, floorK: 1.1, ground: 0x10161c, hemi: 0x8aa8e0, glow: 0x5dffa0, mote: 0x9affc8, bush: 0x3a4a5a, wall: 0x6a7488, pillar: 'grave' },
+      theme: { bg: 0x5a2fb8, floor: 0x6e60c8, ground: 0x3a2a7a, hill: 0x4a2a9a, hemi: 0xc0b4ff, glow: 0x5dffa0, mote: 0x9affc8, bush: 0x3a4a5a, wall: 0x6a7488, pillar: 'grave' },
       pillars: [45, 135, 225, 315].map((a) => ({ a, d: 16.5, r: 1.2 })),
       walls: [20, 45, 70, 110, 135, 160, 200, 225, 250, 290, 315, 340].map((a) => ({ a, d: 10.5, l: 1.4, r: 0.4, t: 'tan' })),
       bushes: [...[45, 135, 225, 315].map((a) => ({ a, d: 5, r: 1.8 })), ...[22.5, 112.5, 202.5, 292.5].map((a) => ({ a, d: 19, r: 1.9 }))],
     },
     celeste: {
       n: 'Palais céleste', tro: 1500,
-      theme: { bg: 0x2a3f86, floor: 0xfff0d0, floorK: 3.2, noHills: 1, ground: 0x3a56a8, hemi: 0xcfe0ff, glow: 0xffd76a, mote: 0xfff3c0, bush: 0xe8f0ff, wall: 0xf4ead2, pillar: 'marble' },
+      theme: { bg: 0x3a9cff, floor: 0x9488f4, noHills: 1, ground: 0x4aa4ff, hemi: 0xe4f0ff, glow: 0xffd76a, mote: 0xfff3c0, bush: 0xe8f0ff, wall: 0xf4ead2, pillar: 'marble' },
       pillars: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((a) => ({ a, d: 12.5, r: 0.9 })),
       walls: [45, 135, 225, 315].map((a) => ({ a, d: 6.8, l: 3.6, r: 0.45, t: 'tan' })),
       bushes: [45, 135, 225, 315].map((a) => ({ a, d: 18, r: 2.3 })),

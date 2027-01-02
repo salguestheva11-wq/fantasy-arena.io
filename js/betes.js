@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · créatures du mode Boss (une par arène), dessinées en formes simples (le jeu n'a pas de modèles 3D pour elles)
+/* Bonk Heroes · créatures du mode Boss (une par arène), dessinées en formes simples (le jeu n'a pas de modèles 3D pour elles)
    Chaque créature : make(kind) construit le modèle (face à +z, pieds au sol) et pose(e,h,dt) l'anime après la pose commune (combat.js).
    Les pattes arrière (legs) et avant (arms) sont animées par la pose commune ; le reste par pose().
    Les détails lumineux (h.glows) pulsent et brillent plus fort quand le boss est enragé (beastPose, js/boss.js).

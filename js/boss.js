@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Mode Boss : un boss par arène
+/* Bonk Heroes · Mode Boss : un boss par arène
    Toi et deux alliés affrontez le boss de chaque arène, dans l'ordre des arènes : vaincre un boss débloque le suivant.
    Chaque boss est une créature de son arène (golem, panda, dragon, grizzli, scorpion, spectre, phénix) avec ses attaques spéciales :
      slam   : onde de choc autour de lui (annoncée par un cercle au sol)

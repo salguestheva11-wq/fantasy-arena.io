@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Progression : quêtes, récompense du jour, tutoriel et coopération
+/* Bonk Heroes · Progression : quêtes, récompense du jour, tutoriel et coopération
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- quêtes et récompense du jour ---------- */

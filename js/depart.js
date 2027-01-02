@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Départ : dernier fichier chargé.
+/* Bonk Heroes · Départ : dernier fichier chargé.
    L'écran de chargement (#load, posé dans index.html) reste jusqu'à ce que les personnages et le décor utiles soient prêts :
    on ne voit jamais un écran vide ni un héros qui apparaît en retard. Nouveau joueur : premier combat ; sinon : chambre. */
 (()=>{window.FA_DEPART=true;const t0=performance.now(),MAX=12000;let n=0;

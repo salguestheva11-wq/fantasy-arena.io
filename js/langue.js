@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Langue : le jeu est écrit en français ; en anglais, ce fichier traduit chaque texte au moment où il s'affiche.
+/* Bonk Heroes · Langue : le jeu est écrit en français ; en anglais, ce fichier traduit chaque texte au moment où il s'affiche.
    - Langue choisie : réglage du joueur (bouton dans Infos), sinon langue de l'appareil (français → français, sinon anglais).
    - Les nombres sont remplacés par # pour chercher la phrase dans le dictionnaire (js/langue-en.js), puis remis à leur place
      au format anglais (1 234,5 → 1,234.5).

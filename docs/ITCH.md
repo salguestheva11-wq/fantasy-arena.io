@@ -1,4 +1,4 @@
-# Publier Fantasy Arena.io sur itch.io
+# Publier Bonk Heroes sur itch.io
 
 itch.io héberge gratuitement les jeux web et attire des joueurs qui aiment tester des jeux indépendants.
 
@@ -17,7 +17,7 @@ Sur itch.io : **Upload new project**, puis :
 
 | Champ | Valeur |
 |---|---|
-| Title | Fantasy Arena.io |
+| Title | Bonk Heroes |
 | Kind of project | **HTML** |
 | Uploads | l'archive `fantasy-arena-itch.zip`, avec la case **This file will be played in the browser** cochée |
 | Embed options | **Click to launch in fullscreen** (recommandé sur mobile), taille 1280 × 720, cases **Mobile friendly** et **Fullscreen button** cochées, orientation **Landscape** |

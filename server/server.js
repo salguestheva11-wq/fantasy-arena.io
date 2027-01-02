@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Fantasy Arena.io : serveur de jeu (prototype)
+ * Bonk Heroes : serveur de jeu (prototype)
  * - Node.js 18 ou plus, aucune dépendance à installer.
  * - API HTTP : comptes, sauvegarde en ligne, classement, statistiques.
  * - WebSocket /ws : file d'attente, parties de 4 joueurs, simulation autoritaire à 20 images/s.
@@ -108,7 +108,7 @@ const server = http.createServer(async (req, res) => {
         'line_items[0][quantity]': '1',
         'line_items[0][price_data][currency]': 'eur',
         'line_items[0][price_data][unit_amount]': String(P.eur),
-        'line_items[0][price_data][product_data][name]': `${P.c} cristaux · Fantasy Arena`,
+        'line_items[0][price_data][product_data][name]': `${P.c} cristaux · Bonk Heroes`,
         // Catégorie fiscale Stripe Tax : « Video Games - downloaded - non subscription - with permanent rights ».
         // À faire confirmer par ton comptable ; modifiable avec la variable STRIPE_TAX_CODE.
         'line_items[0][price_data][product_data][tax_code]': process.env.STRIPE_TAX_CODE || 'txcd_10201000',
@@ -733,4 +733,4 @@ class Room {
   close() { clearInterval(this.iv); this.over = true; rooms.delete(this); }
 }
 
-server.listen(PORT, () => console.log(`Fantasy Arena.io : serveur prêt sur le port ${PORT}`));
+server.listen(PORT, () => console.log(`Bonk Heroes : serveur prêt sur le port ${PORT}`));

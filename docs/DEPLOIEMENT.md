@@ -1,4 +1,4 @@
-# Mettre Fantasy Arena.io en ligne
+# Mettre Bonk Heroes en ligne
 
 Ce guide couvre trois sorties possibles : le serveur de jeu, les portails de jeux web, et les magasins d'applications mobiles.
 
@@ -134,7 +134,7 @@ Le dossier `mobile` contient tout le nécessaire, avec son propre mode d'emploi 
 Le jeu étant une page web, le moyen le plus simple est de l'emballer avec **Capacitor** :
 
 1. Installer Node.js, puis `npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios`.
-2. `npx cap init "Fantasy Arena" com.tonnom.fantasyarena`, copier `index.html`, `manifest.json` et les icônes dans le dossier web.
+2. `npx cap init "Bonk Heroes" com.tonnom.fantasyarena`, copier `index.html`, `manifest.json` et les icônes dans le dossier web.
 3. `npx cap add android` et `npx cap add ios`, puis ouvrir les projets dans Android Studio et Xcode (Xcode nécessite un Mac).
 4. Ajouter un module de publicités (AdMob, par exemple) et d'achats intégrés (RevenueCat, par exemple), et brancher `/api/purchase/verify` sur la vérification des reçus.
 

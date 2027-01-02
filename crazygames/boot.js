@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Démarrage de la version CrazyGames.
+/* Bonk Heroes · Démarrage de la version CrazyGames.
    1. prépare le SDK CrazyGames (obligatoire avant tout appel) ;
    2. récupère la langue et le type d'appareil donnés par le site ;
    3. récupère la sauvegarde en ligne du joueur (module Data) et la recopie là où le jeu la lit ;

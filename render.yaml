@@ -1,4 +1,4 @@
-# Configuration Render (« Blueprint ») du serveur de Fantasy Arena.io
+# Configuration Render (« Blueprint ») du serveur de Bonk Heroes
 # Sur render.com : New + → Blueprint → choisir ce dépôt → Apply.
 services:
   - type: web

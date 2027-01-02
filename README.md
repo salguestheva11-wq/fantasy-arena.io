@@ -1,4 +1,4 @@
-# Fantasy Arena.io
+# Bonk Heroes
 
 Action RPG d'arène en 3D, jouable dans le navigateur, sur ordinateur et sur mobile.
 Combats en temps réel, 3 classes et 9 spécialisations, mode coopération contre des vagues de monstres et mode en ligne contre de vrais joueurs.

@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Coffres à ouverture différée
+/* Bonk Heroes · Coffres à ouverture différée
    Chaque partie rapporte un coffre (temple, argent ou or selon la chance du combat, voir chestTier) rangé dans l'un des
    4 emplacements du camp. Un seul coffre se déverrouille à la fois ; on peut l'accélérer avec des sabliers (or ou cristaux,
    en boutique) ou l'ouvrir tout de suite avec des cristaux. Le contenu est tiré à l'ouverture (rollChest : garantie comprise).

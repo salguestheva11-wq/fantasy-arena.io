@@ -38,7 +38,7 @@ Classé par ordre de priorité. Ces étapes demandent un compte à ton nom, un p
 
 - Créer une structure (micro-entreprise ou société) pour encaisser les revenus : à voir avec un expert-comptable ou la CCI.
 - Faire relire `CGU.md` et `CONFIDENTIALITE.md` par un juriste, compléter les éléments entre crochets, désigner un médiateur de la consommation.
-- Vérifier que le nom « Fantasy Arena » est disponible (recherche de marque à l'INPI et à l'EUIPO) et le déposer si besoin.
+- Vérifier que le nom « Bonk Heroes » est disponible (recherche de marque à l'INPI et à l'EUIPO) et le déposer si besoin.
 
 ### 4. Paiements réels · avant de vendre
 

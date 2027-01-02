@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Musique : composée ici et jouée en direct par le navigateur (Web Audio), aucun fichier à télécharger.
+/* Bonk Heroes · Musique : composée ici et jouée en direct par le navigateur (Web Audio), aucun fichier à télécharger.
    Un thème pour le menu et un thème de combat par arène ; on passe de l'un à l'autre en fondu.
    Respecte le bouton « Son » (sourdine) et se met en pause quand l'appli passe en arrière-plan.
 

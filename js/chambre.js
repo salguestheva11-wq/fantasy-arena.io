@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Chambre du héros : le menu en 3D, en temps réel.
+/* Bonk Heroes · Chambre du héros : le menu en 3D, en temps réel.
    Une chambre de joueur fantasy (néons violets et bleus, bois, lanternes). Le héros s'y promène : on touche le sol pour marcher
    (ou ZQSD / flèches sur ordinateur) et une icône ou un objet pour y aller et l'ouvrir. Pas d'écritures : chaque objet a une icône
    colorée et un rond lumineux au sol ; son nom n'apparaît que quand le héros est tout près.
@@ -20,12 +20,12 @@ function rglow(p,c,s,x,y,z,op=.8){const sp=new THREE.Sprite(new THREE.SpriteMate
 /* ---------- textures ---------- */
 const TX={};
 function roomTextures(){
-  TX.floor=cvTex(256,256,(x,w,h)=>{for(let i=0;i<8;i++){const y=i*32,c=['#6a4028','#764a2e','#6e432a','#7c5032'][i%4];x.fillStyle=c;x.fillRect(0,y,w,32);
+  TX.floor=cvTex(256,256,(x,w,h)=>{for(let i=0;i<8;i++){const y=i*32,c=['#a06a48','#b07852','#a67050','#ba825c'][i%4];x.fillStyle=c;x.fillRect(0,y,w,32);
       x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,y,w,2);const o=(i*97)%w;x.fillRect(o,y,2,32);x.fillRect((o+128)%w,y,2,32);
       x.fillStyle='rgba(255,220,170,.05)';for(let k=0;k<6;k++)x.fillRect(Math.random()*w,y+4+Math.random()*24,40+Math.random()*60,1);}},[5,7]);
-  TX.wall=cvTex(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2a1f58');g.addColorStop(1,'#3a2c72');x.fillStyle=g;x.fillRect(0,0,w,h);
+  TX.wall=cvTex(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4a3ad8');g.addColorStop(1,'#7a5cf0');x.fillStyle=g;x.fillRect(0,0,w,h);
       x.strokeStyle='rgba(170,140,255,.18)';x.lineWidth=3;for(let i=0;i<2;i++)x.strokeRect(14+i*128,20,100,h-40);},[5,1]);
-  TX.rug=cvTex(512,512,(x,w)=>{const C=w/2,g=x.createRadialGradient(C,C,20,C,C,C);g.addColorStop(0,'#2a3a9a');g.addColorStop(.85,'#17205a');g.addColorStop(1,'rgba(0,0,0,0)');
+  TX.rug=cvTex(512,512,(x,w)=>{const C=w/2,g=x.createRadialGradient(C,C,20,C,C,C);g.addColorStop(0,'#3f7bff');g.addColorStop(.85,'#2348d8');g.addColorStop(1,'rgba(0,0,0,0)');
       x.fillStyle=g;x.beginPath();x.arc(C,C,C,0,7);x.fill();x.strokeStyle='#e8c050';x.lineWidth=10;x.beginPath();x.arc(C,C,C-26,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(C,C,C-48,0,7);x.stroke();
       x.fillStyle='#e8c050';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;x.save();x.translate(C+Math.cos(a)*(C-37),C+Math.sin(a)*(C-37));x.rotate(a+Math.PI/4);x.fillRect(-7,-7,14,14);x.restore();}});
   TX.swirl=cvTex(256,256,(x,w)=>{const C=w/2,g=x.createRadialGradient(C,C,0,C,C,C);g.addColorStop(0,'#ffffff');g.addColorStop(.25,'#b48cff');g.addColorStop(.7,'#4a2ad0');g.addColorStop(1,'rgba(40,10,120,0)');
@@ -64,8 +64,8 @@ function rspot(sc,act,c,x,z,r=.62){if(!spotTex)spotTex=cvTex(128,128,(g,w)=>{con
 
 /* ---------- la chambre ---------- */
 function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
-  const sc=new THREE.Scene();sc.background=lin(0x1c1438);ROOM.sc=sc;ROOM.cam=new THREE.PerspectiveCamera(42,1,.1,80);ROOM.ray=new THREE.Raycaster();
-  sc.add(new THREE.HemisphereLight(0xc8bcff,0x40283a,LOWGFX?1.15:.95));const dl=new THREE.DirectionalLight(0xfff0dc,.75);dl.position.set(3,9,7);sc.add(dl);
+  const sc=new THREE.Scene();sc.background=lin(0x3a28b0);ROOM.sc=sc;ROOM.cam=new THREE.PerspectiveCamera(42,1,.1,80);ROOM.ray=new THREE.Raycaster();
+  sc.add(new THREE.HemisphereLight(0xe0d8ff,0x7a5a7a,LOWGFX?1.25:1.1));const dl=new THREE.DirectionalLight(0xfff0dc,.75);dl.position.set(3,9,7);sc.add(dl);
   const wood=std(0x8a5530),dark=std(0x4a2e1c),gold=std(0xe8b84a,{metalness:.5,roughness:.35}),stone=std(0x6a6488),metal=std(0xd8dce6,{metalness:.6,roughness:.3});
   // sol, murs, plinthes et néons
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(14,18),std(0xffffff,{map:TX.floor}));fl.rotation.x=-Math.PI/2;fl.position.z=4;sc.add(fl);ROOM.floor=fl;

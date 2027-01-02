@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Partie : démarrage, fin de combat et initialisation
+/* Bonk Heroes · Partie : démarrage, fin de combat et initialisation
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- partie ---------- */

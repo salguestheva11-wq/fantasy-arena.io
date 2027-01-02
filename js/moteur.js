@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Moteur : réglages, rendu 3D, textures et arène
+/* Bonk Heroes · Moteur : réglages, rendu 3D, textures et arène
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 const $=s=>document.querySelector(s);
@@ -39,6 +39,8 @@ function gfxTick(dt){if(document.hidden||(typeof state!=='undefined'&&state!=='p
   else gfx.good=0;}
 function gfxReset(){gfx.skip=2;gfx.prevPr=0;gfx.good=0;if(gfx.pr<PR_START){gfx.pr=PR_START;renderer.setPixelRatio(gfx.pr);}}   // chaque nouvelle partie repart en pleine qualité
 renderer.outputEncoding=THREE.sRGBEncoding;
+/* Couleurs vives : chaque matériau sort un peu plus saturé et plus clair (ajout de 2 calculs par pixel, sans passe en plus). */
+THREE.ShaderChunk.encodings_fragment+='\n{float gl=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=max(vec3(0.),mix(vec3(gl),gl_FragColor.rgb,1.38))*1.05;}\n';
 wrap.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x070b18);
@@ -48,17 +50,17 @@ let W=1,H=1,camDist=1;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H);cam.aspect=W/H;camDist=W<H?1.55:1;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
-const hemiL=new THREE.HemisphereLight(0x7f98ff,0x22142a,LOWGFX?.6:.85);scene.add(hemiL); // éclairage léger (téléphone) plus clair à intensité égale : compensé
-const sun=new THREE.DirectionalLight(0xffe0c0,.85);sun.position.set(-10,30,14);scene.add(sun);
+const hemiL=new THREE.HemisphereLight(0x7f98ff,0x5a4a86,LOWGFX?.6:.8);scene.add(hemiL); // éclairage léger (téléphone) plus clair à intensité égale : compensé
+const sun=new THREE.DirectionalLight(0xfff0d8,.85);sun.position.set(-10,30,14);scene.add(sun);
 const coreL=new THREE.PointLight(0x3aa8ff,1.6,26);coreL.position.set(0,4,0);scene.add(coreL);
 
 /* ---------- textures ---------- */
 function cv(n){const c=document.createElement('canvas');c.width=c.height=n;return [c,c.getContext('2d')];}
 const glowTex=(()=>{const [c,x]=cv(64);const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 const floorTex=(()=>{const [c,x]=cv(1024),m=512;
-  const g=x.createRadialGradient(m,m,30,m,m,m);g.addColorStop(0,'#4a5266');g.addColorStop(.7,'#2c3242');g.addColorStop(1,'#1c2130');x.fillStyle=g;x.fillRect(0,0,1024,1024);
+  const g=x.createRadialGradient(m,m,30,m,m,m);g.addColorStop(0,'#b4b4b8');g.addColorStop(.7,'#9a9aa0');g.addColorStop(1,'#84848c');x.fillStyle=g;x.fillRect(0,0,1024,1024);
   for(let i=0;i<5000;i++){x.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},255,${Math.random()*.05})`;x.fillRect(Math.random()*1024,Math.random()*1024,2+Math.random()*3,2+Math.random()*3);}
-  x.strokeStyle='rgba(8,10,18,.8)';x.lineWidth=5;
+  x.strokeStyle='rgba(40,46,84,.5)';x.lineWidth=5;
   const rings=[70,150,230,310,390,470];
   rings.forEach((r,i)=>{x.beginPath();x.arc(m,m,r,0,TAU);x.stroke();const n=6+i*6,o=i*.37,r2=rings[i+1]||512;
     for(let k=0;k<n;k++){const a=o+k/n*TAU;x.beginPath();x.moveTo(m+Math.cos(a)*r,m+Math.sin(a)*r);x.lineTo(m+Math.cos(a)*r2,m+Math.sin(a)*r2);x.stroke();}});
@@ -96,9 +98,9 @@ function torii(x,z,ry,s){const g=new THREE.Group();g.position.set(x,0,z);g.rotat
   add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,-3,3.5,0,g);add(new THREE.CylinderGeometry(.35,.42,7,12),lacquer,3,3.5,0,g);
   add(new THREE.BoxGeometry(9,.55,.7),std(0x1b1a22),0,7.3,0,g);add(new THREE.BoxGeometry(7.6,.4,.5),lacquer,0,6,0,g);}
 torii(0,-R-9,0,1.4);torii(-R-7,-12,Math.PI/2.6,1.1);torii(R+7,-12,-Math.PI/2.6,1.1);
-const hillsG=new THREE.Group();scene.add(hillsG);   // collines sombres du fond (cachées dans le désert et le ciel)
+const hillM=std(0x121a30,{roughness:1}),hillsG=new THREE.Group();scene.add(hillsG);   // collines sombres du fond (cachées dans le désert et le ciel)
 for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.32,r=58+Math.random()*8;const h=10+Math.random()*12;
-  add(new THREE.ConeGeometry(9+Math.random()*6,h,6),std(0x121a30,{roughness:1}),Math.cos(a)*r,h/2-1,Math.sin(a)*r,hillsG);}
+  add(new THREE.ConeGeometry(9+Math.random()*6,h,6),hillM,Math.cos(a)*r,h/2-1,Math.sin(a)*r,hillsG);}
 let motesRef=null;const motes=(()=>{const n=140,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*R;p[i*3]=Math.cos(a)*r;p[i*3+1]=.5+Math.random()*6;p[i*3+2]=Math.sin(a)*r;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
   const m=new THREE.Points(g,new THREE.PointsMaterial({size:.35,map:glowTex,color:0x7fd8ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;})();
@@ -178,7 +180,8 @@ function buildMap(id){if(!CARTES.MAPS[id])id='temple';mapId=id;const M=CARTES.MA
   if(!K||!K.obst)for(const o of OBST)if(o.kind==='pillar')pillarMesh(th.pillar,o);else wallMesh(th,o);
   for(const b of BUSHES)bushMesh(th,b);
   for(const c of mapG.children)if(c.isGroup&&!BUSHG.some(B=>B.g===c))mergeGroup(c);   // piliers et murs : une pièce par matériau
-  scene.background.set(th.bg);scene.fog.color.set(th.bg);hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor).multiplyScalar(th.floorK||1);groundM.color.set(th.ground||0x0d1222);hillsG.visible=!th.noHills;
+  scene.fog.color.set(th.bg).convertSRGBToLinear();{const b=scene.background.set(th.bg),l=b.r*.3+b.g*.59+b.b*.11;for(const k of['r','g','b'])b[k]=Math.min(1,Math.max(0,l+(b[k]-l)*1.38)*1.05);}   // le fond suit le même réglage que les matériaux : pas de bord visible à l'horizon
+  hemiL.color.set(th.hemi);floorMesh.material.color.set(th.floor).convertSRGBToLinear().multiplyScalar(2*(th.floorK||1));groundM.color.set(th.ground).convertSRGBToLinear().multiplyScalar(.75);hillM.color.set(th.hill||0x121a30).convertSRGBToLinear();hillsG.visible=!th.noHills;
   for(const [m] of runeMats)m.color.set(th.glow);motes.material.color.set(th.mote);coreL.color.set(th.glow);}
 /* ---------- décor en modèles 3D (packs KayKit Dungeon et Medieval Hexagon, même style que les personnages) ----------
    Les obstacles gardent exactement leur place et leur taille : seul l'habillage change
@@ -314,6 +317,6 @@ function kitLoad(url,fix){if(!THREE.GLTFLoader)return;glbLoad(url,gl=>{gl.scene.
   gl.scene.traverse(o=>{if(!o.isMesh)return;let m=o.material;if(m.map){m.map.anisotropy=4;}if(LOWGFX)m=new THREE.MeshLambertMaterial({map:m.map});
     const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);KIT.g[o.name]={geo:g,mat:m};if(fix)fix(o.name,KIT.g[o.name]);});
   if(++KIT.n===2){KIT.ready=true;if(KIT_MAPS[mapId])buildMap(mapId);}},undefined,()=>console.warn('Décor 3D introuvable ('+url+') : décor simple conservé'));}
-kitLoad('assets/models/dungeon.glb',(n,k)=>{if(n==='floor_tile_large'){k.mat=k.mat.clone();k.mat.color.setHex(0x474d63);}});   // dalles plus sombres : les sorts ressortent mieux
+kitLoad('assets/models/dungeon.glb',(n,k)=>{if(n==='floor_tile_large'){k.mat=k.mat.clone();k.mat.color.setHex(0x5468e0);}});   // dalles bleu lavande
 kitLoad('assets/models/nature.glb');
 buildMap('temple');

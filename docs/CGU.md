@@ -1,4 +1,4 @@
-# Conditions générales d'utilisation de Fantasy Arena.io
+# Conditions générales d'utilisation de Bonk Heroes
 
 > **Modèle à faire valider par un professionnel du droit avant toute publication.** Les éléments entre crochets sont à compléter. Ce document ne constitue pas un avis juridique.
 
@@ -6,7 +6,7 @@ Dernière mise à jour : [date]
 
 ## 1. Éditeur
 
-Le jeu Fantasy Arena.io (le « Jeu ») est édité par [nom ou raison sociale], [forme juridique, capital], immatriculé sous le numéro [SIREN ou RCS], dont le siège est situé [adresse]. Contact : [adresse e-mail].
+Le jeu Bonk Heroes (le « Jeu ») est édité par [nom ou raison sociale], [forme juridique, capital], immatriculé sous le numéro [SIREN ou RCS], dont le siège est situé [adresse]. Contact : [adresse e-mail].
 Hébergeur du site : [nom, adresse et téléphone de l'hébergeur].
 
 ## 2. Objet

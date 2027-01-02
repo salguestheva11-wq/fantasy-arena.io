@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Personnages : modèles 3D, rangs, spécialisations, skins et monstres
+/* Bonk Heroes · Personnages : modèles 3D, rangs, spécialisations, skins et monstres
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- personnages ---------- */

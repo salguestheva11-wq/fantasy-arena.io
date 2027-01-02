@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Économie : équipement, cosmétiques, passe, statistiques, pubs, niveaux
+/* Bonk Heroes · Économie : équipement, cosmétiques, passe, statistiques, pubs, niveaux
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- économie et équipement ---------- */

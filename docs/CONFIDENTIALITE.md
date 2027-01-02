@@ -1,4 +1,4 @@
-# Politique de confidentialité de Fantasy Arena.io
+# Politique de confidentialité de Bonk Heroes
 
 > **Modèle à faire valider par un professionnel avant toute publication.** Les éléments entre crochets sont à compléter. Ce document ne constitue pas un avis juridique. Il décrit ce que fait le code actuel du jeu et du serveur : à mettre à jour à chaque ajout (publicités, paiements, outils de mesure).
 

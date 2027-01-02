@@ -2,7 +2,7 @@
   "name": "fantasy-arena-mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "Application Android et iOS de Fantasy Arena.io (Capacitor)",
+  "description": "Application Android et iOS de Bonk Heroes (Capacitor)",
   "scripts": {
     "web": "node scripts/prepare-web.mjs",
     "android": "npm run web && npx cap sync android && npx cap open android",

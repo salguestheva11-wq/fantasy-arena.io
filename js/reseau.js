@@ -1,4 +1,4 @@
-/* Fantasy Arena.io · Réseau : mode en ligne, compte, sauvegarde en ligne et guildes
+/* Bonk Heroes · Réseau : mode en ligne, compte, sauvegarde en ligne et guildes
    Fichier chargé dans l'ordre par index.html : les fichiers partagent les mêmes variables globales. */
 
 /* ---------- mode en ligne (serveur autoritaire) ---------- */
