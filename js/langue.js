@@ -16,6 +16,7 @@ const I18N=(()=>{
     if(v!=null){let i=0;r=v.replace(/#/g,()=>nums[i]!=null?enNum(nums[i++]):'#');}
     else{for(const [re,f] of EN.pats){const m=re.exec(s);if(m){r=typeof f==='function'?f(m,tr):s.replace(re,f);break;}}
       if(r==null)r=item(s);}
+    if(r&&typeof touch!=='undefined'&&!touch)r=r.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click');   // ordinateur : on clique
     if(cache.size>4000)cache.clear();cache.set(s,r);return r;}
   function item(s){const B=EN.item.base,S=EN.item.suf;for(const sf in S)if(s.endsWith(' '+sf)){const b=s.slice(0,-sf.length-1);if(B[b])return S[sf].replace('#',B[b]);}return null;}
   function tr(s){if(!s||!LET.test(s))return s;const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),r=core(m[2]);

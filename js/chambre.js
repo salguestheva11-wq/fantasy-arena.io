@@ -148,7 +148,7 @@ function roomBuild(){ROOM.built=true;roomTextures();RCOL.length=0;
   // marque au sol là où l'on a touché
   ROOM.mark=new THREE.Mesh(new THREE.RingGeometry(.22,.32,28),new THREE.MeshBasicMaterial({color:lin(0xffffff),transparent:true,opacity:0,depthWrite:false}));ROOM.mark.rotation.x=-Math.PI/2;ROOM.mark.position.y=.03;sc.add(ROOM.mark);
   ROOM.hp=new THREE.Vector3(0,0,.9);roomHero(true);roomFigs(true);
-  if(!save.roomTip){save.roomTip=1;persist();setTimeout(()=>toast(touch?'Touche le sol pour marcher, et une icône pour y aller':'Clique sur le sol (ou ZQSD) pour marcher, et sur une icône pour y aller',5000),900);}}
+  if(!save.roomTip){save.roomTip=1;persist();setTimeout(()=>toast(touch?'Touche le sol pour marcher, et une icône pour y aller':'Clique sur une icône pour y aller, ou marche avec ZQSD',5000),900);}}
 
 /* héros : la classe choisie avec son skin, refait quand le choix change (il garde sa place) */
 function roomHero(force){const look=myLook(chosen),k=chosen+'|'+JSON.stringify(look);if(!force&&k===ROOM.heroK)return;const swap=!!ROOM.hero;ROOM.heroK=k;
@@ -220,7 +220,8 @@ function roomTick(dt){const R=ROOM;R.t+=dt;const t=R.t;
   // icônes au-dessus des objets ; le nom n'apparaît que quand le héros est tout près
   const v=new THREE.Vector3();for(const L of R.lbls){L.g.updateMatrixWorld();v.copy(L.off).applyMatrix4(L.g.matrixWorld).project(cam);
     const fig=L.act.startsWith('cls:'),vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&true;
-    L.el.style.display=vis?'':'none';if(vis)L.el.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px) translate(-50%,${fig?'1px':'-100%'})`;   // figurines : nom sous le socle
+    L.el.style.display=vis?'':'none';let px=(v.x*.5+.5)*W,py=(-v.y*.5+.5)*H;if(!touch&&!fig){px=Math.max(50,Math.min(W-48,px));py=Math.max(py,L.act==='play'?100:84);}   // ordinateur : le nom est toujours affiché, il ne doit pas sortir de la fenêtre
+    if(vis)L.el.style.transform=`translate(${px}px,${py}px) translate(-50%,${fig?'1px':'-100%'})`;   // figurines : nom sous le socle
     L.el.classList.toggle('near',L.act===near);}}
 /* appelé par la boucle du jeu au menu : dessine la chambre à la place de l'arène */
 function roomRender(dt){if(window.FA_HOLD&&introWanted())return false;if(!roomWanted()||$('#menu').classList.contains('hide'))return false;if(!ROOM.built)roomBuild();roomTick(dt);renderer.render(ROOM.sc,ROOM.cam);return true;}

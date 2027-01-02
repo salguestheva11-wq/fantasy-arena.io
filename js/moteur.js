@@ -30,7 +30,7 @@ let gfx={pr:PR_START,t:0,n:0,slow:0,sum:0,good:0,prevPr:0,prevSlow:0,capT:0,skip
    Maintenant : on ne mesure qu'en combat, on ignore les à-coups de chargement, et on remonte dès que ça redevient fluide. */
 function gfxTick(dt){if(document.hidden||(typeof state!=='undefined'&&state!=='play')){gfx.t=gfx.n=gfx.slow=gfx.sum=0;return;}
   if(dt>.2)return;gfx.t+=dt;gfx.n++;gfx.sum+=dt;if(dt>.024)gfx.slow++;if(gfx.t<2)return;
-  const sf=gfx.slow/gfx.n,avg=gfx.sum/gfx.n*1000;gfx.t=gfx.n=gfx.slow=gfx.sum=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-2);
+  const sf=gfx.slow/gfx.n,avg=gfx.sum/gfx.n*1000;if(window.deskSlow)deskSlow(avg);gfx.t=gfx.n=gfx.slow=gfx.sum=0;if(gfx.skip>0){gfx.skip--;return;}gfx.capT=Math.max(0,gfx.capT-2);
   // Baisse sans effet (écran bridé à 30 images/s en mode économie d'énergie) → on revient en arrière et on n'insiste plus.
   if(gfx.prevPr&&sf>gfx.prevSlow*.7){gfx.pr=gfx.prevPr;gfx.prevPr=0;gfx.capT=40;renderer.setPixelRatio(gfx.pr);gfx.skip=1;return;}
   gfx.prevPr=0;
@@ -211,12 +211,22 @@ function rockRim(put,rr,v){const n=46;for(let k=0;k<n;k++){const a=(k+.5)/n*TAU,
 // murets de pierre à la taille exacte des collisions
 function rockWalls(put,rr,v){for(const o of OBST)if(o.kind!=='pillar'){const len=Math.hypot(o.bx-o.ax,o.bz-o.az),n=Math.max(2,Math.round(len/1.3)+1),w=(o.r*2+.35)/.34;   // rangée de gros rochers le long du muret
   for(let i=0;i<n;i++){const t=i/(n-1);put((i%2?'rock_single_C':'rock_single_D')+v,o.ax+(o.bx-o.ax)*t,-.05,o.az+(o.bz-o.az)*t,rr()*TAU,0,w*(.9+rr()*.25),6.5+rr()*2,w*(.9+rr()*.25));}}}
+/* ordinateur : l'écran large montre l'extérieur du temple, on y met une forêt (2 dessins en tout) */
+function templeTrees(rr0){let s=11;const rr=()=>(s=(s*16807)%2147483647)/2147483647,n=230,o=new THREE.Object3D(),col=new THREE.Color(),
+    leaf=new THREE.InstancedMesh(TREE_G[0],TREE_M[0],n*2),trunk=new THREE.InstancedMesh(TREE_G[1],TREE_M[1],n);
+  for(let i=0;i<n;i++){const a=rr()*TAU,r=34+Math.pow(rr(),.8)*34,x=Math.cos(a)*r,z=Math.sin(a)*r,h=3.2+rr()*2.6,ry=rr()*TAU;col.setHSL(.34+rr()*.09,.45,.26+rr()*.1).convertSRGBToLinear();
+    o.rotation.set(0,ry,0);o.position.set(x,h*.42+.5,z);o.scale.set(h*.42,h*.62,h*.42);o.updateMatrix();leaf.setMatrixAt(i*2,o.matrix);leaf.setColorAt(i*2,col);
+    o.position.y=h*.8+.5;o.scale.set(h*.3,h*.5,h*.3);o.updateMatrix();leaf.setMatrixAt(i*2+1,o.matrix);leaf.setColorAt(i*2+1,col.offsetHSL(0,0,.05));
+    o.position.y=.4;o.scale.set(h*.1,1.2,h*.1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);}
+  leaf.frustumCulled=trunk.frustumCulled=false;kitG.add(leaf,trunk);}
+const TREE_G=[new THREE.ConeGeometry(1,1,7),new THREE.CylinderGeometry(.8,1,1,6)],TREE_M=[std(0xffffff,{flatShading:true}),std(0x6b3f22)];
 const camSide=a=>Math.sin(a)>.25;   // la caméra regarde vers -z : ce qui est du côté +z passe devant elle
 function scatter(put,rr,names,n,r0,r1,s0,s1,v=''){for(let k=0;k<n;k++){const a=rr()*TAU,r=r0+rr()*(r1-r0);put(names[k%names.length]+v,Math.cos(a)*r,0,Math.sin(a)*r,rr()*TAU,s0+rr()*(s1-s0));}}
 
 function kitTemple(put,rr){
+  if(!touch)templeTrees(rr);
   // sol en dalles, jusqu'au-delà du mur du fond
-  for(let x=-34;x<=34;x+=4)for(let z=-34;z<=34;z+=4)if(Math.hypot(x,z)<35)put('floor_tile_large',x,-.05,z,((x+z)/4&1)*Math.PI/2);
+  for(let x=-34;x<=34;x+=4)for(let z=-34;z<=34;z+=4)if(Math.hypot(x,z)<31)put('floor_tile_large',x,-.05,z,((x+z)/4&1)*Math.PI/2);
   // bordure de l'arène : murets bas
   const nb=36;for(let k=0;k<nb;k++){const a=(k+.5)/nb*TAU;put('barrier_column',Math.cos(a)*(R+.95),0,Math.sin(a)*(R+.95),face(a),0,(TAU*(R+.95)/nb)/4*1.02,1,1);}
   // mur du fond avec arches et brèches

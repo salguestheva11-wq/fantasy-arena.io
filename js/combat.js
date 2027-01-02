@@ -339,7 +339,7 @@ function thinkMon(e,dt){const M=MON[e.kind],a=e.ai;e.mv.set(0,0,0);
 
 /* ---------- entrées ---------- */
 const keys={};let atkHeld=false;const mouse={x:0,y:0,has:false};const joyV=new V3();
-addEventListener('keydown',ev=>{keys[ev.code]=true;if(state!=='play'||!player)return;
+addEventListener('keydown',ev=>{if(window.FA_PMENU)return;keys[ev.code]=true;if(state!=='play'||!player)return;
   if(ev.code==='Space'){ev.preventDefault();cast(player,'dodge');}
   else if(ev.code==='Digit1'||ev.code==='Numpad1'||ev.code==='KeyQ')cast(player,'s1');
   else if(ev.code==='Digit2'||ev.code==='Numpad2'||ev.code==='KeyE')cast(player,'s2');
@@ -486,7 +486,7 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   e.pos.addScaledVector(e.kb,dt);e.kb.multiplyScalar(Math.exp(-9*dt));
   {const q=CARTES.pushOut(OBST,e.pos.x,e.pos.z,e.rad||.45);e.pos.x=q.x;e.pos.z=q.z;}
   const dc=Math.hypot(e.pos.x,e.pos.z);if(dc>R-.8){e.pos.x*=(R-.8)/dc;e.pos.z*=(R-.8)/dc;}
-  e.vel.set((e.pos.x-ox)/dt,0,(e.pos.z-oz)/dt);
+  if(dt>0)e.vel.set((e.pos.x-ox)/dt,0,(e.pos.z-oz)/dt);   // dt=0 pendant le chargement : 0/0 donnait NaN et rendait les adversaires invisibles pour tout le combat
   if(e.stun<=0&&!e.dash){const ax=e.aim.x-e.pos.x,az=e.aim.z-e.pos.z;
     if(e.isPlayer&&(aimOv||locked||(!touch&&mouse.has)))e.face=Math.atan2(ax,az);
     else if(e.animT>0||(!e.isPlayer&&e.ai.target))e.face=Math.atan2(ax,az);
@@ -494,7 +494,7 @@ function updEnt(e,dt){const h=e.h;if(h.anim)heroAnimate(e,dt);
   else if(e.dash)e.face=Math.atan2(e.dash.dir.x,e.dash.dir.z);
   }
   // animation
-  h.root.position.copy(e.pos);h.root.rotation.y=lerpA(h.root.rotation.y,e.face,1-Math.exp(-18*dt));
+  h.root.position.copy(e.pos);{const r0=h.root.rotation.y,f=Number.isFinite(e.face)?e.face:0;h.root.rotation.y=Number.isFinite(r0)?lerpA(r0,f,1-Math.exp(-18*dt)):f;}
   const sp=Math.min(e.vel.length(),12),amt=Math.min(1,sp/4);e.phase+=dt*sp*1.5;
   const sw=Math.sin(e.phase);h.legs[0].rotation.x=sw*.75*amt;h.legs[1].rotation.x=-sw*.75*amt;
   let ra=-sw*.5*amt,la=sw*.5*amt,rz=0,lz=0;
@@ -555,7 +555,7 @@ function updFx(dt){
   if(BUSHG.length)bushTick(performance.now()/1000,dt);
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);
     if(k>=1){scene.remove(f.m);(f.mat||f.m.material).dispose();if(f.end)f.end();fx.splice(i,1);}}}
-function hud(){if(!player)return;const e=player;
+function hud(){if(!player)return;const e=player;if(window.deskHud)deskHud();
     for(const s of['atk','s1','s2','dodge']){const b=$('#b-'+s),sk=skOf(e,s);b.style.setProperty('--p',e.cd[s]/sk.cd);
     const t=b.querySelector('.t');if(t)t.textContent=e.cd[s]>0&&s!=='atk'?Math.ceil(e.cd[s]):'';}
   const m=Math.max(0,Math.ceil(matchT));$('#timer').textContent=mode==='coop'?`Vague ${Math.max(1,coop.wave)} / ${WAVES}`:mode==='boss'?`Boss ${bossSel+1} / ${BOSSES.length}`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
@@ -653,7 +653,7 @@ function healsTick(dt){if(!healsOn)return;
       const n=Math.round(Math.min(e.maxHp-e.hp,e.maxHp*HEAL_PCT));e.hp+=n;healFx(e,n);h.t=HEAL_REGEN;healSet(h,false);break;}}}
 let scoreSig='';
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);gfxTick(Math.min(.25,(now-last)/1000));last=now;clock+=dt;
-  if(window.FA_HOLD)dt=0;   // écran de chargement encore affiché : le combat attend (voir depart.js)
+  if(window.FA_HOLD||window.FA_PAUSE)dt=0;   // écran de chargement encore affiché : le combat attend (voir depart.js)
   hitstop=0;   // plus de ralenti à l'impact : avec beaucoup de monstres (vagues 6 à 10) il se déclenchait sans arrêt et donnait une impression de lag
   for(const [m,op] of runeMats)m.opacity=op*(.75+.25*Math.sin(clock*2));
   motes.rotation.y+=dt*.03;
@@ -675,6 +675,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   reticle.visible=state==='play'&&!touch&&mouse.has&&player&&!player.dead&&!locked;if(reticle.visible)reticle.position.set(player.aim.x,.06,player.aim.z);
   if(state==='menu'){menuA+=dt*.08;camT.set(0,0,0);cam.position.set(Math.sin(menuA)*30,19,Math.cos(menuA)*30);cam.lookAt(0,0,0);}
   else{camT.lerp(player.pos,1-Math.exp(-8*dt));shake=Math.max(0,shake-dt);
-    cam.position.set(camT.x+rnd(shake*.6),camT.y+19*camDist,camT.z+12.5*camDist+rnd(shake*.6));cam.lookAt(camT.x,camT.y+.8,camT.z);}
+    const D=window.deskCam?deskCam(dt):null,cx=camT.x+(D?D.lx:0),cz=camT.z+(D?D.lz:0);   // ordinateur : la caméra regarde un peu vers la souris
+    cam.position.set(cx+rnd(shake*.6),camT.y+19*camDist,cz+12.5*camDist+rnd(shake*.6));cam.lookAt(cx,camT.y+.8,cz);if(D)deskShadow();}
   edgeTick();if(state==='menu'&&typeof roomRender==='function'&&roomRender(dt))return;renderer.render(scene,cam);}
 keep(waveGeo,slashGeo,orbGeo,orbMat,arrowGeo,arrowMat,footGeo,blobGeo,blobMat,bushGeo,capGeo,dotGeo);   // formes communes : jamais libérées

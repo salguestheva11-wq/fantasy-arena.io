@@ -1011,3 +1011,49 @@ body.noads .adb,body.noads .adcry,body.noads [data-vad]{display:none!important}
 .go.sm,.tabs button.on,.ecard .eh{-webkit-text-stroke-width:3px}
 .go .cur,.go small{-webkit-text-stroke:0}
 .arpop .go,.lvbox>.go,.ebar .go{font-size:20px;letter-spacing:.6px}
+
+/* ---------- Ordinateur (souris + clavier) : voir js/bureau.js ---------- */
+body.desk #help{display:none}
+body.desk:has(#hud:not(.hide)) #game canvas{cursor:crosshair}
+body.desk #pad{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:auto;height:auto;display:grid;grid-template-columns:repeat(5,auto);gap:8px 14px;justify-items:center;align-items:end;padding:10px 18px 8px;border-radius:20px;background:rgba(16,28,92,.62);box-shadow:0 0 0 2px rgba(120,160,255,.35),0 8px 24px rgba(0,0,0,.35)}
+body.desk #pad.hide{display:none}
+body.desk #php{grid-column:1/-1;justify-self:stretch;position:relative;height:24px;border-radius:12px;background:#1a1440;border:2px solid #0d1440;overflow:hidden}
+body.desk #php i,body.desk #php u{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
+body.desk #php u{background:#fff;opacity:.55;transition:width .5s .15s}
+body.desk #php i{background:linear-gradient(#7dff8f,#21c04e)}
+body.desk #php.low i{background:linear-gradient(#ff8a7a,#e2322a)}
+body.desk #php b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+body.desk #pad .sk{position:relative;right:auto;bottom:auto;left:auto;top:auto;width:58px;height:58px;overflow:visible;margin-bottom:20px}
+body.desk #pad .sk svg{width:30px;height:30px}
+body.desk #pad .sk .cd{overflow:hidden}
+body.desk #pad .sk .t{font-size:21px}
+body.desk #pad .sk .k{bottom:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;line-height:16px;padding:0 7px;border-radius:5px;background:#f2f5ff;color:#1b2466;box-shadow:0 2px 0 #8f9bd6}
+body.desk #pad #b-atk{width:66px;height:66px}
+body.desk #pad #b-lock{width:48px;height:48px}
+body.desk #pad #b-lock svg{width:24px;height:24px}
+body.desk #hud .lbl{font-size:13px}
+body.desk #score .chip,body.desk #timer{font-size:16px}
+body.desk #top{left:50%;transform:translateX(-50%);justify-content:center;max-width:min(92vw,900px);flex-wrap:nowrap;top:10px}
+body.desk #zone{top:56px}
+/* chambre : pas de joystick, noms toujours lisibles, message en bas */
+body.desk #rjbase{display:none!important}
+body.desk .rlbl:not(.fig){opacity:1}
+body.desk .rlbl:not(.fig) .nm{opacity:1;transform:none}
+body.desk #menu.room .rlbl{cursor:pointer}
+body.desk:has(#menu:not(.hide)) #toast{top:auto;bottom:26px}
+/* menus : toute la largeur utile, onglets sur une ligne */
+body.desk .pbox{max-width:min(1320px,94vw);width:100%}
+body.desk .phead{flex-wrap:nowrap}
+body.desk .phead .tabs{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+body.desk .phead .tabs button{flex:none;padding:9px 11px}
+body.desk .phead .wallet,body.desk .phead #pclose{flex:none}
+body.desk .sksub:not(.two){grid-template-columns:repeat(5,1fr)}
+body.desk button:not(:disabled){cursor:pointer}
+body.desk .go:not(:disabled):hover{filter:brightness(1.1)}
+#pause{z-index:30;align-items:center;justify-content:center;background:rgba(14,22,80,.72)}
+#pause .dbox{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:300px;text-align:center}
+#pause .go{margin:0}#pause .pzk{line-height:1.7;margin:4px 0 0}
+@media (max-width:1100px){body.desk .phead .tabs button{padding:7px 8px;font-size:13px}body.desk .phead .tabs svg{display:none}}
+@media (max-height:620px){body.desk #pad{gap:5px 10px;padding:7px 12px 5px;bottom:8px;border-radius:16px}body.desk #php{height:20px}body.desk #pad .sk{width:46px;height:46px}body.desk #pad .sk svg{width:24px;height:24px}body.desk #pad #b-atk{width:52px;height:52px}body.desk #pad #b-lock{width:40px;height:40px}body.desk #pad .sk .k{font-size:11px;padding:0 5px}body.desk #score .chip,body.desk #timer{font-size:14px}#pause .dbox{gap:8px;padding:14px 20px}
+  body.desk:has(#menu:not(.hide)) #toast{bottom:4px;padding:5px 14px;font-size:14px}
+  body.desk #menu.room #chests{position:fixed;left:10px;bottom:10px;margin:0;grid-template-columns:58px}body.desk #menu.room .cslot.empty{display:none}body.desk #menu.room .cslot .cx{width:36px}}
