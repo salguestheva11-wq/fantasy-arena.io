@@ -76,6 +76,7 @@ const add=(geo,mat,x=0,y=0,z=0,p=scene)=>{const m=new THREE.Mesh(geo,mat);m.posi
 const std=(c,o={})=>{if(!LOWGFX)return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
   const {roughness,metalness,...rest}=o;return new THREE.MeshLambertMaterial(Object.assign({color:c},rest));};
 const addMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const vivMat=(c,map)=>{const m=new THREE.MeshBasicMaterial({color:c,map:map||null,transparent:true,depthWrite:false,side:THREE.DoubleSide});m.color.convertSRGBToLinear();return m;};   // effets au sol et coups : vraie couleur, lisible sur un sol clair
 const groundM=std(0x0d1222);add(new THREE.CircleGeometry(95,48),groundM,0,-.05,0).rotation.x=-Math.PI/2;
 const floorMesh=add(new THREE.CircleGeometry(R+.6,96),std(0xffffff,{map:floorTex,roughness:.85}),0,0,0);floorMesh.rotation.x=-Math.PI/2;
 const runeMats=[];

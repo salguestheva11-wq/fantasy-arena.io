@@ -24,9 +24,10 @@ function flashLight(pos,c,k=1){if(fxL.intensity>k*2.2)return;fxL.color.setHex(c)
 const PMAX=touch?180:480,PCOL=new THREE.Color();
 function mkPts(tex){const g=new THREE.BufferGeometry(),A=(n,k)=>{const a=new THREE.BufferAttribute(new Float32Array(PMAX*k),k);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a.array;};
   const o={pos:A('position',3),col:A('pcol',3),sz:A('psize',1),al:A('palpha',1),ro:A('prot',1),g,n:0};
-  const m=new THREE.ShaderMaterial({uniforms:{map:{value:tex},uScale:{value:400}},blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,
+  const m=new THREE.ShaderMaterial({uniforms:{map:{value:tex},uScale:{value:400}},blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,   /* couleur gardée même sur un sol clair (en addition pure, tout virait au blanc) */
+    depthWrite:false,transparent:true,
     vertexShader:'attribute vec3 pcol;attribute float psize;attribute float palpha;attribute float prot;uniform float uScale;varying vec3 vC;varying float vA;varying float vR;void main(){vC=pcol;vA=palpha;vR=prot;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=psize*uScale/-mv.z;}',
-    fragmentShader:'uniform sampler2D map;varying vec3 vC;varying float vA;varying float vR;void main(){vec2 p=gl_PointCoord-0.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+0.5;vec4 t=texture2D(map,p);gl_FragColor=linearToOutputTexel(vec4(vC*t.rgb,t.a*vA));}'});
+    fragmentShader:'uniform sampler2D map;varying vec3 vC;varying float vA;varying float vR;void main(){vec2 p=gl_PointCoord-0.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+0.5;vec4 t=texture2D(map,p);float a=t.a*vA;gl_FragColor=vec4(vC*t.rgb*a*1.15,a*.8);}'});
   o.m=m;o.P=new THREE.Points(g,m);o.P.frustumCulled=false;o.P.renderOrder=5;g.setDrawRange(0,0);scene.add(o.P);return o;}
 const PTS={glow:mkPts(glowTex),spark:mkPts(sparkTex)},PSZ=new THREE.Vector2();
 function spawnP(pos,c,vel,life,size,grav=0,tex){if(parts.length>=PMAX)return;
@@ -36,14 +37,14 @@ function burst(pos,c,n,sp,y=1,size=.55,life=.55){for(let i=0;i<n;i++)spawnP(new 
   const hot=Math.ceil(n/5);for(let i=0;i<hot;i++)spawnP(new V3(pos.x,y,pos.z),0xffffff,new V3(rnd(sp*1.3),Math.random()*sp*.8,rnd(sp*1.3)),life*.5,size*.45,6,sparkTex);   // éclats blancs
   spawnP(new V3(pos.x,y,pos.z),c,new V3(0,0,0),Math.min(.25,life*.5),size*(2+n/12),0,glowTex);   // éclair au centre
   if(n>=24)flashLight({x:pos.x,z:pos.z},c,Math.min(1.4,n/30));}
-function ringFx(pos,r0,r1,c,dur,y=.06){const m=add(waveGeo,new THREE.MeshBasicMaterial({map:waveTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),pos.x,y,pos.z);m.rotation.x=-Math.PI/2;
+function ringFx(pos,r0,r1,c,dur,y=.06){const m=add(waveGeo,vivMat(c,waveTex),pos.x,y,pos.z);m.rotation.x=-Math.PI/2;
   fx.push({m,t:0,dur,upd:k=>{const r=r0+(r1-r0)*(1-(1-k)**3);m.scale.set(r,r,1);m.material.opacity=Math.pow(1-k,1.3)*1.2;}});}
 const waveGeo=new THREE.PlaneGeometry(2,2);
 function arcGeo(r0,r1,a0,a1,n){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++){const t=i/n,a=a0+(a1-a0)*t;p.push(Math.cos(a)*r0,Math.sin(a)*r0,0,Math.cos(a)*r1,Math.sin(a)*r1,0);uv.push(t,0,t,1);}
   for(let i=0;i<n;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);return g;}
 const slashGeo=arcGeo(.9,2.9,-Math.PI/2-1.15,-Math.PI/2+1.15,28);
 function slashFx(e,dir,c){const g=new THREE.Group();g.position.set(e.pos.x,1.05,e.pos.z);g.rotation.y=Math.atan2(dir.x,dir.z);scene.add(g);
-  const mat=new THREE.MeshBasicMaterial({map:slashTex,color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const mat=vivMat(c,slashTex);
   const m=add(slashGeo,mat,0,0,0,g);m.rotation.x=-Math.PI/2;const m2=add(slashGeo,mat,0,.12,0,g);m2.rotation.x=-Math.PI/2;m2.scale.setScalar(.9);   // deux lames décalées : plus d'épaisseur
   for(let i=0;i<5;i++){const a=rnd(1.1),r=1.8+Math.random()*1.1;spawnP(new V3(e.pos.x+Math.sin(g.rotation.y+a)*r,1.05,e.pos.z+Math.cos(g.rotation.y+a)*r),c,new V3(dir.x*3+rnd(1),Math.random()*1.5,dir.z*3+rnd(1)),.3,.35,3,sparkTex);}
   fx.push({m:g,mat,t:0,dur:.24,upd:k=>{mat.opacity=Math.min(1,Math.pow(1-k,1.2)*1.4);g.scale.setScalar(.8+k*.4);m.rotation.z=-k*.5;m2.rotation.z=-k*.3;}});}

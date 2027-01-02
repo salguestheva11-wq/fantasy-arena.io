@@ -113,9 +113,9 @@ function bossFire(e,M,kind,dir){const B=bossFight.B;
       m.maxHp=Math.round(MON.imp.hp*1.6*(1+bossSel*.15));m.atkM=e.atkM*(1+bossSel*.08);place(m,new V3(e.pos.x+Math.cos(a)*3,0,e.pos.z+Math.sin(a)*3));m.ghost=.6;ents.push(m);burst(m.pos,B.aura,18,5,1,.8,.6);}
     sfx('roar');}}
 /* annonces au sol : cercle (onde de choc) et bande (charge) qui se remplissent jusqu'au coup */
-function tele(p,r,col,dur){const m=add(new THREE.CircleGeometry(r,40),addMat(col),p.x,.05,p.z);m.rotation.x=-Math.PI/2;
+function tele(p,r,col,dur){const m=add(new THREE.CircleGeometry(r,40),vivMat(col),p.x,.05,p.z);m.rotation.x=-Math.PI/2;
   fx.push({m,t:0,dur,upd:k=>{m.scale.setScalar(.2+k*.8);m.material.opacity=.12+k*.3;}});}
-function teleLine(e,dir,len,col,dur){const m=add(new THREE.PlaneGeometry(1.6,len),addMat(col),e.pos.x+dir.x*len/2,.05,e.pos.z+dir.z*len/2);m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z),0);
+function teleLine(e,dir,len,col,dur){const m=add(new THREE.PlaneGeometry(1.6,len),vivMat(col),e.pos.x+dir.x*len/2,.05,e.pos.z+dir.z*len/2);m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z),0);
   fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.1+k*.35;}});}
 const boltGeo=new THREE.SphereGeometry(.22,10,8),boltMats={};
 function bossBolt(e,d,V){const mat=boltMats[V.col]||(boltMats[V.col]=new THREE.MeshBasicMaterial({color:V.col}));const m=add(boltGeo,mat,e.pos.x+d.x*1.2,1.2,e.pos.z+d.z*1.2);
@@ -154,7 +154,7 @@ function dragonLeap(e,M,dt){const L=e.leap;L.t+=dt;e.mv.set(0,0,0);const k=Math.
   e.pos.set(L.from.x+(L.to.x-L.from.x)*q,0,L.from.z+(L.to.z-L.from.z)*q);e.face=Math.atan2(L.to.x-L.from.x,L.to.z-L.from.z);e.ghost=k<.9?.1:0;
   if(k>=1){e.leap=null;ringFx(e.pos,.5,L.r+.3,L.col,.45);burst(e.pos,L.col,LOWGFX?20:44,9,.6,.9,.7);sfx('boom',e);if(player&&flat(e.pos,player.pos)<12)shake=.45;
     for(const o of ents)if(o.team!==e.team&&!o.dead&&flat(e.pos,o.pos)<L.r+o.rad)hit(e,o,M.dmg*1.5,{kb:away(e,o),kbF:3.4,stun:.5,slow:L.slow});}}
-function teleCone(e,dir,r,a,col,dur){const m=add(new THREE.CircleGeometry(r,32,Math.PI/2-a,a*2),addMat(col),e.pos.x,.06,e.pos.z);m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z)+Math.PI,0);
+function teleCone(e,dir,r,a,col,dur){const m=add(new THREE.CircleGeometry(r,32,Math.PI/2-a,a*2),vivMat(col),e.pos.x,.06,e.pos.z);m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z)+Math.PI,0);
   fx.push({m,t:0,dur,upd:k=>{m.material.opacity=.12+k*.33;}});}
 
 /* ---------- fin de partie : récompenses (appelée par endGame) ---------- */

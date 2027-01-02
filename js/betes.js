@@ -121,7 +121,7 @@ BEAST.dragon={make(kind){const K=beastKit(),{mk,em,glow,S,Cn,Bx,grp,rig}=K;
   for(let i=0;i<3;i++){const c=add(new THREE.ConeGeometry(.06,.22,5),horn,0,.25+i*.28,-.22,neck);c.rotation.x=-.9;}
   const head=new THREE.Group();head.position.set(0,.98,0);head.rotation.x=-.7;neck.add(head);
   S(.31,scale,0,0,0,1,.85,1.15,head);const snout=add(new THREE.BoxGeometry(.3,.18,.5),scale,0,-.05,.38,head);snout.rotation.x=.08;
-  for(const s of[-1,1]){S(.055,eye,.17*s,.1,.2,1,.8,1,head);const br=Bx(.16,.05,.12,dark,.16*s,.17,.2,head);br.rotation.z=-.4*s;   // yeux et arcades
+  for(const s of[-1,1]){S(.055,eye,.17*s,.1,.2,1,.8,1,head);const br=Bx(.16,.05,.12,dark,.16*s,.19,.2,head);br.rotation.z=.4*s;   // yeux et arcades
     S(.03,fire,.08*s,0,.63,1,1,1,head);
     const h1=Cn(.08,.6,horn,.18*s,.2,-.18,-1.25,0,-.3*s,head,7),h2=Cn(.05,.3,horn,.0,.32,0,.6,0,0,h1,6);h2.position.set(0,.36,.05);   // grandes cornes recourbées
     Cn(.04,.24,horn,.28*s,.0,-.05,-1.4,0,-1*s,head,5);Cn(.03,.16,horn,.2*s,-.12,.25,-1.6,0,-1.2*s,head,4);}

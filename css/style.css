@@ -992,7 +992,7 @@ body.noads .adb,body.noads .adcry,body.noads [data-vad]{display:none!important}
 @media (orientation:portrait) and (max-width:600px){#bossbar{top:calc(max(6px,env(safe-area-inset-top)) + 72px);width:86vw}}
 
 /* ---------- couleurs vives : gros boutons jaunes, titres cernés de foncé, fonds bleu vif ---------- */
-:root{--ol:#14204f;--txo:0 2px 0 var(--ol),1.5px 0 0 var(--ol),-1.5px 0 0 var(--ol),0 -1.5px 0 var(--ol),1px 1.5px 0 var(--ol),-1px 1.5px 0 var(--ol)}
+:root{--ol:#14204f;--txo:0 2px 0 var(--ol)}
 .go{background:linear-gradient(#ffe14a,#ffb300 55%,#ff9500);color:#fff;text-shadow:var(--txo);box-shadow:inset 0 -5px 0 rgba(190,80,0,.5),inset 0 2px 0 rgba(255,255,255,.65),0 0 0 2px var(--ol),0 5px 0 rgba(10,18,60,.45)}
 .go.sm{background:linear-gradient(#4fc3ff,#1f86ff);box-shadow:inset 0 -4px 0 rgba(0,40,140,.4),inset 0 2px 0 rgba(255,255,255,.5),0 0 0 2px var(--ol)}
 .go.alt,.go.sm.alt2,.go.alt2{background:linear-gradient(#6f8dff,#4361e0);box-shadow:inset 0 -4px 0 rgba(10,20,110,.4),inset 0 2px 0 rgba(255,255,255,.35),0 0 0 2px var(--ol)}
@@ -1006,3 +1006,8 @@ body.noads .adb,body.noads .adcry,body.noads [data-vad]{display:none!important}
 .tabs{background:rgba(12,24,96,.45)}.tabs button{color:#fff}.tabs button.on{background:linear-gradient(#ffc928,#ff9500);text-shadow:var(--txo)}
 .cur{background:rgba(14,26,92,.85)}
 #menu .mtop h1{font-family:var(--disp);font-weight:400;color:#ffd75a;letter-spacing:.5px}#menu .mtop h1 span{color:#fff}
+/* contour lisse des titres et des boutons : vrai trait dessiné derrière les lettres (les ombres décalées faisaient des bords en escalier) */
+.go,.dbox h2,.mtop h1,#etitle,.mode b,.ecard .eh,#panel h3,.tabs button.on{-webkit-text-stroke:4px var(--ol);paint-order:stroke fill;stroke-linejoin:round;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.go.sm,.tabs button.on,.ecard .eh{-webkit-text-stroke-width:3px}
+.go .cur,.go small{-webkit-text-stroke:0}
+.arpop .go,.lvbox>.go,.ebar .go{font-size:20px;letter-spacing:.6px}
